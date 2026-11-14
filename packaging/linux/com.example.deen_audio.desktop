@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Deen Audio
+GenericName=Islamic Audio Player
+Comment=Offline-first Quran, adhkar and halal audio player
+Exec=deen-audio
+Icon=deen-audio
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+Keywords=Quran;Adhkar;Dhikr;Nasheed;Audio;Islam;
+StartupNotify=true
+StartupWMClass=com.example.deen_audio
