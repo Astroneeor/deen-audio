@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/sakina_tokens.dart';
 import 'qiblah_compass.dart';
 
 /// Shows the Qiblah bearing for the stored location as a number and a
@@ -16,16 +16,15 @@ class QiblahCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border),
+        color: context.sk.surface,
+        borderRadius: SakinaShape.radius,
+        border: Border.all(color: context.sk.rule),
       ),
       child: direction == null
-          ? const Center(
+          ? Center(
               child: Text(
                 'Set your location in Settings to see the Qiblah direction.',
-                style: TextStyle(
-                    color: AppColors.textSecondary, fontSize: 13),
+                style: TextStyle(color: context.sk.textMuted, fontSize: 13),
                 textAlign: TextAlign.center,
               ),
             )
@@ -42,38 +41,45 @@ class QiblahCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Text('Direction to Mecca',
-                          style: TextStyle(
-                              color: AppColors.textPrimary,
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600)),
+                      Text(
+                        'Direction to Mecca',
+                        style: TextStyle(
+                          color: context.sk.text,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                       const SizedBox(height: 8),
                       Text(
                         '${direction!.toStringAsFixed(1)}° from North',
-                        style: const TextStyle(
-                            color: AppColors.gold,
-                            fontSize: 22,
-                            fontWeight: FontWeight.w700),
+                        style: TextStyle(
+                          color: context.sk.accentText,
+                          fontSize: 22,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         _cardinalLabel(direction!),
-                        style: const TextStyle(
-                            color: AppColors.textSecondary, fontSize: 13),
+                        style: TextStyle(
+                          color: context.sk.textMuted,
+                          fontSize: 13,
+                        ),
                       ),
                       const SizedBox(height: 12),
                       // This computer has no compass sensor: be explicit that
                       // the drawing is a fixed bearing, not a live needle.
-                      const Text(
+                      Text(
                         'This is a bearing measured clockwise from true '
                         'north, drawn with north at the top. It is not a '
                         'live compass and does not follow how your screen '
                         'is facing — find north with a compass or a map '
                         'first.',
                         style: TextStyle(
-                            color: AppColors.textMuted,
-                            fontSize: 11,
-                            height: 1.4),
+                          color: context.sk.textMuted,
+                          fontSize: 12,
+                          height: 1.4,
+                        ),
                       ),
                     ],
                   ),

@@ -2,9 +2,10 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/sakina_ornament.dart';
+import '../../../core/theme/sakina_tokens.dart';
 
-/// A circular compass widget with a gold needle pointing toward the Qiblah.
+/// A circular compass widget with a brass needle pointing toward the Qiblah.
 ///
 /// [direction] is degrees clockwise from North, as returned by
 /// adhan's [Qibla.direction].
@@ -19,7 +20,7 @@ class QiblahCompass extends StatelessWidget {
       width: 220,
       height: 220,
       child: CustomPaint(
-        painter: _CompassPainter(direction: direction),
+        painter: _CompassPainter(direction: direction, t: context.sk),
       ),
     );
   }
@@ -27,8 +28,9 @@ class QiblahCompass extends StatelessWidget {
 
 class _CompassPainter extends CustomPainter {
   final double direction;
+  final SakinaTokens t;
 
-  const _CompassPainter({required this.direction});
+  const _CompassPainter({required this.direction, required this.t});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -40,20 +42,16 @@ class _CompassPainter extends CustomPainter {
       center,
       radius,
       Paint()
-        ..color = AppColors.divider
+        ..color = t.rule
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.5,
     );
     // Inner fill
-    canvas.drawCircle(
-      center,
-      radius - 1,
-      Paint()..color = AppColors.surface,
-    );
+    canvas.drawCircle(center, radius - 1, Paint()..color = t.surface);
 
     // ── Tick marks (every 45°) ────────────────────────────────────────────────
     final tickPaint = Paint()
-      ..color = AppColors.textMuted
+      ..color = t.textMuted
       ..strokeWidth = 1;
     for (int i = 0; i < 8; i++) {
       final bearing = i * 45.0;
@@ -61,17 +59,20 @@ class _CompassPainter extends CustomPainter {
       final isCardinal = i % 2 == 0;
       final tickLen = isCardinal ? 10.0 : 6.0;
       final outer = center + Offset(radius * math.cos(a), radius * math.sin(a));
-      final inner = center +
-          Offset((radius - tickLen) * math.cos(a),
-              (radius - tickLen) * math.sin(a));
+      final inner =
+          center +
+          Offset(
+            (radius - tickLen) * math.cos(a),
+            (radius - tickLen) * math.sin(a),
+          );
       canvas.drawLine(inner, outer, tickPaint);
     }
 
     // ── Cardinal labels ───────────────────────────────────────────────────────
-    _drawLabel(canvas, center, radius, 'N', 0, AppColors.gold);
-    _drawLabel(canvas, center, radius, 'E', 90, AppColors.textMuted);
-    _drawLabel(canvas, center, radius, 'S', 180, AppColors.textMuted);
-    _drawLabel(canvas, center, radius, 'W', 270, AppColors.textMuted);
+    _drawLabel(canvas, center, radius, 'N', 0, t.brassText);
+    _drawLabel(canvas, center, radius, 'E', 90, t.textMuted);
+    _drawLabel(canvas, center, radius, 'S', 180, t.textMuted);
+    _drawLabel(canvas, center, radius, 'W', 270, t.textMuted);
 
     // ── Qibla needle ──────────────────────────────────────────────────────────
     // Rotate canvas so the "up" (-y) direction aligns with the Qibla bearing.
@@ -84,7 +85,7 @@ class _CompassPainter extends CustomPainter {
       const Offset(0, 14),
       const Offset(0, 0),
       Paint()
-        ..color = AppColors.textMuted
+        ..color = t.textMuted
         ..strokeWidth = 3
         ..strokeCap = StrokeCap.round,
     );
@@ -95,7 +96,7 @@ class _CompassPainter extends CustomPainter {
       const Offset(0, 0),
       Offset(0, -tipDist),
       Paint()
-        ..color = AppColors.gold
+        ..color = t.brassText
         ..strokeWidth = 3
         ..strokeCap = StrokeCap.round,
     );
@@ -106,19 +107,26 @@ class _CompassPainter extends CustomPainter {
       ..lineTo(-7, -(tipDist - 14))
       ..lineTo(7, -(tipDist - 14))
       ..close();
-    canvas.drawPath(arrowPath, Paint()..color = AppColors.gold);
+    canvas.drawPath(arrowPath, Paint()..color = t.brassText);
 
     // Center dot
-    canvas.drawCircle(Offset.zero, 5, Paint()..color = AppColors.gold);
+    canvas.drawCircle(Offset.zero, 5, Paint()..color = t.brassText);
 
     canvas.restore();
 
     // ── Ka'bah label at tip ───────────────────────────────────────────────────
     final tipAngle = _bearingToAngle(direction);
     final labelDist = radius - 8.0;
-    _drawKaabahLabel(
-      canvas,
-      center + Offset(labelDist * math.cos(tipAngle), labelDist * math.sin(tipAngle)),
+    canvas.drawPath(
+      sakinaStarPath(
+        center +
+            Offset(
+              labelDist * math.cos(tipAngle),
+              labelDist * math.sin(tipAngle),
+            ),
+        7,
+      ),
+      Paint()..color = t.nowMark,
     );
   }
 
@@ -135,6 +143,7 @@ class _CompassPainter extends CustomPainter {
         text: text,
         style: TextStyle(
           color: color,
+          fontFamily: SakinaType.text,
           fontSize: 13,
           fontWeight: FontWeight.w700,
         ),
@@ -146,21 +155,11 @@ class _CompassPainter extends CustomPainter {
     tp.paint(
       canvas,
       center +
-          Offset(d * math.cos(a) - tp.width / 2,
-              d * math.sin(a) - tp.height / 2),
+          Offset(
+            d * math.cos(a) - tp.width / 2,
+            d * math.sin(a) - tp.height / 2,
+          ),
     );
-  }
-
-  void _drawKaabahLabel(Canvas canvas, Offset position) {
-    final tp = TextPainter(
-      text: const TextSpan(
-        text: '🕋',
-        style: TextStyle(fontSize: 14),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    tp.paint(
-        canvas, position - Offset(tp.width / 2, tp.height / 2));
   }
 
   /// Converts a compass bearing (degrees CW from North) to a Flutter canvas
@@ -171,5 +170,6 @@ class _CompassPainter extends CustomPainter {
       (bearing - 90) * math.pi / 180;
 
   @override
-  bool shouldRepaint(_CompassPainter old) => old.direction != direction;
+  bool shouldRepaint(_CompassPainter old) =>
+      old.direction != direction || old.t != t;
 }

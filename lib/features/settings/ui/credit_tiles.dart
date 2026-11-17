@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/sakina_tokens.dart';
 
 /// One source credited in Settings → About.
 class Credit {
@@ -48,9 +48,7 @@ class CreditTile extends StatelessWidget {
   Future<void> _copy(BuildContext context) async {
     final messenger = ScaffoldMessenger.maybeOf(context);
     await Clipboard.setData(ClipboardData(text: credit.url));
-    messenger?.showSnackBar(
-      SnackBar(content: Text('Copied ${credit.url}')),
-    );
+    messenger?.showSnackBar(SnackBar(content: Text('Copied ${credit.url}')));
   }
 
   @override
@@ -62,23 +60,29 @@ class CreditTile extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(credit.label,
-                style: const TextStyle(
-                    color: AppColors.textSecondary, fontSize: 14)),
+            Text(
+              credit.label,
+              style: TextStyle(color: context.sk.textMuted, fontSize: 14),
+            ),
             const SizedBox(width: 16),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text(credit.detail,
-                      textAlign: TextAlign.end,
-                      style: const TextStyle(
-                          color: AppColors.textMuted, fontSize: 14)),
+                  Text(
+                    credit.detail,
+                    textAlign: TextAlign.end,
+                    style: TextStyle(color: context.sk.textMuted, fontSize: 14),
+                  ),
                   const SizedBox(height: 2),
-                  Text(credit.url,
-                      textAlign: TextAlign.end,
-                      style: const TextStyle(
-                          color: AppColors.gold, fontSize: 12)),
+                  Text(
+                    credit.url,
+                    textAlign: TextAlign.end,
+                    style: TextStyle(
+                      color: context.sk.accentText,
+                      fontSize: 12,
+                    ),
+                  ),
                 ],
               ),
             ),

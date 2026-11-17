@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/models/ayah.dart';
 import '../../../core/models/surah.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/sakina_tokens.dart';
 import '../../../core/theme/app_fonts.dart';
 import '../../../features/settings/providers/settings_providers.dart';
 import '../data/quran_repository.dart';
@@ -78,7 +78,7 @@ class _AyahReaderState extends ConsumerState<AyahReader> {
           selectedNumber: selectedNumber,
           showTranslation: showTranslation,
         ),
-        const Divider(height: 1, color: AppColors.divider),
+        Divider(height: 1, color: context.sk.rule),
 
         // ── Ayah list ────────────────────────────────────────────────────────
         Expanded(
@@ -92,13 +92,17 @@ class _AyahReaderState extends ConsumerState<AyahReader> {
                     controller: _controller,
                     onAyahVisible: _onAyahVisible,
                   ),
-            loading: () => const Center(
+            loading: () => Center(
               child: CircularProgressIndicator(
-                  color: AppColors.gold, strokeWidth: 2),
+                color: context.sk.accentText,
+                strokeWidth: 2,
+              ),
             ),
             error: (e, _) => Center(
-              child: Text('Error: $e',
-                  style: const TextStyle(color: AppColors.error)),
+              child: Text(
+                'Error: $e',
+                style: TextStyle(color: context.sk.alertText),
+              ),
             ),
           ),
         ),
@@ -139,25 +143,22 @@ class _Header extends ConsumerWidget {
                   Text(
                     surah.name,
                     textDirection: TextDirection.rtl,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: AppFonts.quranText,
                       fontSize: 22,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.gold,
+                      color: context.sk.accentText,
                     ),
                   ),
                   Text(
                     '${surah.englishName} · ${surah.englishNameTranslation} · '
                     '${surah.numberOfAyahs} ayahs · ${surah.revelationType}',
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: AppColors.textMuted,
-                    ),
+                    style: TextStyle(fontSize: 12, color: context.sk.textMuted),
                   ),
                 ] else
-                  const Text(
+                  Text(
                     'Select a surah',
-                    style: TextStyle(color: AppColors.textMuted, fontSize: 14),
+                    style: TextStyle(color: context.sk.textMuted, fontSize: 14),
                   ),
               ],
             ),
@@ -170,11 +171,11 @@ class _Header extends ConsumerWidget {
                   .read(showTranslationProvider.notifier)
                   .set(!showTranslation),
               icon: Icon(
-                showTranslation
-                    ? Icons.translate
-                    : Icons.translate_outlined,
+                showTranslation ? Icons.translate : Icons.translate_outlined,
               ),
-              color: showTranslation ? AppColors.gold : AppColors.textMuted,
+              color: showTranslation
+                  ? context.sk.accentText
+                  : context.sk.textMuted,
               iconSize: 18,
             ),
           ),
@@ -210,9 +211,9 @@ class _AyahList extends ConsumerWidget {
       onNotification: (n) {
         if (n is ScrollUpdateNotification && ayahs.isNotEmpty) {
           // Approximate visible ayah from scroll ratio
-          final ratio = (controller.offset /
-                  (controller.position.maxScrollExtent + 1))
-              .clamp(0.0, 1.0);
+          final ratio =
+              (controller.offset / (controller.position.maxScrollExtent + 1))
+                  .clamp(0.0, 1.0);
           final idx = (ratio * (ayahs.length - 1)).round();
           onAyahVisible(ayahs[idx]);
         }
@@ -222,10 +223,8 @@ class _AyahList extends ConsumerWidget {
         controller: controller,
         padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
         itemCount: ayahs.length,
-        separatorBuilder: (_, __) => const Divider(
-          height: 32,
-          color: AppColors.divider,
-        ),
+        separatorBuilder: (_, __) =>
+            Divider(height: 32, color: context.sk.rule),
         itemBuilder: (_, i) {
           final ayah = ayahs[i];
           return AyahTile(
@@ -242,4 +241,3 @@ class _AyahList extends ConsumerWidget {
     );
   }
 }
-

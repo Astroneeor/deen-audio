@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/theme/app_theme.dart';
 import '../features/downloads/providers/download_providers.dart';
+import '../features/settings/providers/settings_providers.dart';
 import 'router.dart';
 
 /// Root application widget. Uses [MaterialApp.router] with go_router.
@@ -17,9 +18,9 @@ class DeenAudioApp extends ConsumerWidget {
     startDownloadService(ref);
     return MaterialApp.router(
       title: 'Deen Audio',
-      theme: AppTheme.dark,
-      darkTheme: AppTheme.dark,
-      themeMode: ThemeMode.dark,
+      theme: AppTheme.manuscript,
+      darkTheme: AppTheme.night,
+      themeMode: ref.watch(themeChoiceProvider).mode,
       routerConfig: router,
       debugShowCheckedModeBanner: false,
     );

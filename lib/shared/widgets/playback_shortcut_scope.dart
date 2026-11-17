@@ -99,7 +99,8 @@ class _PlaybackShortcutScopeState extends State<PlaybackShortcutScope> {
       return KeyEventResult.ignored;
     }
 
-    final seeking = shortcut == PlaybackShortcut.seekForward ||
+    final seeking =
+        shortcut == PlaybackShortcut.seekForward ||
         shortcut == PlaybackShortcut.seekBackward;
     if (event is KeyDownEvent || seeking) widget.onShortcut(shortcut);
     return KeyEventResult.handled;

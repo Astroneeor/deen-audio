@@ -28,39 +28,33 @@ final router = GoRouter(
       routes: [
         GoRoute(
           path: AppRoutes.quran,
-          pageBuilder: (context, state) => const NoTransitionPage(
-            child: QuranScreen(),
-          ),
+          pageBuilder: (context, state) =>
+              const NoTransitionPage(child: QuranScreen()),
         ),
         GoRoute(
           path: AppRoutes.library,
-          pageBuilder: (context, state) => const NoTransitionPage(
-            child: LibraryScreen(),
-          ),
+          pageBuilder: (context, state) =>
+              const NoTransitionPage(child: LibraryScreen()),
         ),
         GoRoute(
           path: AppRoutes.adhkar,
-          pageBuilder: (context, state) => const NoTransitionPage(
-            child: AdhkarScreen(),
-          ),
+          pageBuilder: (context, state) =>
+              const NoTransitionPage(child: AdhkarScreen()),
         ),
         GoRoute(
           path: AppRoutes.prayer,
-          pageBuilder: (context, state) => const NoTransitionPage(
-            child: PrayerScreen(),
-          ),
+          pageBuilder: (context, state) =>
+              const NoTransitionPage(child: PrayerScreen()),
         ),
         GoRoute(
           path: AppRoutes.downloads,
-          pageBuilder: (context, state) => const NoTransitionPage(
-            child: DownloadsScreen(),
-          ),
+          pageBuilder: (context, state) =>
+              const NoTransitionPage(child: DownloadsScreen()),
         ),
         GoRoute(
           path: AppRoutes.settings,
-          pageBuilder: (context, state) => const NoTransitionPage(
-            child: SettingsScreen(),
-          ),
+          pageBuilder: (context, state) =>
+              const NoTransitionPage(child: SettingsScreen()),
         ),
       ],
     ),

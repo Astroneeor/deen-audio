@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/sakina_tokens.dart';
 
 /// Asks before deleting downloads: [title] and [message], Cancel / Delete.
 /// True only when the user chose Delete.
@@ -21,7 +21,7 @@ Future<bool> confirmDelete(
         ),
         TextButton(
           onPressed: () => Navigator.pop(context, true),
-          style: TextButton.styleFrom(foregroundColor: AppColors.error),
+          style: TextButton.styleFrom(foregroundColor: context.sk.alertText),
           child: const Text('Delete'),
         ),
       ],

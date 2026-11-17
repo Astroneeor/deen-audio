@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/sakina_tokens.dart';
 import '../providers/adhkar_providers.dart';
 import 'adhkar_list.dart';
 import 'tasbih_counter.dart';
@@ -25,21 +25,12 @@ class AdhkarScreen extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(24, 20, 16, 12),
             child: Row(
               children: [
-                const Expanded(
-                  child: Text(
-                    'Adhkar',
-                    style: TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 22,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
+                Expanded(child: Text('Adhkar', style: context.display(26))),
                 Tooltip(
                   message: 'Open Tasbih Counter',
                   child: IconButton(
                     icon: const Icon(Icons.radio_button_unchecked_outlined),
-                    color: AppColors.gold,
+                    color: context.sk.accentText,
                     iconSize: 22,
                     onPressed: () => showTasbihCounter(context),
                   ),
@@ -49,19 +40,19 @@ class AdhkarScreen extends ConsumerWidget {
           ),
 
           // ── Tab bar ─────────────────────────────────────────────────────────
-          const TabBar(
+          TabBar(
             isScrollable: false,
             tabs: [
               Tab(text: 'Morning'),
               Tab(text: 'Evening'),
             ],
-            indicatorColor: AppColors.gold,
-            labelColor: AppColors.gold,
-            unselectedLabelColor: AppColors.textSecondary,
+            indicatorColor: context.sk.accentText,
+            labelColor: context.sk.accentText,
+            unselectedLabelColor: context.sk.textMuted,
             labelStyle: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
             unselectedLabelStyle: TextStyle(fontSize: 13),
             indicatorSize: TabBarIndicatorSize.label,
-            dividerColor: AppColors.divider,
+            dividerColor: context.sk.rule,
           ),
 
           // ── Content ─────────────────────────────────────────────────────────

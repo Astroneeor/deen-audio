@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/sakina_tokens.dart';
 import '../providers/settings_providers.dart';
 
 /// Settings tile: prayer location (latitude / longitude) and the prayer-time
@@ -45,8 +45,10 @@ class _LocationTileState extends ConsumerState<LocationTile> {
   }
 
   void _save() {
-    final coords =
-        LocationSettings.parseCoordinates(_latCtrl.text, _lngCtrl.text);
+    final coords = LocationSettings.parseCoordinates(
+      _latCtrl.text,
+      _lngCtrl.text,
+    );
     setState(() {
       _error = coords == null
           ? 'Enter valid coordinates (lat −90–90, lng −180–180)'
@@ -76,101 +78,115 @@ class _LocationTileState extends ConsumerState<LocationTile> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(children: [
-            Icon(Icons.location_on_outlined,
-                color: AppColors.textSecondary, size: 18),
-            SizedBox(width: 12),
-            Text('Prayer location',
-                style:
-                    TextStyle(color: AppColors.textPrimary, fontSize: 14)),
-          ]),
+          Row(
+            children: [
+              Icon(
+                Icons.location_on_outlined,
+                color: context.sk.textMuted,
+                size: 18,
+              ),
+              SizedBox(width: 12),
+              Text(
+                'Prayer location',
+                style: TextStyle(color: context.sk.text, fontSize: 14),
+              ),
+            ],
+          ),
           const SizedBox(height: 10),
 
           // Lat / Lng inputs + Save
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Expanded(child: _coordField('Latitude', _latCtrl, '21.3891')),
-            const SizedBox(width: 10),
-            Expanded(child: _coordField('Longitude', _lngCtrl, '39.8579')),
-            const SizedBox(width: 10),
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: ElevatedButton(
-                onPressed: _save,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.gold,
-                  foregroundColor: AppColors.background,
-                  textStyle: const TextStyle(
-                      fontSize: 13, fontWeight: FontWeight.w600),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: _coordField('Latitude', _latCtrl, '21.3891')),
+              const SizedBox(width: 10),
+              Expanded(child: _coordField('Longitude', _lngCtrl, '39.8579')),
+              const SizedBox(width: 10),
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: ElevatedButton(
+                  onPressed: _save,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: context.sk.accentFill,
+                    foregroundColor: context.sk.onAccent,
+                    textStyle: const TextStyle(
+                      fontFamily: SakinaType.text,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  child: const Text('Save'),
                 ),
-                child: const Text('Save'),
               ),
-            ),
-          ]),
+            ],
+          ),
 
           if (_error != null) ...[
             const SizedBox(height: 4),
-            Text(_error!,
-                style: const TextStyle(
-                    color: AppColors.error, fontSize: 11)),
+            Text(
+              _error!,
+              style: TextStyle(color: context.sk.alertText, fontSize: 11),
+            ),
           ],
 
           const SizedBox(height: 10),
-          Row(children: [
-            const Text('Method:',
-                style: TextStyle(
-                    color: AppColors.textSecondary, fontSize: 13)),
-            const SizedBox(width: 10),
-            Flexible(
-              child: DropdownButton<String>(
-                value: loc.calculationMethod,
-                isExpanded: true,
-                dropdownColor: AppColors.surface,
-                style: const TextStyle(
-                    color: AppColors.textPrimary, fontSize: 13),
-                underline: const SizedBox(),
-                onChanged: (v) {
-                  if (v != null) {
-                    ref.read(locationSettingsProvider.notifier).setMethod(v);
-                  }
-                },
-                items: [
-                  for (final m in prayerCalculationMethods.entries)
-                    DropdownMenuItem(
-                      value: m.key,
-                      child: Text(m.value, overflow: TextOverflow.ellipsis),
-                    ),
-                ],
+          Row(
+            children: [
+              Text(
+                'Method:',
+                style: TextStyle(color: context.sk.textMuted, fontSize: 13),
               ),
-            ),
-          ]),
+              const SizedBox(width: 10),
+              Flexible(
+                child: DropdownButton<String>(
+                  value: loc.calculationMethod,
+                  isExpanded: true,
+                  dropdownColor: context.sk.surface,
+                  style: TextStyle(fontFamily: SakinaType.text, color: context.sk.text, fontSize: 13),
+                  underline: const SizedBox(),
+                  onChanged: (v) {
+                    if (v != null) {
+                      ref.read(locationSettingsProvider.notifier).setMethod(v);
+                    }
+                  },
+                  items: [
+                    for (final m in prayerCalculationMethods.entries)
+                      DropdownMenuItem(
+                        value: m.key,
+                        child: Text(m.value, overflow: TextOverflow.ellipsis),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );
   }
 
-  Widget _coordField(
-      String label, TextEditingController ctrl, String hint) {
+  Widget _coordField(String label, TextEditingController ctrl, String hint) {
     return TextField(
       controller: ctrl,
-      keyboardType:
-          const TextInputType.numberWithOptions(decimal: true, signed: true),
-      style: const TextStyle(color: AppColors.textPrimary, fontSize: 13),
+      keyboardType: const TextInputType.numberWithOptions(
+        decimal: true,
+        signed: true,
+      ),
+      style: TextStyle(color: context.sk.text, fontSize: 13),
       decoration: InputDecoration(
         labelText: label,
-        labelStyle:
-            const TextStyle(color: AppColors.textMuted, fontSize: 12),
+        labelStyle: TextStyle(color: context.sk.textMuted, fontSize: 12),
         hintText: hint,
-        hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+        hintStyle: TextStyle(color: context.sk.textMuted, fontSize: 12),
         isDense: true,
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(6),
-          borderSide: const BorderSide(color: AppColors.border),
+          borderRadius: SakinaShape.radius,
+          borderSide: BorderSide(color: context.sk.rule),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(6),
-          borderSide: const BorderSide(color: AppColors.gold),
+          borderRadius: SakinaShape.radius,
+          borderSide: BorderSide(color: context.sk.brassText),
         ),
       ),
     );

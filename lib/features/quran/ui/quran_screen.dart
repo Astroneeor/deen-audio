@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/sakina_tokens.dart';
 import '../providers/quran_providers.dart';
 import 'ayah_reader.dart';
 import 'surah_list.dart';
@@ -34,13 +34,10 @@ class QuranScreen extends ConsumerWidget {
         // Left: surah navigator
         SizedBox(
           width: 260,
-          child: Container(
-            color: AppColors.sidebar,
-            child: const SurahList(),
-          ),
+          child: Container(color: context.sk.surface, child: const SurahList()),
         ),
 
-        const VerticalDivider(width: 1, color: AppColors.divider),
+        VerticalDivider(width: 1, color: context.sk.rule),
 
         // Right: ayah reader
         const Expanded(child: AyahReader()),

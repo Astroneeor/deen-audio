@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/sakina_tokens.dart';
 import '../../../core/theme/app_fonts.dart';
 import '../../../shared/widgets/shimmer_box.dart';
 import '../providers/quran_providers.dart';
@@ -22,16 +22,9 @@ class SurahList extends ConsumerWidget {
         // Header
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
-          child: Text(
-            'Surahs',
-            style: const TextStyle(
-              color: AppColors.textPrimary,
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
+          child: Text('Surahs', style: context.display(18)),
         ),
-        const Divider(height: 1, color: AppColors.divider),
+        Divider(height: 1, color: context.sk.rule),
 
         // List
         Expanded(
@@ -52,17 +45,17 @@ class SurahList extends ConsumerWidget {
                     ref.read(selectedSurahNumberProvider.notifier).state =
                         s.number;
                     // Remember the surah even if the user never scrolls it.
-                    ref
-                        .read(quranRepositoryProvider)
-                        .saveLastRead(s.number, 1);
+                    ref.read(quranRepositoryProvider).saveLastRead(s.number, 1);
                   },
                 );
               },
             ),
             loading: () => const _SurahListSkeleton(),
             error: (e, _) => Center(
-              child: Text('Error: $e',
-                  style: const TextStyle(color: AppColors.error)),
+              child: Text(
+                'Error: $e',
+                style: TextStyle(color: context.sk.alertText),
+              ),
             ),
           ),
         ),
@@ -128,15 +121,15 @@ class _SurahTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: isSelected
-          ? AppColors.gold.withValues(alpha: 0.08)
+          ? context.sk.brassText.withValues(alpha: 0.08)
           : Colors.transparent,
       child: InkWell(
         onTap: onTap,
         child: Container(
           decoration: isSelected
-              ? const BoxDecoration(
+              ? BoxDecoration(
                   border: Border(
-                    left: BorderSide(color: AppColors.gold, width: 3),
+                    left: BorderSide(color: context.sk.brassText, width: 3),
                   ),
                 )
               : null,
@@ -149,9 +142,11 @@ class _SurahTile extends StatelessWidget {
                 child: Text(
                   '$number',
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: isSelected ? AppColors.gold : AppColors.textMuted,
+                    color: isSelected
+                        ? context.sk.brassText
+                        : context.sk.textMuted,
                   ),
                 ),
               ),
@@ -170,8 +165,8 @@ class _SurahTile extends StatelessWidget {
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                         color: isSelected
-                            ? AppColors.gold
-                            : AppColors.textPrimary,
+                            ? context.sk.brassText
+                            : context.sk.text,
                         fontFamily: AppFonts.quranText,
                       ),
                     ),
@@ -179,9 +174,9 @@ class _SurahTile extends StatelessWidget {
                       '$englishName · $ayahCount ayahs',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 10,
-                        color: AppColors.textMuted,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: context.sk.textMuted,
                       ),
                     ),
                   ],

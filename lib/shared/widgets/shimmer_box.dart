@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/sakina_tokens.dart';
 
 /// A shimmering loading placeholder box.
 ///
@@ -9,14 +9,8 @@ import '../../core/theme/app_colors.dart';
 class ShimmerBox extends StatefulWidget {
   final double width;
   final double height;
-  final double borderRadius;
 
-  const ShimmerBox({
-    super.key,
-    required this.width,
-    required this.height,
-    this.borderRadius = 4,
-  });
+  const ShimmerBox({super.key, required this.width, required this.height});
 
   @override
   State<ShimmerBox> createState() => _ShimmerBoxState();
@@ -53,15 +47,11 @@ class _ShimmerBoxState extends State<ShimmerBox>
           width: widget.width == double.infinity ? null : widget.width,
           height: widget.height,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(widget.borderRadius),
+            borderRadius: SakinaShape.radius,
             gradient: LinearGradient(
               begin: Alignment(-1.5 + 3.0 * t, 0),
               end: Alignment(-0.5 + 3.0 * t, 0),
-              colors: const [
-                AppColors.surfaceVariant,
-                Color(0xFF28283A),
-                AppColors.surfaceVariant,
-              ],
+              colors: [context.sk.raised, context.sk.rule, context.sk.raised],
             ),
           ),
         );

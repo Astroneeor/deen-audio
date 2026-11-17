@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/router.dart';
 import '../../../core/models/track.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/sakina_tokens.dart';
 import '../providers/library_providers.dart';
 
 /// Shown in place of the track list when there is nothing to list:
@@ -25,14 +25,16 @@ class LibraryEmptyState extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (isScanning) {
-      return const Center(
+      return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            CircularProgressIndicator(color: AppColors.gold, strokeWidth: 2),
+            CircularProgressIndicator(
+              color: context.sk.accentText,
+              strokeWidth: 2,
+            ),
             SizedBox(height: 20),
-            Text('Scanning…',
-                style: TextStyle(color: AppColors.textSecondary)),
+            Text('Scanning…', style: TextStyle(color: context.sk.textMuted)),
           ],
         ),
       );
@@ -42,7 +44,7 @@ class LibraryEmptyState extends ConsumerWidget {
       return Center(
         child: Text(
           'No ${emptyFilter!.label} tracks in your library',
-          style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+          style: TextStyle(color: context.sk.textMuted, fontSize: 13),
           textAlign: TextAlign.center,
         ),
       );
@@ -54,22 +56,18 @@ class LibraryEmptyState extends ConsumerWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.folder_open_outlined,
-                size: 64, color: AppColors.gold.withValues(alpha: 0.35)),
-            const SizedBox(height: 20),
-            const Text(
-              'Your library is empty',
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-              ),
+            Icon(
+              Icons.folder_open_outlined,
+              size: 64,
+              color: context.sk.accentText.withValues(alpha: 0.35),
             ),
+            const SizedBox(height: 20),
+            Text('Your library is empty', style: context.display(20)),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'Download recitations, or choose a folder of your own audio\n'
               '(for example ~/HalalAudio/) to import it.',
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+              style: TextStyle(color: context.sk.textMuted, fontSize: 13),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 24),

@@ -25,7 +25,7 @@ Future<void> main() async {
   //    plain error screen is shown and nothing else starts, rather than
   //    running without its data.
   final ({AppDatabase db, LocalAuthSession session, IoFileStore files})
-      foundation;
+  foundation;
   try {
     foundation = await _openFoundation();
   } catch (e) {
@@ -36,10 +36,12 @@ Future<void> main() async {
   // 1b. Remove files left by pre-SQLite versions. Not awaited, and it never
   //     throws (failures are logged and retried next launch), so it cannot
   //     delay or break startup.
-  unawaited(runLegacyCleanupOnce(
-    device: DeviceSettingsRepository(foundation.db),
-    appSupport: foundation.files,
-  ));
+  unawaited(
+    runLegacyCleanupOnce(
+      device: DeviceSettingsRepository(foundation.db),
+      appSupport: foundation.files,
+    ),
+  );
 
   // 2. Register the just_audio backend for Linux/Windows (libmpv). Must
   //    happen before the handler creates its player.
@@ -67,7 +69,7 @@ Future<void> main() async {
 /// Opens the database, reads (or creates) this installation's device id and
 /// roots the file store in the app-support directory.
 Future<({AppDatabase db, LocalAuthSession session, IoFileStore files})>
-    _openFoundation() async {
+_openFoundation() async {
   final db = AppDatabase(openNativeConnection());
   try {
     // The connection is lazy: this first query is what opens the file.

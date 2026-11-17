@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/sakina_tokens.dart';
 import '../../../core/theme/app_fonts.dart';
 import '../data/adhkar_repository.dart';
 import '../../../shared/widgets/shimmer_box.dart';
@@ -26,8 +26,10 @@ class AdhkarList extends ConsumerWidget {
             ),
       loading: () => const _AdhkarSkeleton(),
       error: (e, _) => Center(
-        child: Text('Error loading adhkar: $e',
-            style: const TextStyle(color: AppColors.error)),
+        child: Text(
+          'Error loading adhkar: $e',
+          style: TextStyle(color: context.sk.alertText),
+        ),
       ),
     );
   }
@@ -43,9 +45,9 @@ class _DhikrCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.border),
+        color: context.sk.surface,
+        borderRadius: SakinaShape.radius,
+        border: Border.all(color: context.sk.rule),
       ),
       padding: const EdgeInsets.all(18),
       child: Column(
@@ -57,8 +59,8 @@ class _DhikrCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   dhikr.title,
-                  style: const TextStyle(
-                    color: AppColors.textPrimary,
+                  style: TextStyle(
+                    color: context.sk.text,
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                   ),
@@ -66,20 +68,23 @@ class _DhikrCard extends StatelessWidget {
               ),
               if (dhikr.count > 1)
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
-                    color: AppColors.gold.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(4),
+                    color: context.sk.brassText.withValues(alpha: 0.12),
+                    borderRadius: SakinaShape.radius,
                     border: Border.all(
-                        color: AppColors.gold.withValues(alpha: 0.3)),
+                      color: context.sk.brassText.withValues(alpha: 0.3),
+                    ),
                   ),
                   child: Text(
                     '×${dhikr.count}',
-                    style: const TextStyle(
-                      fontSize: 11,
+                    style: TextStyle(
+                      fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.gold,
+                      color: context.sk.brassText,
                     ),
                   ),
                 ),
@@ -93,11 +98,11 @@ class _DhikrCard extends StatelessWidget {
             child: Text(
               dhikr.arabic,
               textAlign: TextAlign.right,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: AppFonts.quranText,
                 fontSize: 20,
                 height: 1.9,
-                color: AppColors.textPrimary,
+                color: context.sk.text,
               ),
             ),
           ),
@@ -107,10 +112,10 @@ class _DhikrCard extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               dhikr.transliteration!,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 height: 1.5,
-                color: AppColors.textMuted,
+                color: context.sk.textMuted,
                 fontStyle: FontStyle.italic,
               ),
             ),
@@ -121,10 +126,10 @@ class _DhikrCard extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               dhikr.translation!,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 height: 1.55,
-                color: AppColors.textSecondary,
+                color: context.sk.textMuted,
               ),
             ),
           ],
@@ -134,10 +139,7 @@ class _DhikrCard extends StatelessWidget {
             const SizedBox(height: 10),
             Text(
               dhikr.reference!,
-              style: const TextStyle(
-                fontSize: 10,
-                color: AppColors.textMuted,
-              ),
+              style: TextStyle(fontSize: 12, color: context.sk.textMuted),
             ),
           ],
         ],
@@ -156,11 +158,16 @@ class _EmptyState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.auto_awesome_outlined,
-              size: 56, color: AppColors.gold.withValues(alpha: 0.3)),
+          Icon(
+            Icons.auto_awesome_outlined,
+            size: 56,
+            color: context.sk.brassText.withValues(alpha: 0.3),
+          ),
           const SizedBox(height: 16),
-          const Text('No adhkar found',
-              style: TextStyle(color: AppColors.textSecondary)),
+          Text(
+            'No adhkar found',
+            style: TextStyle(color: context.sk.textMuted),
+          ),
         ],
       ),
     );
@@ -186,9 +193,9 @@ class _CardSkeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.border),
+        color: context.sk.surface,
+        borderRadius: SakinaShape.radius,
+        border: Border.all(color: context.sk.rule),
       ),
       padding: const EdgeInsets.all(18),
       child: const Column(

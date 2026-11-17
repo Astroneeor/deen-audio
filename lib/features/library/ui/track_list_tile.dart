@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/audio/audio_player_service.dart';
 import '../../../core/models/track.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/sakina_tokens.dart';
 import '../../../shared/utils/duration_formatter.dart';
 import '../providers/library_providers.dart';
 
@@ -36,7 +36,7 @@ class TrackListTile extends ConsumerWidget {
             .read(audioPlayerServiceProvider)
             .playQueue(queue, startIndex: index),
         onLongPress: () => _showContextMenu(context),
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: SakinaShape.radius,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
           child: Row(
@@ -57,11 +57,12 @@ class TrackListTile extends ConsumerWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 14,
-                        fontWeight:
-                            isActive ? FontWeight.w600 : FontWeight.w400,
+                        fontWeight: isActive
+                            ? FontWeight.w600
+                            : FontWeight.w400,
                         color: isActive
-                            ? AppColors.gold
-                            : AppColors.textPrimary,
+                            ? context.sk.brassText
+                            : context.sk.text,
                       ),
                     ),
                     if (track.artist != null) ...[
@@ -70,9 +71,9 @@ class TrackListTile extends ConsumerWidget {
                         track.artist!,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: AppColors.textSecondary,
+                          color: context.sk.textMuted,
                         ),
                       ),
                     ],
@@ -85,10 +86,7 @@ class TrackListTile extends ConsumerWidget {
                 const SizedBox(width: 12),
                 Text(
                   formatDuration(Duration(milliseconds: track.duration)),
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textMuted,
-                  ),
+                  style: TextStyle(fontSize: 12, color: context.sk.textMuted),
                 ),
               ],
 
@@ -100,10 +98,14 @@ class TrackListTile extends ConsumerWidget {
                 icon: Icon(
                   track.isFavorite ? Icons.favorite : Icons.favorite_border,
                 ),
-                color: track.isFavorite ? AppColors.gold : AppColors.textMuted,
+                color: track.isFavorite
+                    ? context.sk.brassText
+                    : context.sk.textMuted,
                 iconSize: 18,
                 splashRadius: 16,
-                tooltip: track.isFavorite ? 'Remove favourite' : 'Add favourite',
+                tooltip: track.isFavorite
+                    ? 'Remove favourite'
+                    : 'Add favourite',
               ),
             ],
           ),
@@ -115,7 +117,7 @@ class TrackListTile extends ConsumerWidget {
   void _showContextMenu(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.sk.surface,
       builder: (_) => _TrackContextMenu(track: track),
     );
   }
@@ -136,14 +138,14 @@ class _TypeIcon extends StatelessWidget {
       height: 38,
       decoration: BoxDecoration(
         color: isActive
-            ? AppColors.gold.withValues(alpha: 0.15)
-            : AppColors.surfaceVariant,
-        borderRadius: BorderRadius.circular(6),
+            ? context.sk.brassText.withValues(alpha: 0.15)
+            : context.sk.raised,
+        borderRadius: SakinaShape.radius,
       ),
       child: Icon(
         type.icon,
         size: 18,
-        color: isActive ? AppColors.gold : AppColors.textSecondary,
+        color: isActive ? context.sk.brassText : context.sk.textMuted,
       ),
     );
   }
@@ -166,21 +168,23 @@ class _TrackContextMenu extends ConsumerWidget {
             padding: const EdgeInsets.all(16),
             child: Text(
               track.title,
-              style: const TextStyle(
-                color: AppColors.textPrimary,
+              style: TextStyle(
+                color: context.sk.text,
                 fontWeight: FontWeight.w600,
               ),
             ),
           ),
-          const Divider(color: AppColors.divider, height: 1),
+          Divider(color: context.sk.rule, height: 1),
           ListTile(
             leading: Icon(
               track.isFavorite ? Icons.favorite : Icons.favorite_border,
-              color: track.isFavorite ? AppColors.gold : AppColors.textSecondary,
+              color: track.isFavorite
+                  ? context.sk.brassText
+                  : context.sk.textMuted,
             ),
             title: Text(
               track.isFavorite ? 'Remove from favourites' : 'Add to favourites',
-              style: const TextStyle(color: AppColors.textPrimary),
+              style: TextStyle(color: context.sk.text),
             ),
             onTap: () {
               ref.read(libraryRepositoryProvider).toggleFavorite(track);
@@ -188,10 +192,11 @@ class _TrackContextMenu extends ConsumerWidget {
             },
           ),
           ListTile(
-            leading: const Icon(Icons.play_circle_outline,
-                color: AppColors.textSecondary),
-            title: const Text('Play next',
-                style: TextStyle(color: AppColors.textPrimary)),
+            leading: Icon(
+              Icons.play_circle_outline,
+              color: context.sk.textMuted,
+            ),
+            title: Text('Play next', style: TextStyle(color: context.sk.text)),
             onTap: () {
               // Phase 5: add to queue at next position
               Navigator.pop(context);

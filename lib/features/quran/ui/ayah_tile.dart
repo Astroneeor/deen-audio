@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/models/ayah.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/sakina_tokens.dart';
 import '../../../core/theme/app_fonts.dart';
 
 /// A single ayah row: number badge, bookmark toggle, Arabic text, translation.
@@ -33,10 +33,8 @@ class AyahTile extends StatelessWidget {
             _AyahBadge(number: ayah.ayahNumber),
             IconButton(
               onPressed: onBookmarkTap,
-              icon: Icon(
-                isBookmarked ? Icons.bookmark : Icons.bookmark_border,
-              ),
-              color: isBookmarked ? AppColors.gold : AppColors.textMuted,
+              icon: Icon(isBookmarked ? Icons.bookmark : Icons.bookmark_border),
+              color: isBookmarked ? context.sk.brassText : context.sk.textMuted,
               iconSize: 16,
               splashRadius: 14,
               tooltip: isBookmarked ? 'Remove bookmark' : 'Bookmark ayah',
@@ -55,7 +53,7 @@ class AyahTile extends StatelessWidget {
               fontFamily: AppFonts.quranText,
               fontSize: fontSize,
               height: 1.9,
-              color: AppColors.textPrimary,
+              color: context.sk.text,
             ),
           ),
         ),
@@ -65,10 +63,10 @@ class AyahTile extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             ayah.translation!,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               height: 1.6,
-              color: AppColors.textSecondary,
+              color: context.sk.textMuted,
               fontStyle: FontStyle.italic,
             ),
           ),
@@ -87,16 +85,16 @@ class _AyahBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: AppColors.gold.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(4),
-        border: Border.all(color: AppColors.gold.withValues(alpha: 0.25)),
+        color: context.sk.brassText.withValues(alpha: 0.12),
+        borderRadius: SakinaShape.radius,
+        border: Border.all(color: context.sk.brassText.withValues(alpha: 0.25)),
       ),
       child: Text(
         '$number',
-        style: const TextStyle(
-          fontSize: 11,
+        style: TextStyle(
+          fontSize: 12,
           fontWeight: FontWeight.w600,
-          color: AppColors.gold,
+          color: context.sk.brassText,
         ),
       ),
     );
@@ -113,21 +111,24 @@ class EmptyAyahsView extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.menu_book_outlined,
-              size: 56, color: AppColors.gold.withValues(alpha: 0.3)),
+          Icon(
+            Icons.menu_book_outlined,
+            size: 56,
+            color: context.sk.brassText.withValues(alpha: 0.3),
+          ),
           const SizedBox(height: 20),
-          const Text(
+          Text(
             "This surah couldn't be loaded.",
             style: TextStyle(
-              color: AppColors.textPrimary,
+              color: context.sk.text,
               fontSize: 16,
               fontWeight: FontWeight.w600,
             ),
           ),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'Try another surah, or restart the app.',
-            style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+            style: TextStyle(color: context.sk.textMuted, fontSize: 12),
             textAlign: TextAlign.center,
           ),
         ],

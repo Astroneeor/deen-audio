@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/sakina_tokens.dart';
 import '../data/catalog.dart';
 import '../data/download_models.dart';
 import '../providers/download_actions.dart';
@@ -30,7 +30,7 @@ class _PackFilesSheet extends ConsumerWidget {
     final maxHeight = MediaQuery.sizeOf(context).height * 0.85;
 
     return Dialog(
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.sk.surface,
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: 560, maxHeight: maxHeight),
         child: Column(
@@ -46,17 +46,13 @@ class _PackFilesSheet extends ConsumerWidget {
                       '${pack.title} — choose ${packUnit(pack)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.textPrimary,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: context.display(18),
                     ),
                   ),
                   IconButton(
                     tooltip: 'Close',
                     icon: const Icon(Icons.close, size: 20),
-                    color: AppColors.textSecondary,
+                    color: context.sk.textMuted,
                     onPressed: () => Navigator.pop(context),
                   ),
                 ],
@@ -69,13 +65,10 @@ class _PackFilesSheet extends ConsumerWidget {
                   pack.licenceNote!,
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppColors.textMuted,
-                    fontSize: 11,
-                  ),
+                  style: TextStyle(color: context.sk.textMuted, fontSize: 12),
                 ),
               ),
-            const Divider(height: 1, color: AppColors.divider),
+            Divider(height: 1, color: context.sk.rule),
             Flexible(
               child: ListView.builder(
                 shrinkWrap: true,
@@ -126,7 +119,9 @@ class _FileRow extends ConsumerWidget {
         IconButton(
           tooltip: '$verb ${file.title}',
           icon: Icon(icon, size: 20),
-          color: verb == 'Delete' ? AppColors.textMuted : AppColors.gold,
+          color: verb == 'Delete'
+              ? context.sk.textMuted
+              : context.sk.accentText,
           onPressed: onPressed,
         );
 
@@ -142,10 +137,7 @@ class _FileRow extends ConsumerWidget {
                   file.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 13,
-                  ),
+                  style: TextStyle(color: context.sk.text, fontSize: 13),
                 ),
                 const SizedBox(height: 2),
                 if (active) ...[
@@ -153,8 +145,8 @@ class _FileRow extends ConsumerWidget {
                   LinearProgressIndicator(
                     value: item!.progress,
                     minHeight: 3,
-                    color: AppColors.gold,
-                    backgroundColor: AppColors.surfaceVariant,
+                    color: context.sk.accentText,
+                    backgroundColor: context.sk.raised,
                   ),
                 ] else
                   Text(
@@ -162,8 +154,10 @@ class _FileRow extends ConsumerWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: failed ? AppColors.error : AppColors.textMuted,
-                      fontSize: 11,
+                      color: failed
+                          ? context.sk.alertText
+                          : context.sk.textMuted,
+                      fontSize: 12,
                     ),
                   ),
               ],

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/sakina_tokens.dart';
 import '../../library/providers/library_providers.dart';
 
 /// Settings tile: shows the current library folder and lets the user pick a
@@ -20,29 +20,27 @@ class LibraryFolderTile extends ConsumerWidget {
       padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
       child: Row(
         children: [
-          const Icon(Icons.folder_outlined,
-              color: AppColors.textSecondary, size: 18),
+          Icon(Icons.folder_outlined, color: context.sk.textMuted, size: 18),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text('Library folder',
-                    style: TextStyle(
-                        color: AppColors.textPrimary, fontSize: 14)),
+                Text(
+                  'Library folder',
+                  style: TextStyle(color: context.sk.text, fontSize: 14),
+                ),
                 Text(
                   folder != null ? p.basename(folder) : 'No folder selected',
-                  style: const TextStyle(
-                      color: AppColors.textMuted, fontSize: 11),
+                  style: TextStyle(color: context.sk.textMuted, fontSize: 11),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
                 if (scanState.hasError)
                   Text(
                     'Scan failed: ${scanState.error}',
-                    style:
-                        const TextStyle(color: AppColors.error, fontSize: 11),
+                    style: TextStyle(color: context.sk.alertText, fontSize: 11),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -52,12 +50,14 @@ class LibraryFolderTile extends ConsumerWidget {
           TextButton(
             onPressed: scanState.isLoading
                 ? null
-                : () =>
-                    ref.read(scanNotifierProvider.notifier).pickAndScan(),
+                : () => ref.read(scanNotifierProvider.notifier).pickAndScan(),
             style: TextButton.styleFrom(
-              foregroundColor: AppColors.gold,
+              foregroundColor: context.sk.accentText,
               textStyle: const TextStyle(
-                  fontSize: 13, fontWeight: FontWeight.w500),
+                fontFamily: SakinaType.text,
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+              ),
             ),
             child: Text(folder != null ? 'Change folder' : 'Choose folder'),
           ),

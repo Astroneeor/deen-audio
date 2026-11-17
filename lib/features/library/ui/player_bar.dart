@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/audio/audio_player_service.dart';
 import '../../../core/audio/queue_manager.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/sakina_tokens.dart';
 import 'player_bar_controls.dart';
 
 /// Persistent bottom player bar shown on every screen via [AppScaffold].
@@ -28,10 +28,12 @@ class _PlayerBarState extends ConsumerState<PlayerBar> {
     final position = ref.watch(positionProvider).valueOrNull ?? Duration.zero;
     final duration = ref.watch(durationProvider).valueOrNull ?? Duration.zero;
     final volume = ref.watch(volumeProvider).valueOrNull ?? 1.0;
-    final queue = ref.watch(queueStateProvider).valueOrNull ?? const QueueState();
+    final queue =
+        ref.watch(queueStateProvider).valueOrNull ?? const QueueState();
 
     final isPlaying = playback?.playing ?? false;
-    final isLoading = playback?.processingState == AudioProcessingState.loading ||
+    final isLoading =
+        playback?.processingState == AudioProcessingState.loading ||
         playback?.processingState == AudioProcessingState.buffering;
     final hasTrack = track != null;
     final svc = ref.read(audioPlayerServiceProvider);
@@ -42,11 +44,11 @@ class _PlayerBarState extends ConsumerState<PlayerBar> {
         : position;
 
     return Container(
-      color: AppColors.playerBar,
+      color: context.sk.surface,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Divider(height: 1, thickness: 1, color: AppColors.divider),
+          Divider(height: 1, thickness: 1, color: context.sk.rule),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
             child: Row(
@@ -72,9 +74,11 @@ class _PlayerBarState extends ConsumerState<PlayerBar> {
                     onSeekChanged: (v) => setState(() => _seekDrag = v),
                     onSeekEnd: (v) {
                       setState(() => _seekDrag = null);
-                      svc.seek(Duration(
-                        milliseconds: (v * duration.inMilliseconds).round(),
-                      ));
+                      svc.seek(
+                        Duration(
+                          milliseconds: (v * duration.inMilliseconds).round(),
+                        ),
+                      );
                     },
                   ),
                 ),
@@ -90,8 +94,8 @@ class _PlayerBarState extends ConsumerState<PlayerBar> {
                     onShuffleTap: () =>
                         svc.setShuffleEnabled(!queue.shuffleEnabled),
                     onRepeatTap: () {
-                      final next = RepeatMode.values[
-                          (queue.repeatMode.index + 1) %
+                      final next =
+                          RepeatMode.values[(queue.repeatMode.index + 1) %
                               RepeatMode.values.length];
                       svc.setRepeatMode(next);
                     },
@@ -120,11 +124,10 @@ class _TrackInfo extends StatelessWidget {
           width: 40,
           height: 40,
           decoration: BoxDecoration(
-            color: AppColors.surfaceVariant,
-            borderRadius: BorderRadius.circular(4),
+            color: context.sk.raised,
+            borderRadius: SakinaShape.radius,
           ),
-          child: const Icon(Icons.music_note,
-              color: AppColors.textMuted, size: 18),
+          child: Icon(Icons.music_note, color: context.sk.textMuted, size: 18),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -134,8 +137,8 @@ class _TrackInfo extends StatelessWidget {
             children: [
               Text(
                 track?.title ?? 'No track playing',
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
+                style: TextStyle(
+                  color: context.sk.text,
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
                 ),
@@ -145,8 +148,7 @@ class _TrackInfo extends StatelessWidget {
               if (track?.artist != null)
                 Text(
                   track!.artist!,
-                  style: const TextStyle(
-                      color: AppColors.textSecondary, fontSize: 11),
+                  style: TextStyle(color: context.sk.textMuted, fontSize: 11),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),

@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
 import '../../../core/models/track.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/sakina_tokens.dart';
 import '../../../shared/widgets/shimmer_box.dart';
 import '../providers/library_providers.dart';
 import 'library_empty_state.dart';
@@ -24,7 +24,7 @@ class LibraryScreen extends ConsumerWidget {
       children: [
         _Header(scanState: scanState),
         const LibraryFilterBar(),
-        const Divider(height: 1, color: AppColors.divider),
+        Divider(height: 1, color: context.sk.rule),
         Expanded(
           child: filteredAsync.when(
             data: (tracks) => tracks.isEmpty
@@ -39,8 +39,10 @@ class LibraryScreen extends ConsumerWidget {
                 : _TrackList(tracks: tracks),
             loading: () => const _TrackListSkeleton(),
             error: (e, _) => Center(
-              child: Text('Error loading library: $e',
-                  style: const TextStyle(color: AppColors.error)),
+              child: Text(
+                'Error loading library: $e',
+                style: TextStyle(color: context.sk.alertText),
+              ),
             ),
           ),
         ),
@@ -73,43 +75,34 @@ class _Header extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Library',
-                  style: TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
+                Text('Library', style: context.display(26)),
                 if (scanState.hasError)
                   Text(
                     'Scan failed: ${scanState.error}',
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style:
-                        const TextStyle(color: AppColors.error, fontSize: 11),
+                    style: TextStyle(color: context.sk.alertText, fontSize: 11),
                   )
                 else if (folderName != null)
                   Text(
                     folderName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.textMuted,
-                      fontSize: 11,
-                    ),
+                    style: TextStyle(color: context.sk.textMuted, fontSize: 12),
                   ),
               ],
             ),
           ),
           if (isScanning)
-            const Padding(
+            Padding(
               padding: EdgeInsets.all(12),
               child: SizedBox(
                 width: 18,
                 height: 18,
                 child: CircularProgressIndicator(
-                    strokeWidth: 2, color: AppColors.gold),
+                  strokeWidth: 2,
+                  color: context.sk.accentText,
+                ),
               ),
             )
           else
@@ -123,19 +116,23 @@ class _Header extends ConsumerWidget {
 class _ScanButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final hasFolder =
-        ref.watch(scanNotifierProvider).valueOrNull != null;
+    final hasFolder = ref.watch(scanNotifierProvider).valueOrNull != null;
 
     return TextButton.icon(
       // Re-reads the folder (or asks for one); Settings changes the folder.
       onPressed: () => ref.read(scanNotifierProvider.notifier).rescan(),
-      icon: Icon(hasFolder ? Icons.refresh : Icons.folder_open_outlined,
-          size: 16),
+      icon: Icon(
+        hasFolder ? Icons.refresh : Icons.folder_open_outlined,
+        size: 16,
+      ),
       label: Text(hasFolder ? 'Rescan' : 'Scan Folder'),
       style: TextButton.styleFrom(
-        foregroundColor: AppColors.gold,
-        textStyle:
-            const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+        foregroundColor: context.sk.accentText,
+        textStyle: const TextStyle(
+          fontFamily: SakinaType.text,
+          fontSize: 13,
+          fontWeight: FontWeight.w500,
+        ),
       ),
     );
   }
@@ -153,12 +150,9 @@ class _TrackList extends StatelessWidget {
     return ListView.separated(
       itemCount: tracks.length,
       separatorBuilder: (_, __) =>
-          const Divider(height: 1, color: AppColors.divider, indent: 72),
-      itemBuilder: (_, i) => TrackListTile(
-        track: tracks[i],
-        queue: tracks,
-        index: i,
-      ),
+          Divider(height: 1, color: context.sk.rule, indent: 72),
+      itemBuilder: (_, i) =>
+          TrackListTile(track: tracks[i], queue: tracks, index: i),
     );
   }
 }
@@ -173,12 +167,12 @@ class _TrackListSkeleton extends StatelessWidget {
     return ListView.separated(
       itemCount: 8,
       separatorBuilder: (_, __) =>
-          const Divider(height: 1, color: AppColors.divider, indent: 72),
+          Divider(height: 1, color: context.sk.rule, indent: 72),
       itemBuilder: (_, __) => const Padding(
         padding: EdgeInsets.symmetric(horizontal: 20, vertical: 12),
         child: Row(
           children: [
-            ShimmerBox(width: 38, height: 38, borderRadius: 6),
+            ShimmerBox(width: 38, height: 38),
             SizedBox(width: 14),
             Expanded(
               child: Column(

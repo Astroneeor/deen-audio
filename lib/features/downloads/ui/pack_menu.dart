@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/sakina_tokens.dart';
 import '../data/catalog.dart';
 import '../providers/download_actions.dart';
 import 'confirm_delete.dart';
@@ -23,7 +23,7 @@ class PackMenu extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return PopupMenuButton<_MenuChoice>(
       tooltip: 'More',
-      icon: const Icon(Icons.more_horiz, color: AppColors.textSecondary),
+      icon: Icon(Icons.more_horiz, color: context.sk.textMuted),
       onSelected: (choice) => switch (choice) {
         _MenuChoice.delete => _confirmDelete(context, ref),
         _MenuChoice.copyLink => _copyLink(context),
@@ -82,12 +82,12 @@ Future<void> showPackLicence(BuildContext context, CatalogPack pack) =>
               const SizedBox(height: 4),
               SelectableText(
                 pack.sourceUrl,
-                style: const TextStyle(color: AppColors.gold, fontSize: 12),
+                style: TextStyle(color: context.sk.accentText, fontSize: 12),
               ),
               const SizedBox(height: 12),
               Text(
                 pack.licenceNote ?? 'The source has not stated its terms.',
-                style: const TextStyle(color: AppColors.textSecondary),
+                style: TextStyle(color: context.sk.textMuted),
               ),
             ],
           ),

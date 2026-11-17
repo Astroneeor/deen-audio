@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart' hide RepeatMode;
 
 import '../../../core/audio/queue_manager.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/sakina_tokens.dart';
 import '../../../shared/utils/duration_formatter.dart';
 
 /// Centre panel: skip prev/next, play-pause, seek slider + time display.
@@ -37,8 +37,10 @@ class PlayerBarControls extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final maxMs = duration.inMilliseconds.toDouble();
-    final posMs =
-        position.inMilliseconds.toDouble().clamp(0.0, maxMs > 0 ? maxMs : 1.0);
+    final posMs = position.inMilliseconds.toDouble().clamp(
+      0.0,
+      maxMs > 0 ? maxMs : 1.0,
+    );
     final sliderValue = maxMs > 0 ? (seekValue ?? posMs / maxMs) : 0.0;
 
     return Column(
@@ -52,8 +54,8 @@ class PlayerBarControls extends StatelessWidget {
               onPressed: onSkipPrev,
               icon: const Icon(Icons.skip_previous_rounded),
               color: onSkipPrev != null
-                  ? AppColors.textSecondary
-                  : AppColors.textMuted,
+                  ? context.sk.textMuted
+                  : context.sk.textMuted,
               iconSize: 22,
               splashRadius: 18,
             ),
@@ -64,15 +66,15 @@ class PlayerBarControls extends StatelessWidget {
                 width: 38,
                 height: 38,
                 decoration: BoxDecoration(
-                  color: hasTrack ? AppColors.gold : AppColors.surfaceVariant,
-                  shape: BoxShape.circle,
+                  color: hasTrack ? context.sk.accentFill : context.sk.raised,
+                  borderRadius: SakinaShape.radius,
                 ),
                 child: isLoading
-                    ? const Padding(
+                    ? Padding(
                         padding: EdgeInsets.all(10),
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: AppColors.background,
+                          color: context.sk.onAccent,
                         ),
                       )
                     : Icon(
@@ -80,8 +82,8 @@ class PlayerBarControls extends StatelessWidget {
                             ? Icons.pause_rounded
                             : Icons.play_arrow_rounded,
                         color: hasTrack
-                            ? AppColors.background
-                            : AppColors.textMuted,
+                            ? context.sk.onAccent
+                            : context.sk.textMuted,
                         size: 22,
                       ),
               ),
@@ -91,8 +93,8 @@ class PlayerBarControls extends StatelessWidget {
               onPressed: onSkipNext,
               icon: const Icon(Icons.skip_next_rounded),
               color: onSkipNext != null
-                  ? AppColors.textSecondary
-                  : AppColors.textMuted,
+                  ? context.sk.textMuted
+                  : context.sk.textMuted,
               iconSize: 22,
               splashRadius: 18,
             ),
@@ -101,17 +103,20 @@ class PlayerBarControls extends StatelessWidget {
         // ── Seek row ──────────────────────────────────────────────────────
         Row(
           children: [
-            Text(formatDuration(position),
-                style:
-                    const TextStyle(color: AppColors.textMuted, fontSize: 10)),
+            Text(
+              formatDuration(position),
+              style: TextStyle(color: context.sk.textMuted, fontSize: 10),
+            ),
             Expanded(
               child: SliderTheme(
                 data: SliderTheme.of(context).copyWith(
                   trackHeight: 2,
-                  thumbShape:
-                      const RoundSliderThumbShape(enabledThumbRadius: 5),
-                  overlayShape:
-                      const RoundSliderOverlayShape(overlayRadius: 12),
+                  thumbShape: const RoundSliderThumbShape(
+                    enabledThumbRadius: 5,
+                  ),
+                  overlayShape: const RoundSliderOverlayShape(
+                    overlayRadius: 12,
+                  ),
                 ),
                 child: Slider(
                   value: sliderValue.clamp(0.0, 1.0),
@@ -120,9 +125,10 @@ class PlayerBarControls extends StatelessWidget {
                 ),
               ),
             ),
-            Text(formatDuration(duration),
-                style:
-                    const TextStyle(color: AppColors.textMuted, fontSize: 10)),
+            Text(
+              formatDuration(duration),
+              style: TextStyle(color: context.sk.textMuted, fontSize: 10),
+            ),
           ],
         ),
       ],
@@ -166,7 +172,7 @@ class PlayerBarExtras extends StatelessWidget {
         IconButton(
           onPressed: onShuffleTap,
           icon: const Icon(Icons.shuffle_rounded),
-          color: shuffleEnabled ? AppColors.gold : AppColors.textMuted,
+          color: shuffleEnabled ? context.sk.accentText : context.sk.textMuted,
           iconSize: 18,
           splashRadius: 16,
           tooltip: 'Shuffle',
@@ -174,7 +180,7 @@ class PlayerBarExtras extends StatelessWidget {
         IconButton(
           onPressed: onRepeatTap,
           icon: Icon(repeatIcon),
-          color: repeatActive ? AppColors.gold : AppColors.textMuted,
+          color: repeatActive ? context.sk.accentText : context.sk.textMuted,
           iconSize: 18,
           splashRadius: 16,
           tooltip: switch (repeatMode) {
@@ -183,8 +189,7 @@ class PlayerBarExtras extends StatelessWidget {
             RepeatMode.all => 'Repeat all',
           },
         ),
-        const Icon(Icons.volume_up_rounded,
-            color: AppColors.textMuted, size: 16),
+        Icon(Icons.volume_up_rounded, color: context.sk.textMuted, size: 16),
         SizedBox(
           width: 80,
           child: SliderTheme(

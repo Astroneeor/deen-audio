@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/models/track.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/sakina_tokens.dart';
 import '../providers/library_providers.dart';
 
 /// Horizontal scrollable row of filter chips: All | Quran | Adhkar | Nasheeds | White Noise.
@@ -60,11 +60,11 @@ class _FilterChip extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
           decoration: BoxDecoration(
             color: selected
-                ? AppColors.gold.withValues(alpha: 0.15)
-                : AppColors.surfaceVariant,
-            borderRadius: BorderRadius.circular(20),
+                ? context.sk.accentText.withValues(alpha: 0.15)
+                : context.sk.raised,
+            borderRadius: SakinaShape.radius,
             border: Border.all(
-              color: selected ? AppColors.gold : Colors.transparent,
+              color: selected ? context.sk.accentText : Colors.transparent,
             ),
           ),
           child: Text(
@@ -72,7 +72,7 @@ class _FilterChip extends StatelessWidget {
             style: TextStyle(
               fontSize: 13,
               fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
-              color: selected ? AppColors.gold : AppColors.textSecondary,
+              color: selected ? context.sk.accentText : context.sk.textMuted,
             ),
           ),
         ),

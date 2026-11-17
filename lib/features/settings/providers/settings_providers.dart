@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/settings_repository.dart';
@@ -6,6 +7,7 @@ import '../../../core/providers/foundation_providers.dart';
 /// Settings keys in the database `settings` table.
 const _fontSizeKey = 'quran.fontSize';
 const _locationKey = 'prayer.location';
+const _themeKey = 'appearance.theme';
 
 /// Reads [key], treating a failed read like a missing value.
 Future<Object?> _readOrNull(SettingsRepository repo, String key) async {
@@ -58,8 +60,8 @@ class QuranFontSizeNotifier extends StateNotifier<double> {
 /// Quran body font size — persisted across restarts.
 final quranFontSizeProvider =
     StateNotifierProvider<QuranFontSizeNotifier, double>(
-  (ref) => QuranFontSizeNotifier(ref.watch(settingsRepositoryProvider)),
-);
+      (ref) => QuranFontSizeNotifier(ref.watch(settingsRepositoryProvider)),
+    );
 
 // ── Prayer location ───────────────────────────────────────────────────────────
 
@@ -116,10 +118,10 @@ class LocationSettings {
   }
 
   Map<String, dynamic> toJson() => {
-        'latitude': latitude,
-        'longitude': longitude,
-        'calculationMethod': calculationMethod,
-      };
+    'latitude': latitude,
+    'longitude': longitude,
+    'calculationMethod': calculationMethod,
+  };
 
   /// Tolerant of hand-edited or damaged files: anything that is not a valid
   /// coordinate pair / known method falls back to "not set" / the default.
@@ -187,5 +189,56 @@ class LocationNotifier extends StateNotifier<LocationSettings> {
 /// Prayer location + calculation method — persisted across restarts.
 final locationSettingsProvider =
     StateNotifierProvider<LocationNotifier, LocationSettings>(
-  (ref) => LocationNotifier(ref.watch(settingsRepositoryProvider)),
-);
+      (ref) => LocationNotifier(ref.watch(settingsRepositoryProvider)),
+    );
+
+// ── Appearance ────────────────────────────────────────────────────────────────
+
+/// Which Sakina theme the app uses: follow the system, or a fixed one.
+enum ThemeChoice {
+  system('system', 'Follow system', ThemeMode.system),
+  night('night', 'Night', ThemeMode.dark),
+  manuscript('manuscript', 'Manuscript', ThemeMode.light);
+
+  const ThemeChoice(this.id, this.label, this.mode);
+  final String id;
+  final String label;
+  final ThemeMode mode;
+
+  static ThemeChoice fromId(Object? id) => ThemeChoice.values.firstWhere(
+    (c) => c.id == id,
+    orElse: () => ThemeChoice.system,
+  );
+}
+
+class ThemeChoiceNotifier extends StateNotifier<ThemeChoice> {
+  final SettingsRepository _repo;
+
+  /// See [QuranFontSizeNotifier._changed].
+  bool _changed = false;
+
+  /// Completes when the saved choice has been read (or found missing).
+  late final Future<void> loaded;
+
+  ThemeChoiceNotifier(this._repo) : super(ThemeChoice.system) {
+    loaded = _load();
+  }
+
+  Future<void> _load() async {
+    final raw = await _readOrNull(_repo, _themeKey);
+    if (!mounted || _changed) return;
+    state = ThemeChoice.fromId(raw);
+  }
+
+  Future<void> set(ThemeChoice choice) {
+    _changed = true;
+    state = choice;
+    return _writeQuietly(_repo, _themeKey, choice.id);
+  }
+}
+
+/// Theme choice (night / manuscript / follow system), persisted.
+final themeChoiceProvider =
+    StateNotifierProvider<ThemeChoiceNotifier, ThemeChoice>(
+      (ref) => ThemeChoiceNotifier(ref.watch(settingsRepositoryProvider)),
+    );

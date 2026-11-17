@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/audio/audio_player_service.dart';
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/sakina_tokens.dart';
 import '../../features/library/ui/player_bar.dart';
 import 'playback_shortcut_scope.dart';
 import 'sidebar.dart';
@@ -51,14 +51,14 @@ class AppScaffold extends ConsumerWidget {
     return PlaybackShortcutScope(
       onShortcut: (shortcut) => _onShortcut(ref, shortcut),
       child: Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: context.sk.bg,
         body: Column(
           children: [
             Expanded(
               child: Row(
                 children: [
                   const Sidebar(),
-                  const VerticalDivider(width: 1, color: AppColors.divider),
+                  VerticalDivider(width: 1, color: context.sk.rule),
                   Expanded(child: child),
                 ],
               ),

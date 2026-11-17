@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/sakina_tokens.dart';
 
 /// Shown on a Downloads shelf whose catalog has no packs yet.
 class DownloadsEmptyShelf extends StatelessWidget {
@@ -20,26 +20,16 @@ class DownloadsEmptyShelf extends StatelessWidget {
             Icon(
               Icons.inventory_2_outlined,
               size: 48,
-              color: AppColors.gold.withValues(alpha: 0.35),
+              color: context.sk.accentText.withValues(alpha: 0.35),
             ),
             const SizedBox(height: 16),
-            const Text(
-              'Nothing here yet',
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+            Text('Nothing here yet', style: context.display(18)),
             if (hint != null) ...[
               const SizedBox(height: 6),
               Text(
                 hint!,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 13,
-                ),
+                style: TextStyle(color: context.sk.textMuted, fontSize: 13),
               ),
             ],
           ],

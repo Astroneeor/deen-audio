@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/sakina_tokens.dart';
 import '../../../core/theme/app_fonts.dart';
 import '../providers/settings_providers.dart';
 
@@ -20,19 +20,24 @@ class FontSizeTile extends ConsumerWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.text_fields_outlined,
-                  color: AppColors.textSecondary, size: 18),
+              Icon(
+                Icons.text_fields_outlined,
+                color: context.sk.textMuted,
+                size: 18,
+              ),
               const SizedBox(width: 12),
-              const Text('Quran font size',
-                  style:
-                      TextStyle(color: AppColors.textPrimary, fontSize: 14)),
+              Text(
+                'Quran font size',
+                style: TextStyle(color: context.sk.text, fontSize: 14),
+              ),
               const Spacer(),
               Text(
                 '${fontSize.round()}px',
-                style: const TextStyle(
-                    color: AppColors.gold,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600),
+                style: TextStyle(
+                  color: context.sk.accentText,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ],
           ),
@@ -41,10 +46,9 @@ class FontSizeTile extends ConsumerWidget {
             min: 18,
             max: 48,
             divisions: 30,
-            activeColor: AppColors.gold,
-            inactiveColor: AppColors.surfaceVariant,
-            onChanged: (v) =>
-                ref.read(quranFontSizeProvider.notifier).set(v),
+            activeColor: context.sk.accentText,
+            inactiveColor: context.sk.raised,
+            onChanged: (v) => ref.read(quranFontSizeProvider.notifier).set(v),
           ),
           // Live preview
           Directionality(
@@ -54,7 +58,7 @@ class FontSizeTile extends ConsumerWidget {
               style: TextStyle(
                 fontFamily: AppFonts.quranText,
                 fontSize: fontSize,
-                color: AppColors.textPrimary.withValues(alpha: 0.6),
+                color: context.sk.text.withValues(alpha: 0.6),
                 height: 1.8,
               ),
             ),

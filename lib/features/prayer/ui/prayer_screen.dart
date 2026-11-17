@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/router.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/sakina_tokens.dart';
 import '../../settings/providers/settings_providers.dart';
 import '../providers/prayer_providers.dart';
 import 'prayer_times_card.dart';
@@ -16,7 +16,8 @@ class PrayerScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final hasLocation = ref.watch(
-        locationSettingsProvider.select((loc) => loc.hasLocation));
+      locationSettingsProvider.select((loc) => loc.hasLocation),
+    );
     final schedule = ref.watch(prayerScheduleProvider);
     final qiblahDir = ref.watch(qiblahDirectionProvider);
 
@@ -25,21 +26,15 @@ class PrayerScreen extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Prayer Times',
-            style: TextStyle(
-              color: AppColors.textPrimary,
-              fontSize: 22,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
+          Text('Prayer Times', style: context.display(26)),
           const SizedBox(height: 20),
 
           if (!hasLocation)
             const _NoticeCard(
               icon: Icons.location_off_outlined,
               title: 'Location not set',
-              message: 'Enter your coordinates in Settings → Prayer Times '
+              message:
+                  'Enter your coordinates in Settings → Prayer Times '
                   'to see accurate prayer times and Qiblah direction.',
               showSettingsButton: true,
             )
@@ -47,7 +42,8 @@ class PrayerScreen extends ConsumerWidget {
             const _NoticeCard(
               icon: Icons.error_outline,
               title: 'Prayer times unavailable here',
-              message: 'Times cannot be calculated for the saved '
+              message:
+                  'Times cannot be calculated for the saved '
                   'coordinates on this date (for example inside the polar '
                   'circles, where the sun may not rise or set). Check the '
                   'coordinates in Settings.',
@@ -58,14 +54,7 @@ class PrayerScreen extends ConsumerWidget {
 
           const SizedBox(height: 28),
 
-          const Text(
-            'Qiblah',
-            style: TextStyle(
-              color: AppColors.textPrimary,
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
+          Text('Qiblah', style: context.display(20)),
           const SizedBox(height: 16),
           QiblahCard(direction: qiblahDir),
         ],
@@ -94,13 +83,13 @@ class _NoticeCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border),
+        color: context.sk.surface,
+        borderRadius: SakinaShape.radius,
+        border: Border.all(color: context.sk.rule),
       ),
       child: Row(
         children: [
-          Icon(icon, color: AppColors.textMuted, size: 32),
+          Icon(icon, color: context.sk.textMuted, size: 32),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
@@ -108,16 +97,16 @@ class _NoticeCard extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600),
+                  style: TextStyle(
+                    color: context.sk.text,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   message,
-                  style: const TextStyle(
-                      color: AppColors.textSecondary, fontSize: 12),
+                  style: TextStyle(color: context.sk.textMuted, fontSize: 12),
                 ),
               ],
             ),
@@ -125,7 +114,9 @@ class _NoticeCard extends StatelessWidget {
           if (showSettingsButton)
             TextButton(
               onPressed: () => context.go(AppRoutes.settings),
-              style: TextButton.styleFrom(foregroundColor: AppColors.gold),
+              style: TextButton.styleFrom(
+                foregroundColor: context.sk.accentText,
+              ),
               child: const Text('Settings'),
             ),
         ],

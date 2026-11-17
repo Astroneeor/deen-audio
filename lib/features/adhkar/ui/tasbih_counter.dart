@@ -1,19 +1,17 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/sakina_tokens.dart';
 
 /// Full-screen tasbih counter dialog.
 /// Show via [showTasbihCounter].
 void showTasbihCounter(BuildContext context) {
   showGeneralDialog<void>(
     context: context,
-    barrierColor: AppColors.background.withValues(alpha: 0.95),
+    barrierColor: context.sk.bg.withValues(alpha: 0.95),
     barrierDismissible: false,
     transitionDuration: const Duration(milliseconds: 200),
-    transitionBuilder: (_, anim, __, child) => FadeTransition(
-      opacity: anim,
-      child: child,
-    ),
+    transitionBuilder: (_, anim, __, child) =>
+        FadeTransition(opacity: anim, child: child),
     pageBuilder: (ctx, _, __) => const _TasbihPage(),
   );
 }
@@ -45,9 +43,10 @@ class _TasbihPageState extends State<_TasbihPage>
       vsync: this,
       duration: const Duration(milliseconds: 300),
     );
-    _pulseAnim = Tween<double>(begin: 1.0, end: 1.12).animate(
-      CurvedAnimation(parent: _pulseCtrl, curve: Curves.easeOut),
-    );
+    _pulseAnim = Tween<double>(
+      begin: 1.0,
+      end: 1.12,
+    ).animate(CurvedAnimation(parent: _pulseCtrl, curve: Curves.easeOut));
   }
 
   @override
@@ -75,8 +74,7 @@ class _TasbihPageState extends State<_TasbihPage>
   @override
   Widget build(BuildContext context) {
     final target = _target;
-    final progress =
-        target == null ? 0.0 : (_count / target).clamp(0.0, 1.0);
+    final progress = target == null ? 0.0 : (_count / target).clamp(0.0, 1.0);
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -93,7 +91,7 @@ class _TasbihPageState extends State<_TasbihPage>
                   padding: const EdgeInsets.all(20),
                   child: IconButton(
                     icon: const Icon(Icons.close),
-                    color: AppColors.textMuted,
+                    color: context.sk.textMuted,
                     iconSize: 22,
                     onPressed: () => Navigator.of(context).pop(),
                   ),
@@ -118,8 +116,8 @@ class _TasbihPageState extends State<_TasbihPage>
                               fontSize: 96,
                               fontWeight: FontWeight.w300,
                               color: _reached
-                                  ? AppColors.gold
-                                  : AppColors.textPrimary,
+                                  ? context.sk.accentText
+                                  : context.sk.text,
                               letterSpacing: -4,
                             ),
                           ),
@@ -137,12 +135,13 @@ class _TasbihPageState extends State<_TasbihPage>
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 60),
                         child: ClipRRect(
-                          borderRadius: BorderRadius.circular(2),
+                          borderRadius: SakinaShape.radius,
                           child: LinearProgressIndicator(
                             value: progress,
-                            backgroundColor: AppColors.surfaceVariant,
-                            valueColor: const AlwaysStoppedAnimation<Color>(
-                                AppColors.gold),
+                            backgroundColor: context.sk.raised,
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              context.sk.accentText,
+                            ),
                             minHeight: 3,
                           ),
                         ),
@@ -155,7 +154,9 @@ class _TasbihPageState extends State<_TasbihPage>
                           ? 'Complete! Tap reset to continue.'
                           : 'Tap anywhere to count',
                       style: TextStyle(
-                        color: _reached ? AppColors.gold : AppColors.textMuted,
+                        color: _reached
+                            ? context.sk.accentText
+                            : context.sk.textMuted,
                         fontSize: 13,
                       ),
                     ),
@@ -185,8 +186,11 @@ class _TasbihPageState extends State<_TasbihPage>
                       icon: const Icon(Icons.refresh, size: 16),
                       label: const Text('Reset'),
                       style: TextButton.styleFrom(
-                        foregroundColor: AppColors.textMuted,
-                        textStyle: const TextStyle(fontSize: 13),
+                        foregroundColor: context.sk.textMuted,
+                        textStyle: const TextStyle(
+                          fontFamily: SakinaType.text,
+                          fontSize: 13,
+                        ),
                       ),
                     ),
                   ],
@@ -205,8 +209,11 @@ class _TargetChip extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
-  const _TargetChip(
-      {required this.label, required this.selected, required this.onTap});
+  const _TargetChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -217,18 +224,19 @@ class _TargetChip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         decoration: BoxDecoration(
           color: selected
-              ? AppColors.gold.withValues(alpha: 0.15)
-              : AppColors.surfaceVariant,
-          borderRadius: BorderRadius.circular(20),
+              ? context.sk.accentText.withValues(alpha: 0.15)
+              : context.sk.raised,
+          borderRadius: SakinaShape.radius,
           border: Border.all(
-              color: selected ? AppColors.gold : Colors.transparent),
+            color: selected ? context.sk.accentText : Colors.transparent,
+          ),
         ),
         child: Text(
           label,
           style: TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w600,
-            color: selected ? AppColors.gold : AppColors.textSecondary,
+            color: selected ? context.sk.accentText : context.sk.textMuted,
           ),
         ),
       ),

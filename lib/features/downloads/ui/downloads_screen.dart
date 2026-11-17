@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/sakina_tokens.dart';
 import '../../../shared/utils/byte_formatter.dart';
 import '../../../shared/widgets/shimmer_box.dart';
 import '../data/catalog.dart';
@@ -24,18 +24,18 @@ class DownloadsScreen extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const _Header(),
-          const TabBar(
+          TabBar(
             tabs: [
               Tab(text: 'Reciters'),
               Tab(text: 'Adhkar'),
             ],
-            indicatorColor: AppColors.gold,
-            labelColor: AppColors.gold,
-            unselectedLabelColor: AppColors.textSecondary,
+            indicatorColor: context.sk.accentText,
+            labelColor: context.sk.accentText,
+            unselectedLabelColor: context.sk.textMuted,
             labelStyle: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
             unselectedLabelStyle: TextStyle(fontSize: 13),
             indicatorSize: TabBarIndicatorSize.label,
-            dividerColor: AppColors.divider,
+            dividerColor: context.sk.rule,
           ),
           Expanded(
             child: catalog.when(
@@ -57,7 +57,7 @@ class DownloadsScreen extends ConsumerWidget {
                   child: Text(
                     'Could not load the download catalog: $e',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: AppColors.error),
+                    style: TextStyle(color: context.sk.alertText),
                   ),
                 ),
               ),
@@ -82,25 +82,18 @@ class _Header extends ConsumerWidget {
       padding: const EdgeInsets.fromLTRB(24, 20, 24, 12),
       child: Row(
         children: [
-          const Expanded(
+          Expanded(
             child: Text(
               'Downloads',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 22,
-                fontWeight: FontWeight.w700,
-              ),
+              style: context.display(26),
             ),
           ),
           if (used != null)
             Text(
               '${formatBytes(used)} used',
-              style: const TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 12,
-              ),
+              style: TextStyle(color: context.sk.textMuted, fontSize: 12),
             ),
         ],
       ),
@@ -136,7 +129,7 @@ class _ShelfSkeleton extends StatelessWidget {
       itemCount: 3,
       separatorBuilder: (_, __) => const SizedBox(height: 12),
       itemBuilder: (_, __) =>
-          const ShimmerBox(width: double.infinity, height: 110, borderRadius: 10),
+          const ShimmerBox(width: double.infinity, height: 110),
     );
   }
 }

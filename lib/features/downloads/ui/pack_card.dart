@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/sakina_tokens.dart';
 import '../data/catalog.dart';
 import '../providers/download_actions.dart';
 import '../providers/download_providers.dart';
@@ -30,9 +30,9 @@ class PackCard extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 4, 12),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.border),
+        color: context.sk.surface,
+        borderRadius: SakinaShape.radius,
+        border: Border.all(color: context.sk.rule),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -56,18 +56,15 @@ class PackCard extends ConsumerWidget {
                         ? 0
                         : progress.done / progress.total,
                     minHeight: 4,
-                    borderRadius: BorderRadius.circular(2),
-                    color: AppColors.gold,
-                    backgroundColor: AppColors.surfaceVariant,
+                    borderRadius: SakinaShape.radius,
+                    color: context.sk.accentText,
+                    backgroundColor: context.sk.raised,
                   ),
                 ],
                 const SizedBox(height: 8),
                 Text(
                   '${progress.done} of ${progress.total} ${packUnit(pack)}',
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 12,
-                  ),
+                  style: TextStyle(color: context.sk.textMuted, fontSize: 12),
                 ),
                 if (failure != null) ...[
                   const SizedBox(height: 4),
@@ -75,7 +72,7 @@ class PackCard extends ConsumerWidget {
                     'Failed: $failure',
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: AppColors.error, fontSize: 12),
+                    style: TextStyle(color: context.sk.alertText, fontSize: 12),
                   ),
                 ],
                 const SizedBox(height: 8),
@@ -112,7 +109,10 @@ class PackCard extends ConsumerWidget {
       PackAction.pause => ('Pause', () => actions.pausePack(id)),
       PackAction.retry => ('Retry', () => actions.resumePack(id)),
       PackAction.resume => ('Resume', () => actions.resumePack(id)),
-      PackAction.downloadAll => ('Download all', () => actions.downloadPack(id)),
+      PackAction.downloadAll => (
+        'Download all',
+        () => actions.downloadPack(id),
+      ),
     };
     return primary
         ? ElevatedButton(onPressed: onPressed, child: Text(label))
@@ -135,8 +135,8 @@ class _Titles extends StatelessWidget {
           pack.title,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            color: AppColors.textPrimary,
+          style: TextStyle(
+            color: context.sk.text,
             fontSize: 15,
             fontWeight: FontWeight.w600,
           ),
@@ -146,7 +146,7 @@ class _Titles extends StatelessWidget {
           subtitle,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+          style: TextStyle(color: context.sk.textMuted, fontSize: 12),
         ),
       ],
     );

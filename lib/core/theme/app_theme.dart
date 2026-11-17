@@ -1,91 +1,195 @@
 import 'package:flutter/material.dart';
-import 'app_colors.dart';
 
+import 'sakina_tokens.dart';
+
+/// Material themes built from the Sakina tokens.
 class AppTheme {
   AppTheme._();
 
-  static ThemeData get dark {
+  /// Night: the dark theme.
+  static ThemeData get night => _build(SakinaTokens.night);
+
+  /// Manuscript: the light theme.
+  static ThemeData get manuscript => _build(SakinaTokens.manuscript);
+
+  static ThemeData _build(SakinaTokens t) {
+    final dark = t.isDark;
+    final scheme = ColorScheme(
+      brightness: t.brightness,
+      primary: t.accentFill,
+      onPrimary: t.onAccent,
+      secondary: t.brassText,
+      onSecondary: t.bg,
+      error: t.alertText,
+      onError: t.bg,
+      surface: t.bg,
+      onSurface: t.text,
+      onSurfaceVariant: t.textMuted,
+      surfaceContainerLowest: t.bg,
+      surfaceContainerLow: t.surface,
+      surfaceContainer: t.surface,
+      surfaceContainerHigh: t.raised,
+      surfaceContainerHighest: t.raised,
+      outline: t.rule,
+      outlineVariant: t.rule,
+    );
+    TextStyle sans(double size, Color c, {FontWeight? w, double? ls}) =>
+        TextStyle(
+          fontFamily: SakinaType.text,
+          fontSize: size,
+          color: c,
+          fontWeight: w,
+          letterSpacing: ls,
+          height: 1.5,
+        );
+    TextStyle serif(double size, {FontWeight w = FontWeight.w400}) => TextStyle(
+      fontFamily: SakinaType.display,
+      fontSize: size,
+      color: t.text,
+      fontWeight: w,
+      height: 1.2,
+    );
     return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.dark,
-      colorScheme: const ColorScheme.dark(
-        surface: AppColors.surface,
-        primary: AppColors.gold,
-        secondary: AppColors.goldLight,
-        error: AppColors.error,
-        onSurface: AppColors.textPrimary,
-        onPrimary: AppColors.background,
-        surfaceContainerHighest: AppColors.surfaceVariant,
-      ),
-      scaffoldBackgroundColor: AppColors.background,
-      dividerColor: AppColors.divider,
-      dividerTheme: const DividerThemeData(
-        color: AppColors.divider,
-        thickness: 1,
-      ),
-      textTheme: const TextTheme(
-        displayLarge: TextStyle(
-          color: AppColors.textPrimary,
-          fontSize: 32,
-          fontWeight: FontWeight.w700,
-          letterSpacing: -0.5,
-        ),
-        titleLarge: TextStyle(
-          color: AppColors.textPrimary,
-          fontSize: 20,
-          fontWeight: FontWeight.w600,
-        ),
-        titleMedium: TextStyle(
-          color: AppColors.textPrimary,
-          fontSize: 16,
-          fontWeight: FontWeight.w500,
-        ),
-        bodyLarge: TextStyle(
-          color: AppColors.textPrimary,
-          fontSize: 15,
-        ),
-        bodyMedium: TextStyle(
-          color: AppColors.textSecondary,
-          fontSize: 13,
-        ),
-        labelSmall: TextStyle(
-          color: AppColors.textMuted,
-          fontSize: 11,
-          letterSpacing: 0.5,
-        ),
-      ),
-      iconTheme: const IconThemeData(
-        color: AppColors.textSecondary,
-        size: 20,
-      ),
-      listTileTheme: const ListTileThemeData(
+      brightness: t.brightness,
+      colorScheme: scheme,
+      fontFamily: SakinaType.text,
+      scaffoldBackgroundColor: t.bg,
+      canvasColor: t.bg,
+      dividerColor: t.rule,
+      extensions: [t],
+      dividerTheme: DividerThemeData(color: t.rule, thickness: 1, space: 1),
+      textTheme: ThemeData(brightness: t.brightness).textTheme
+          .apply(
+            fontFamily: SakinaType.text,
+            bodyColor: t.text,
+            displayColor: t.text,
+          )
+          .copyWith(
+            displayLarge: serif(SakinaType.xxl),
+            headlineMedium: serif(SakinaType.xl),
+            titleLarge: serif(SakinaType.lg),
+            titleMedium: sans(SakinaType.md, t.text, w: FontWeight.w600),
+            bodyLarge: sans(SakinaType.md, t.text),
+            bodyMedium: sans(SakinaType.sm, t.textMuted),
+            labelSmall: sans(SakinaType.xs, t.textMuted, ls: 0.5),
+          ),
+      iconTheme: IconThemeData(color: t.textMuted, size: 20),
+      listTileTheme: ListTileThemeData(
         tileColor: Colors.transparent,
-        selectedTileColor: AppColors.surfaceVariant,
-        textColor: AppColors.textPrimary,
-        iconColor: AppColors.textSecondary,
-        contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        selectedTileColor: t.raised,
+        textColor: t.text,
+        iconColor: t.textMuted,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       ),
-      scrollbarTheme: const ScrollbarThemeData(
-        thumbColor: WidgetStatePropertyAll(AppColors.border),
-        thickness: WidgetStatePropertyAll(4),
-        radius: Radius.circular(2),
+      scrollbarTheme: ScrollbarThemeData(
+        thumbColor: WidgetStatePropertyAll(t.rule),
+        thickness: const WidgetStatePropertyAll(4),
+        radius: const Radius.circular(2),
       ),
-      sliderTheme: const SliderThemeData(
-        activeTrackColor: AppColors.gold,
-        inactiveTrackColor: AppColors.border,
-        thumbColor: AppColors.gold,
-        overlayColor: Color(0x22C9A84C),
-        trackHeight: 3,
-        thumbShape: RoundSliderThumbShape(enabledThumbRadius: 6),
+      sliderTheme: SliderThemeData(
+        activeTrackColor: t.accentText,
+        inactiveTrackColor: t.rule,
+        thumbColor: t.accentText,
+        overlayColor: t.accentText.withValues(alpha: 0.14),
+        trackHeight: 2,
+        thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.gold,
-          foregroundColor: AppColors.background,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+          backgroundColor: t.accentFill,
+          foregroundColor: t.onAccent,
+          elevation: 0,
+          shape: const RoundedRectangleBorder(borderRadius: SakinaShape.radius),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
         ),
       ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: t.accentText,
+          shape: const RoundedRectangleBorder(borderRadius: SakinaShape.radius),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: t.text,
+          side: BorderSide(color: t.rule),
+          shape: const RoundedRectangleBorder(borderRadius: SakinaShape.radius),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: t.surface,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: SakinaShape.radius,
+          side: BorderSide(color: t.rule),
+        ),
+        titleTextStyle: serif(SakinaType.lg),
+        contentTextStyle: sans(SakinaType.sm, t.textMuted),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: t.surface,
+        modalBackgroundColor: t.surface,
+        elevation: 0,
+        shape: const RoundedRectangleBorder(),
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: t.raised,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: SakinaShape.radius,
+          side: BorderSide(color: t.rule),
+        ),
+        textStyle: sans(SakinaType.sm, t.text),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: t.raised,
+        contentTextStyle: sans(SakinaType.sm, t.text),
+        behavior: SnackBarBehavior.floating,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: SakinaShape.radius,
+          side: BorderSide(color: t.rule),
+        ),
+      ),
+      tooltipTheme: TooltipThemeData(
+        decoration: BoxDecoration(
+          color: t.raised,
+          border: Border.all(color: t.rule),
+          borderRadius: SakinaShape.radius,
+        ),
+        textStyle: sans(SakinaType.xs, t.text),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: t.raised,
+        labelStyle: sans(SakinaType.sm, t.textMuted),
+        border: OutlineInputBorder(
+          borderRadius: SakinaShape.radius,
+          borderSide: BorderSide(color: t.rule),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: SakinaShape.radius,
+          borderSide: BorderSide(color: t.rule),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: SakinaShape.radius,
+          borderSide: BorderSide(color: t.focusRing, width: 2),
+        ),
+      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: t.accentText,
+        linearTrackColor: t.rule,
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStatePropertyAll(dark ? t.text : t.onAccent),
+        trackColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? t.accentFill : t.rule,
+        ),
+      ),
+      focusColor: t.focusRing.withValues(alpha: 0.2),
+      hoverColor: t.raised,
+      splashFactory: NoSplash.splashFactory,
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
           TargetPlatform.linux: FadeUpwardsPageTransitionsBuilder(),

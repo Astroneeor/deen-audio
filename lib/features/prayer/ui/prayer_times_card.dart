@@ -1,7 +1,7 @@
 import 'package:adhan/adhan.dart' show Prayer;
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/sakina_tokens.dart';
 import '../data/prayer_schedule.dart';
 
 /// Today's prayer times with the current prayer highlighted and the next
@@ -14,14 +14,15 @@ class PrayerTimesCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final date = schedule.date;
-    final dateStr = '${_weekday(date.weekday)}, ${date.day} '
+    final dateStr =
+        '${_weekday(date.weekday)}, ${date.day} '
         '${_month(date.month)} ${date.year}';
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border),
+        color: context.sk.surface,
+        borderRadius: SakinaShape.radius,
+        border: Border.all(color: context.sk.rule),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -30,11 +31,10 @@ class PrayerTimesCard extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
             child: Text(
               "$dateStr · shown in this computer's time zone",
-              style: const TextStyle(
-                  color: AppColors.textMuted, fontSize: 12),
+              style: TextStyle(color: context.sk.textMuted, fontSize: 12),
             ),
           ),
-          const Divider(height: 1, color: AppColors.divider),
+          Divider(height: 1, color: context.sk.rule),
           _row(Prayer.fajr, 'Fajr', Icons.wb_twilight_outlined),
           _row(Prayer.sunrise, 'Sunrise', Icons.wb_sunny_outlined),
           _row(Prayer.dhuhr, 'Dhuhr', Icons.wb_sunny),
@@ -67,9 +67,20 @@ class PrayerTimesCard extends StatelessWidget {
 
   static String _weekday(int d) =>
       const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][d - 1];
-  static String _month(int m) =>
-      const ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-              'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1];
+  static String _month(int m) => const [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ][m - 1];
 }
 
 class _PrayerRow extends StatelessWidget {
@@ -92,17 +103,22 @@ class _PrayerRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = isCurrent
-        ? AppColors.gold
+        ? context.sk.brassText
         : isNext
-            ? AppColors.textPrimary
-            : AppColors.textSecondary;
+        ? context.sk.text
+        : context.sk.textMuted;
 
     return Container(
-      decoration: isCurrent
+      // Sakina: a 4 px brass edge marks the current period, a malachite
+      // edge marks the next prayer.
+      decoration: (isCurrent || isNext)
           ? BoxDecoration(
-              color: AppColors.gold.withValues(alpha: 0.07),
-              border: const Border(
-                left: BorderSide(color: AppColors.gold, width: 3),
+              color: isCurrent ? context.sk.raised : null,
+              border: Border(
+                left: BorderSide(
+                  color: isCurrent ? context.sk.brass : context.sk.accentText,
+                  width: 4,
+                ),
               ),
             )
           : null,
@@ -111,12 +127,14 @@ class _PrayerRow extends StatelessWidget {
         children: [
           Icon(icon, color: color, size: 18),
           const SizedBox(width: 14),
-          Text(name,
-              style: TextStyle(
-                  color: color,
-                  fontSize: 14,
-                  fontWeight:
-                      isCurrent ? FontWeight.w700 : FontWeight.normal)),
+          Text(
+            name,
+            style: TextStyle(
+              color: color,
+              fontSize: 14,
+              fontWeight: isCurrent ? FontWeight.w700 : FontWeight.normal,
+            ),
+          ),
           const SizedBox(width: 6),
           Expanded(
             child: isNext
@@ -124,29 +142,36 @@ class _PrayerRow extends StatelessWidget {
                     alignment: Alignment.centerLeft,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: AppColors.gold.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(4),
+                        horizontal: 6,
+                        vertical: 2,
                       ),
-                      child: Text(nextLabel,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                              color: AppColors.gold,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w600)),
+                      decoration: BoxDecoration(
+                        color: context.sk.accentFill,
+                        borderRadius: SakinaShape.radius,
+                      ),
+                      child: Text(
+                        nextLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: context.sk.onAccent,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ),
                   )
                 : const SizedBox.shrink(),
           ),
           const SizedBox(width: 6),
-          Text(_fmt(time),
-              style: TextStyle(
-                  color: color,
-                  fontSize: 14,
-                  fontWeight:
-                      isCurrent ? FontWeight.w700 : FontWeight.w500)),
+          Text(
+            _fmt(time),
+            style: TextStyle(
+              color: color,
+              fontSize: 14,
+              fontWeight: isCurrent ? FontWeight.w700 : FontWeight.w500,
+            ),
+          ),
         ],
       ),
     );
