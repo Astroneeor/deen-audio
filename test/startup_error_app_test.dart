@@ -1,6 +1,6 @@
 // The screen shown instead of the app when the database cannot be opened.
 import 'package:deen_audio/app/startup_error_app.dart';
-import 'package:deen_audio/core/theme/app_colors.dart';
+import 'package:deen_audio/core/theme/sakina_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -18,8 +18,17 @@ void main() {
       findsOneWidget,
     );
     final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
-    expect(scaffold.backgroundColor, AppColors.background);
+    // The test platform is light, so the app follows it to manuscript.
+    expect(scaffold.backgroundColor, SakinaTokens.manuscript.bg);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('follows a dark system theme', (tester) async {
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    await tester.pumpWidget(const StartupErrorApp(error: 'boom'));
+    final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
+    expect(scaffold.backgroundColor, SakinaTokens.night.bg);
   });
 
   testWidgets('without a known path it still explains the problem',

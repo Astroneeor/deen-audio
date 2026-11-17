@@ -1,5 +1,5 @@
 import 'package:deen_audio/app/router.dart';
-import 'package:deen_audio/core/theme/app_colors.dart';
+import 'package:deen_audio/core/theme/sakina_tokens.dart';
 import 'package:deen_audio/shared/widgets/sidebar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -41,26 +41,26 @@ void main() {
     await tester.pumpWidget(MaterialApp.router(routerConfig: _router()));
     await tester.pumpAndSettle();
 
-    expect(_labelColor(tester, 'Library'), AppColors.gold);
-    expect(_labelColor(tester, 'Quran'), isNot(AppColors.gold));
+    expect(_labelColor(tester, 'Library'), SakinaTokens.night.brassText);
+    expect(_labelColor(tester, 'Quran'), isNot(SakinaTokens.night.brassText));
 
     await tester.tap(find.text('Quran'));
     await tester.pumpAndSettle();
     expect(find.text('page /quran'), findsOneWidget);
-    expect(_labelColor(tester, 'Quran'), AppColors.gold);
-    expect(_labelColor(tester, 'Library'), isNot(AppColors.gold));
+    expect(_labelColor(tester, 'Quran'), SakinaTokens.night.brassText);
+    expect(_labelColor(tester, 'Library'), isNot(SakinaTokens.night.brassText));
 
     await tester.tap(find.text('Downloads'));
     await tester.pumpAndSettle();
     expect(find.text('page /downloads'), findsOneWidget);
-    expect(_labelColor(tester, 'Downloads'), AppColors.gold);
-    expect(_labelColor(tester, 'Quran'), isNot(AppColors.gold));
+    expect(_labelColor(tester, 'Downloads'), SakinaTokens.night.brassText);
+    expect(_labelColor(tester, 'Quran'), isNot(SakinaTokens.night.brassText));
 
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
     expect(find.text('page /settings'), findsOneWidget);
-    expect(_labelColor(tester, 'Settings'), AppColors.gold);
-    expect(_labelColor(tester, 'Downloads'), isNot(AppColors.gold));
+    expect(_labelColor(tester, 'Settings'), SakinaTokens.night.brassText);
+    expect(_labelColor(tester, 'Downloads'), isNot(SakinaTokens.night.brassText));
   });
 
   testWidgets('does not overflow in a short window', (tester) async {

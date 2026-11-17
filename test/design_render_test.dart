@@ -1,0 +1,384 @@
+// Renders the app shell and each screen in both Sakina themes.
+//
+// With DESIGN_RENDER=1 (and run from the repo root) the frames are written to
+// docs/design/*.png so the design can be looked at without a desktop build.
+// Without it the same frames are still built and checked for layout errors.
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:audio_service/audio_service.dart';
+import 'package:deen_audio/app/router.dart';
+import 'package:deen_audio/core/audio/audio_player_service.dart';
+import 'package:deen_audio/core/audio/queue_manager.dart';
+import 'package:deen_audio/core/models/ayah.dart';
+import 'package:deen_audio/core/models/surah.dart';
+import 'package:deen_audio/core/models/track.dart';
+import 'package:deen_audio/core/providers/foundation_providers.dart';
+import 'package:deen_audio/core/theme/app_theme.dart';
+import 'package:deen_audio/features/adhkar/data/adhkar_repository.dart';
+import 'package:deen_audio/features/adhkar/providers/adhkar_providers.dart';
+import 'package:deen_audio/features/adhkar/ui/adhkar_screen.dart';
+import 'package:deen_audio/features/downloads/providers/download_actions.dart';
+import 'package:deen_audio/features/downloads/providers/download_providers.dart';
+import 'package:deen_audio/features/downloads/ui/downloads_screen.dart';
+import 'package:deen_audio/features/library/data/library_scanner.dart';
+import 'package:deen_audio/features/library/providers/library_providers.dart';
+import 'package:deen_audio/features/library/ui/library_screen.dart';
+import 'package:deen_audio/features/prayer/providers/prayer_providers.dart';
+import 'package:deen_audio/features/prayer/ui/prayer_screen.dart';
+import 'package:deen_audio/features/quran/data/quran_repository.dart';
+import 'package:deen_audio/features/quran/providers/quran_providers.dart';
+import 'package:deen_audio/features/quran/ui/quran_screen.dart';
+import 'package:deen_audio/features/settings/providers/settings_providers.dart';
+import 'package:deen_audio/features/settings/ui/settings_screen.dart';
+import 'package:deen_audio/shared/widgets/app_scaffold.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:deen_audio/features/downloads/data/download_models.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+
+import 'support/downloads_screen_harness.dart';
+import 'support/empty_settings_repository.dart';
+
+final _write = Platform.environment['DESIGN_RENDER'] == '1';
+
+class _Scanner implements LibraryScanner {
+  @override
+  Future<String?> getLastFolder() async => '/home/u/HalalAudio';
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Svc implements AudioPlayerService {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
+}
+
+class _QuranRepo implements QuranRepository {
+  @override
+  Future<void> saveLastRead(int surahNumber, int ayahNumber) async {}
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Loc extends LocationNotifier {
+  _Loc() : super(EmptySettingsRepository()) {
+    state = const LocationSettings(
+      latitude: 51.0447,
+      longitude: -114.0719,
+      calculationMethod: 'northAmerica',
+    );
+  }
+}
+
+class _NoActions implements DownloadActions {
+  @override
+  dynamic noSuchMethod(Invocation invocation) async {}
+}
+
+Track _track(
+  int i,
+  String title,
+  String artist,
+  TrackType type, {
+  bool fav = false,
+}) => Track()
+  ..id = i
+  ..title = title
+  ..artist = artist
+  ..type = type
+  ..duration = 215000 + i * 17000
+  ..isFavorite = fav
+  ..filePath = '/m/$i.mp3';
+
+final _tracks = [
+  _track(1, '1. Al-Faatiha', 'Mishary Alafasy', TrackType.quran, fav: true),
+  _track(2, '36. Yaseen', 'Mishary Alafasy', TrackType.quran),
+  _track(3, 'Morning adhkar', 'Library', TrackType.adhkar),
+  _track(4, 'Tala al-Badru Alayna', 'Maher Zain', TrackType.nasheed),
+  _track(5, 'Rain on leaves', 'Ambience', TrackType.whiteNoise),
+];
+
+Surah _surah(int n, String ar, String en, String tr) => Surah()
+  ..number = n
+  ..name = ar
+  ..englishName = en
+  ..englishNameTranslation = tr
+  ..numberOfAyahs = 7
+  ..revelationType = 'Meccan';
+
+const _fatiha = [
+  'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
+  'ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَـٰلَمِينَ',
+  'ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
+  'مَـٰلِكِ يَوْمِ ٱلدِّينِ',
+  'إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ',
+];
+const _fatihaEn = [
+  'In the name of Allah, the Entirely Merciful, the Especially Merciful.',
+  '[All] praise is [due] to Allah, Lord of the worlds -',
+  'The Entirely Merciful, the Especially Merciful,',
+  'Sovereign of the Day of Recompense.',
+  'It is You we worship and You we ask for help.',
+];
+
+List<Ayah> _ayahs() => [
+  for (var i = 0; i < 5; i++)
+    Ayah()
+      ..surahNumber = 1
+      ..ayahNumber = i + 1
+      ..arabicText = _fatiha[i]
+      ..translation = _fatihaEn[i],
+];
+
+const _dhikr = Dhikr(
+  id: 1,
+  title: 'Morning remembrance',
+  arabic: 'سُبْحَانَ اللهِ وَبِحَمْدِهِ',
+  transliteration: 'SubhanAllahi wa bihamdih.',
+  translation: 'Glory is to Allah and praise is to Him.',
+  count: 100,
+  reference: 'Sahih Muslim',
+);
+
+final _clock = DateTime(2026, 11, 13, 16, 17);
+
+List<Override> _overrides({bool empty = false}) => [
+  audioPlayerServiceProvider.overrideWithValue(_Svc()),
+  libraryScannerProvider.overrideWithValue(_Scanner()),
+  tracksStreamProvider.overrideWith(
+    (ref) => Stream.value(empty ? <Track>[] : _tracks),
+  ),
+  playbackStateProvider.overrideWith(
+    (ref) => Stream.value(
+      PlaybackState(playing: true, processingState: AudioProcessingState.ready),
+    ),
+  ),
+  currentTrackProvider.overrideWith(
+    (ref) => Stream.value(
+      MediaItem(id: '2', title: '36. Yaseen', artist: 'Mishary Alafasy'),
+    ),
+  ),
+  positionProvider.overrideWith(
+    (ref) => Stream.value(const Duration(seconds: 94)),
+  ),
+  durationProvider.overrideWith(
+    (ref) => Stream.value(const Duration(minutes: 5, seconds: 49)),
+  ),
+  volumeProvider.overrideWith((ref) => Stream.value(0.7)),
+  queueStateProvider.overrideWith(
+    (ref) => Stream.value(const QueueState(shuffleEnabled: true)),
+  ),
+  settingsRepositoryProvider.overrideWithValue(EmptySettingsRepository()),
+  quranRepositoryProvider.overrideWithValue(_QuranRepo()),
+  surahsProvider.overrideWith(
+    (ref) => [
+      _surah(1, 'ٱلْفَاتِحَة', 'Al-Faatiha', 'The Opening'),
+      _surah(2, 'ٱلْبَقَرَة', 'Al-Baqarah', 'The Cow'),
+      _surah(3, 'آل عمران', 'Aal-i-Imraan', 'The Family of Imraan'),
+      _surah(36, 'يس', 'Ya-Seen', 'Ya Seen'),
+    ],
+  ),
+  currentAyahsProvider.overrideWith((ref) => _ayahs()),
+  bookmarkedAyahsProvider.overrideWith((ref) => <int>{2}),
+  morningAdhkarProvider.overrideWith((ref) => [_dhikr, _dhikr]),
+  eveningAdhkarProvider.overrideWith((ref) => <Dhikr>[]),
+  clockProvider.overrideWithValue(() => _clock),
+  locationSettingsProvider.overrideWith((ref) => _Loc()),
+  catalogProvider.overrideWith((ref) async => fixtureCatalog),
+  downloadItemsProvider.overrideWith(
+    (ref) => Stream.value([
+      downloadItem('test-reciter-001', DownloadStatus.done),
+      downloadItem(
+        'test-reciter-112',
+        DownloadStatus.running,
+        bytesDone: 4,
+        bytesTotal: 10,
+      ),
+      downloadItem(
+        'test-reciter-113',
+        DownloadStatus.failed,
+        error: 'Connection reset',
+      ),
+    ]),
+  ),
+  downloadsUsedBytesProvider.overrideWith((ref) async => 48 * 1024 * 1024),
+  downloadActionsProvider.overrideWithValue(_NoActions()),
+];
+
+final _shot = GlobalKey();
+
+Future<void> _render(
+  WidgetTester tester,
+  String name,
+  String route, {
+  required bool dark,
+  bool empty = false,
+  Future<void> Function()? after,
+}) async {
+  tester.view.physicalSize = const Size(1200, 760);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final r = GoRouter(
+    initialLocation: route,
+    routes: [
+      ShellRoute(
+        builder: (_, __, child) => AppScaffold(child: child),
+        routes: [
+          for (final e in <String, Widget>{
+            AppRoutes.library: const LibraryScreen(),
+            AppRoutes.quran: const QuranScreen(),
+            AppRoutes.adhkar: const AdhkarScreen(),
+            AppRoutes.prayer: const PrayerScreen(),
+            AppRoutes.downloads: const DownloadsScreen(),
+            AppRoutes.settings: const SettingsScreen(),
+          }.entries)
+            GoRoute(
+              path: e.key,
+              pageBuilder: (_, __) => NoTransitionPage(child: e.value),
+            ),
+        ],
+      ),
+    ],
+  );
+  await tester.pumpWidget(
+    RepaintBoundary(
+      key: _shot,
+      child: ProviderScope(
+        overrides: _overrides(empty: empty),
+        child: MaterialApp.router(
+          routerConfig: r,
+          theme: dark ? AppTheme.night : AppTheme.manuscript,
+          debugShowCheckedModeBanner: false,
+        ),
+      ),
+    ),
+  );
+  for (var i = 0; i < 6; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+  if (after != null) {
+    await after();
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+  expect(tester.takeException(), isNull, reason: name);
+  await _capture(tester, name, dark);
+}
+
+Future<void> _capture(WidgetTester tester, String name, bool dark) async {
+  expect(tester.takeException(), isNull, reason: name);
+  if (!_write) return;
+  await tester.runAsync(() async {
+    final b =
+        _shot.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+    final img = await b.toImage(pixelRatio: 1);
+    final bytes = await img.toByteData(format: ui.ImageByteFormat.png);
+    File(
+      'docs/design/$name-${dark ? 'night' : 'manuscript'}.png',
+    ).writeAsBytesSync(bytes!.buffer.asUint8List());
+  });
+}
+
+Future<void> _loadFonts() async {
+  // flutter test only loads fonts it is told about; the app's bundled
+  // families are declared in pubspec.yaml but must be loaded explicitly.
+  Future<void> load(String family, List<String> files) async {
+    final l = FontLoader(family);
+    for (final f in files) {
+      l.addFont(rootBundle.load(f));
+    }
+    await l.load();
+  }
+
+  await load('Noto Serif', [
+    'assets/fonts/noto/NotoSerif-Regular.ttf',
+    'assets/fonts/noto/NotoSerif-Bold.ttf',
+  ]);
+  await load('Noto Sans', [
+    'assets/fonts/noto/NotoSans-Regular.ttf',
+    'assets/fonts/noto/NotoSans-Bold.ttf',
+  ]);
+  await load('Noto Naskh Arabic', [
+    'assets/fonts/noto/NotoNaskhArabic-Regular.ttf',
+  ]);
+  await load('Amiri Quran', ['assets/fonts/AmiriQuran-Regular.ttf']);
+  await load('MaterialIcons', ['fonts/MaterialIcons-Regular.otf']);
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(() async {
+    if (_write) await _loadFonts();
+  });
+
+  for (final dark in [true, false]) {
+    final t = dark ? 'night' : 'manuscript';
+    group('renders in $t', () {
+      testWidgets(
+        'library',
+        (tester) async =>
+            _render(tester, 'library', AppRoutes.library, dark: dark),
+      );
+      testWidgets(
+        'library empty',
+        (tester) async => _render(
+          tester,
+          'library-empty',
+          AppRoutes.library,
+          dark: dark,
+          empty: true,
+        ),
+      );
+      testWidgets(
+        'quran',
+        (tester) async => _render(tester, 'quran', AppRoutes.quran, dark: dark),
+      );
+      testWidgets(
+        'adhkar',
+        (tester) async =>
+            _render(tester, 'adhkar', AppRoutes.adhkar, dark: dark),
+      );
+      testWidgets(
+        'prayer',
+        (tester) async =>
+            _render(tester, 'prayer', AppRoutes.prayer, dark: dark),
+      );
+      testWidgets(
+        'downloads',
+        (tester) async =>
+            _render(tester, 'downloads', AppRoutes.downloads, dark: dark),
+      );
+      testWidgets('menu and dialogs', (tester) async {
+        await _render(
+          tester,
+          'downloads-menu',
+          AppRoutes.downloads,
+          dark: dark,
+          after: () async {
+            await tester.tap(find.byIcon(Icons.more_horiz));
+          },
+        );
+        await tester.tap(find.text('Delete downloads'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(find.text('Delete downloads?'), findsOneWidget);
+        await _capture(tester, 'downloads-confirm', dark);
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Choose surahs'));
+        await tester.pumpAndSettle();
+        await _capture(tester, 'downloads-surahs', dark);
+      });
+      testWidgets(
+        'settings',
+        (tester) async =>
+            _render(tester, 'settings', AppRoutes.settings, dark: dark),
+      );
+    });
+  }
+}
