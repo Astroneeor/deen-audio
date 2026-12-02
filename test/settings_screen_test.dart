@@ -165,6 +165,16 @@ void main() {
     expect(find.textContaining('QuranicAudio.com'), findsOneWidget);
     expect(find.textContaining('personal use only'), findsOneWidget);
     expect(find.text('https://tanzil.net'), findsOneWidget);
+    for (final source in [
+      'Quran data provided by Quran Foundation',
+      'Hisn al-Muslim',
+      'وقف لله تعالى',
+      'HadeethEnc.com',
+      'The Unlicense',
+      'Noto Naskh Arabic',
+    ]) {
+      expect(find.textContaining(source), findsOneWidget, reason: source);
+    }
 
     await tester.tap(find.text('https://tanzil.net'));
     await tester.pump();

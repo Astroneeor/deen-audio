@@ -14,8 +14,9 @@ class Credit {
   final String url;
 }
 
-/// The content sources the app ships or downloads, with their terms. Tanzil's
-/// terms require the source to be named with a link to tanzil.net.
+/// Every content source the app ships or downloads, with its terms. Tanzil's
+/// terms require the source to be named with a link to tanzil.net; Quran
+/// Foundation's require "Quran data provided by Quran Foundation".
 const appCredits = [
   Credit(
     'Quran text',
@@ -41,6 +42,35 @@ const appCredits = [
     'Ayah timings',
     'Quran.com (Quran Foundation) · personal, non-commercial use',
     'https://quran.com',
+  ),
+  Credit(
+    'Quran.com',
+    'Quran data provided by Quran Foundation · downloaded on request, kept '
+        'up to date through Content Sync; each edition credited to its author',
+    'https://quran.foundation',
+  ),
+  Credit(
+    'Adhkar',
+    'Hisn al-Muslim (حصن المسلم), Sa\'id al-Qahtani · free to distribute, '
+        'complete and unaltered · وقف لله تعالى',
+    'https://www.hisnmuslim.com',
+  ),
+  Credit(
+    'Hadith EN',
+    'HadeethEnc.com, Encyclopedia of Translated Prophetic Hadiths · '
+        'downloaded on request, texts unaltered, credited with version',
+    'https://hadeethenc.com',
+  ),
+  Credit(
+    'Hadith AR',
+    'fawazahmed0/hadith-api · The Unlicense (public domain) · downloaded '
+        'on request',
+    'https://github.com/fawazahmed0/hadith-api',
+  ),
+  Credit(
+    'UI fonts',
+    'Noto Serif, Noto Sans, Noto Naskh Arabic · SIL OFL 1.1',
+    'https://notofonts.github.io',
   ),
 ];
 
