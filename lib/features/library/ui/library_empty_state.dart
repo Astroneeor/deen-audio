@@ -6,6 +6,7 @@ import '../../../app/router.dart';
 import '../../../core/models/track.dart';
 import '../../../core/theme/sakina_tokens.dart';
 import '../../../shared/widgets/star_specks.dart';
+import '../../../shared/widgets/shimmer_box.dart';
 import '../providers/library_providers.dart';
 
 /// Shown in place of the track list when there is nothing to list:
@@ -17,10 +18,15 @@ class LibraryEmptyState extends ConsumerWidget {
   /// tracks of that type; null otherwise.
   final TrackType? emptyFilter;
 
+  /// True when the library has tracks but none is a favourite (with the
+  /// Favourites filter on).
+  final bool emptyFavourites;
+
   const LibraryEmptyState({
     super.key,
     required this.isScanning,
     this.emptyFilter,
+    this.emptyFavourites = false,
   });
 
   @override
@@ -30,12 +36,32 @@ class LibraryEmptyState extends ConsumerWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            CircularProgressIndicator(
-              color: context.sk.accentText,
-              strokeWidth: 2,
-            ),
-            SizedBox(height: 20),
+            for (var i = 0; i < 3; i++) ...[
+              const ShimmerBox(width: 280, height: 14),
+              const SizedBox(height: SakinaShape.space3),
+            ],
+            const SizedBox(height: SakinaShape.space2),
             Text('Scanning…', style: TextStyle(color: context.sk.textMuted)),
+          ],
+        ),
+      );
+    }
+
+    if (emptyFavourites) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.favorite_border, size: 40, color: context.sk.brass),
+            const SizedBox(height: SakinaShape.space4),
+            Text('No favourites yet', style: context.display(18)),
+            const SizedBox(height: SakinaShape.space2),
+            Text(
+              emptyFilter == null
+                  ? 'Tap the heart on a track to keep it here.'
+                  : 'No ${emptyFilter!.label} favourites yet.',
+              style: TextStyle(color: context.sk.textMuted, fontSize: 13),
+            ),
           ],
         ),
       );

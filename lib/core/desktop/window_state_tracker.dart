@@ -70,12 +70,21 @@ class WindowStateTracker {
   }) async {
     await window.setMinimumSize(minimumWindowSize);
     final memory = await store.load();
-    final start = resolveStartupWindow(memory, await window.screens(),
-        minimumSize: minimumWindowSize);
+    final start = resolveStartupWindow(
+      memory,
+      await window.screens(),
+      minimumSize: minimumWindowSize,
+    );
     await window.setBounds(start.bounds);
     if (start.maximized && maximizeNow) await window.maximize();
     final tracker = WindowStateTracker._(
-        window, store, memory, start.bounds, start.maximized, debounce);
+      window,
+      store,
+      memory,
+      start.bounds,
+      start.maximized,
+      debounce,
+    );
     window.addListener(onGeometry: tracker.geometryChanged);
     return tracker;
   }

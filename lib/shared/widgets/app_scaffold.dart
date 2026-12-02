@@ -53,25 +53,29 @@ class AppScaffold extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return SidebarShortcuts(child: QuranSearchShortcuts(child: PlaybackShortcutScope(
-      onShortcut: (shortcut) => _onShortcut(ref, shortcut),
-      child: Scaffold(
-        backgroundColor: context.sk.bg,
-        body: Column(
-          children: [
-            Expanded(
-              child: Row(
-                children: [
-                  const Sidebar(),
-                  VerticalDivider(width: 1, color: context.sk.rule),
-                  Expanded(child: NowPlayingLayer(child: child)),
-                ],
-              ),
+    return SidebarShortcuts(
+      child: QuranSearchShortcuts(
+        child: PlaybackShortcutScope(
+          onShortcut: (shortcut) => _onShortcut(ref, shortcut),
+          child: Scaffold(
+            backgroundColor: context.sk.bg,
+            body: Column(
+              children: [
+                Expanded(
+                  child: Row(
+                    children: [
+                      const Sidebar(),
+                      VerticalDivider(width: 1, color: context.sk.rule),
+                      Expanded(child: NowPlayingLayer(child: child)),
+                    ],
+                  ),
+                ),
+                const PlayerBar(),
+              ],
             ),
-            const PlayerBar(),
-          ],
+          ),
         ),
       ),
-    )));
+    );
   }
 }

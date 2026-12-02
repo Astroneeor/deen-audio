@@ -7,8 +7,8 @@ import '../data/visible_ayahs.dart';
 import '../providers/reading_providers.dart';
 
 /// Wraps the ayah reader and reports to the [ReadingSessionTracker] which
-/// ayahs are on screen, using the reader's own scroll notifications (so the
-/// reader itself needs no tracking code).
+/// ayahs are on screen, as the reader measures them ([visibleAyahsProvider]:
+/// the same source the last-read position uses).
 ///
 /// The reader counts as visible while this widget is mounted and [active]
 /// and the app is in front (lifecycle `resumed`); unmounting, deactivating,
@@ -40,6 +40,11 @@ class _ReadingTrackerScopeState extends ConsumerState<ReadingTrackerScope>
   void initState() {
     super.initState();
     _tracker = ref.read(readingTrackerProvider);
+    // The reader may already have measured (this scope mounted later).
+    final v = ref.read(visibleAyahsProvider);
+    if (v != null && v.surah == ref.read(selectedSurahNumberProvider)) {
+      _onScreen = (surah: v.surah, first: v.first, last: v.last);
+    }
     final state = WidgetsBinding.instance.lifecycleState;
     _inFront = state == null || state == AppLifecycleState.resumed;
     WidgetsBinding.instance.addObserver(this);
@@ -73,26 +78,12 @@ class _ReadingTrackerScopeState extends ConsumerState<ReadingTrackerScope>
     }
   }
 
-  bool _onMetrics(ScrollMetrics m, int depth) {
-    if (depth != 0) return false; // only the reader's own list
-    final ayahs = ref.read(currentAyahsProvider);
-    final list = ayahs.valueOrNull;
+  void _onVisible(VisibleAyahs? v) {
     final surah = ref.read(selectedSurahNumberProvider);
-    if (ayahs.isLoading || list == null || list.isEmpty) return false;
-    if (list.first.surahNumber != surah) return false;
-    final r = visibleIndexRange(
-      pixels: m.pixels,
-      maxScrollExtent: m.maxScrollExtent,
-      viewport: m.viewportDimension,
-      count: list.length,
-    );
-    _onScreen = (
-      surah: surah,
-      first: list[r.first].ayahNumber,
-      last: list[r.last].ayahNumber,
-    );
+    _onScreen = v == null || v.surah != surah
+        ? null
+        : (surah: v.surah, first: v.first, last: v.last);
     _report();
-    return false;
   }
 
   @override
@@ -102,12 +93,7 @@ class _ReadingTrackerScopeState extends ConsumerState<ReadingTrackerScope>
       _onScreen = null;
       _report();
     });
-    return NotificationListener<ScrollMetricsNotification>(
-      onNotification: (n) => _onMetrics(n.metrics, n.depth),
-      child: NotificationListener<ScrollNotification>(
-        onNotification: (n) => _onMetrics(n.metrics, n.depth),
-        child: widget.child,
-      ),
-    );
+    ref.listen(visibleAyahsProvider, (_, v) => _onVisible(v));
+    return widget.child;
   }
 }

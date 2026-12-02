@@ -16,8 +16,10 @@ class IoFileStore implements FileStore {
   /// For mutating operations: never the base directory itself.
   String _absMut(String rel) => _join(normaliseMutablePath(rel));
 
-  String _join(String normalised) => p.joinAll(
-      [base.path, ...normalised.split('/').where((s) => s.isNotEmpty)]);
+  String _join(String normalised) => p.joinAll([
+    base.path,
+    ...normalised.split('/').where((s) => s.isNotEmpty),
+  ]);
 
   @override
   Future<String> basePath() async => base.path;

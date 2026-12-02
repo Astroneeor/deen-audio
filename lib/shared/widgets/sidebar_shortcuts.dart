@@ -30,8 +30,7 @@ class _SidebarShortcutsState extends ConsumerState<SidebarShortcuts> {
   }
 
   bool _onKey(KeyEvent event) {
-    if (event is! KeyDownEvent ||
-        event.logicalKey != LogicalKeyboardKey.keyB) {
+    if (event is! KeyDownEvent || event.logicalKey != LogicalKeyboardKey.keyB) {
       return false;
     }
     final kb = HardwareKeyboard.instance;

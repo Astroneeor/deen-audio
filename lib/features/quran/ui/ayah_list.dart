@@ -7,17 +7,21 @@ import '../../../shared/widgets/shimmer_box.dart';
 import '../../recitation/providers/recitation_providers.dart';
 import '../providers/quran_providers.dart';
 import 'ayah_jump.dart';
+import 'ayah_menu.dart';
+import 'ayah_registry.dart';
 import 'ayah_tile.dart';
 
 /// The ayahs of the open surah, marking the one being recited; a tap seeks
-/// to an ayah while its recitation is loaded and timed.
+/// to an ayah while its recitation is loaded and timed. Each ayah registers
+/// in [registry]; [onScrolled] fires whenever what is on screen may have
+/// changed (scrolling, or the list's size), for the reader to measure it.
 class AyahList extends ConsumerWidget {
   final List<Ayah> ayahs;
   final bool showTranslation;
   final double fontSize;
   final ScrollController controller;
-  final GlobalKey Function(int ayah) keyFor;
-  final void Function(Ayah) onAyahVisible;
+  final AyahRegistry registry;
+  final VoidCallback onScrolled;
   final VoidCallback onUserScroll;
   final void Function(int ayah) onSeek;
 
@@ -27,8 +31,8 @@ class AyahList extends ConsumerWidget {
     required this.showTranslation,
     required this.fontSize,
     required this.controller,
-    required this.keyFor,
-    required this.onAyahVisible,
+    required this.registry,
+    required this.onScrolled,
     required this.onUserScroll,
     required this.onSeek,
   });
@@ -42,52 +46,60 @@ class AyahList extends ConsumerWidget {
         ref.watch(recitationPlaybackProvider).loaded &&
         ref.watch(surahTimingsProvider).valueOrNull != null;
 
-    return NotificationListener<ScrollNotification>(
-      onNotification: (n) {
-        if (n is UserScrollNotification) onUserScroll();
-        if (n is ScrollUpdateNotification && ayahs.isNotEmpty) {
-          // Approximate visible ayah from scroll ratio
-          final ratio =
-              (controller.offset / (controller.position.maxScrollExtent + 1))
-                  .clamp(0.0, 1.0);
-          final idx = (ratio * (ayahs.length - 1)).round();
-          onAyahVisible(ayahs[idx]);
-        }
-        return false;
-      },
-      // AyahJumpScope/Target: search scrolls to and highlights an ayah.
-      child: AyahJumpScope(
-        ayahs: ayahs,
-        controller: controller,
-        child: ListView.separated(
+    bool onMetrics(ScrollMetricsNotification n) {
+      if (n.depth == 0) onScrolled();
+      return false;
+    }
+
+    return NotificationListener<ScrollMetricsNotification>(
+      onNotification: onMetrics,
+      child: NotificationListener<ScrollNotification>(
+        onNotification: (n) {
+          if (n.depth != 0) return false;
+          if (n is UserScrollNotification) onUserScroll();
+          if (n is ScrollUpdateNotification || n is ScrollEndNotification) {
+            onScrolled();
+          }
+          return false;
+        },
+        // AyahJumpScope/Target: search scrolls to and highlights an ayah.
+        child: AyahJumpScope(
+          ayahs: ayahs,
           controller: controller,
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
-          itemCount: ayahs.length,
-          separatorBuilder: (_, __) => Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: Divider(height: 16, color: context.sk.ruleSoft),
-          ),
-          itemBuilder: (_, i) {
-            final ayah = ayahs[i];
-            final n = ayah.ayahNumber;
-            return KeyedSubtree(
-              key: keyFor(n),
-              child: AyahJumpTarget(
+          registry: registry,
+          child: ListView.separated(
+            controller: controller,
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
+            itemCount: ayahs.length,
+            separatorBuilder: (_, __) => Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Divider(height: 16, color: context.sk.ruleSoft),
+            ),
+            itemBuilder: (_, i) {
+              final ayah = ayahs[i];
+              final n = ayah.ayahNumber;
+              return AyahJumpTarget(
+                key: ValueKey(n),
                 ayah: ayah,
-                child: AyahTile(
+                child: AyahContextMenu(
                   ayah: ayah,
-                  showTranslation: showTranslation,
-                  fontSize: fontSize,
                   isBookmarked: bookmarked.contains(n),
-                  isReciting: reciting == n,
-                  onTap: canSeek ? () => onSeek(n) : null,
-                  onBookmarkTap: () => ref
-                      .read(quranRepositoryProvider)
-                      .toggleBookmark(ayah.surahNumber, n),
+                  onPlayFrom: canSeek ? () => onSeek(n) : null,
+                  child: AyahTile(
+                    ayah: ayah,
+                    showTranslation: showTranslation,
+                    fontSize: fontSize,
+                    isBookmarked: bookmarked.contains(n),
+                    isReciting: reciting == n,
+                    onTap: canSeek ? () => onSeek(n) : null,
+                    onBookmarkTap: () => ref
+                        .read(quranRepositoryProvider)
+                        .toggleBookmark(ayah.surahNumber, n),
+                  ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
     );

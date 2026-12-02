@@ -121,8 +121,13 @@ class MiniRingPainter extends CustomPainter {
       ..strokeWidth = stroke;
     canvas.drawArc(rect, 0, math.pi * 2, false, paint..color = track);
     if (progress > 0) {
-      canvas.drawArc(rect, -math.pi / 2, math.pi * 2 * progress, false,
-          paint..color = fill);
+      canvas.drawArc(
+        rect,
+        -math.pi / 2,
+        math.pi * 2 * progress,
+        false,
+        paint..color = fill,
+      );
     }
   }
 

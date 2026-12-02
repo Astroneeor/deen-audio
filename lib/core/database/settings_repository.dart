@@ -43,12 +43,15 @@ class SettingsRepository {
         userId: Value(_stamper.userId),
       );
       if (existing == null) {
-        await _db.into(_db.settings).insert(
+        await _db
+            .into(_db.settings)
+            .insert(
               stamp.copyWith(id: Value(_stamper.newId()), key: Value(key)),
             );
       } else {
-        await (_db.update(_db.settings)..where((t) => t.id.equals(existing.id)))
-            .write(stamp);
+        await (_db.update(
+          _db.settings,
+        )..where((t) => t.id.equals(existing.id))).write(stamp);
       }
     });
   }
@@ -56,13 +59,15 @@ class SettingsRepository {
   /// Soft-deletes [key] so the deletion can sync; no-op if absent or removed.
   Future<void> remove(String key) {
     final now = _stamper.nowUtc();
-    return (_db.update(_db.settings)
-          ..where((t) => t.key.equals(key) & t.deletedAt.isNull()))
-        .write(SettingsCompanion(
-      updatedAt: Value(now),
-      deletedAt: Value(now),
-      deviceId: Value(_stamper.deviceId),
-      userId: Value(_stamper.userId),
-    ));
+    return (_db.update(
+      _db.settings,
+    )..where((t) => t.key.equals(key) & t.deletedAt.isNull())).write(
+      SettingsCompanion(
+        updatedAt: Value(now),
+        deletedAt: Value(now),
+        deviceId: Value(_stamper.deviceId),
+        userId: Value(_stamper.userId),
+      ),
+    );
   }
 }

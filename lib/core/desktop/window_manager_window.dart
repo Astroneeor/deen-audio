@@ -41,7 +41,8 @@ class WindowManagerWindow with WindowListener implements DesktopWindow {
     return ScreenArea(
       key: displayKey(d),
       visible: origin & size,
-      primary: displayKey(d) == displayKey(primary) &&
+      primary:
+          displayKey(d) == displayKey(primary) &&
           (d.visiblePosition ?? Offset.zero) ==
               (primary.visiblePosition ?? Offset.zero),
     );

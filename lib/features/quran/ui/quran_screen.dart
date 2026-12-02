@@ -10,6 +10,8 @@ import '../../recitation/providers/recitation_providers.dart';
 import '../providers/quran_providers.dart';
 import '../providers/quran_search_providers.dart';
 import 'ayah_reader.dart';
+import 'bookmarks_entry_tile.dart';
+import 'bookmarks_view.dart';
 import 'surah_list.dart';
 
 /// Quran reader screen — two-panel desktop layout.
@@ -18,30 +20,48 @@ import 'surah_list.dart';
 /// │  SurahList (260px)  │         AyahReader (expanded)      │
 /// └─────────────────────┴────────────────────────────────────┘
 ///
-/// On launch the last-read surah is restored automatically. "Your reading"
-/// (top of the left panel) swaps the reader for the reading progress view;
-/// the reader is wrapped in [ReadingTrackerScope], which records sessions.
-class QuranScreen extends ConsumerWidget {
+/// On first show the last-read surah AND ayah are restored (the ayah at the
+/// top), unless the user or a search already chose where to go. "Your
+/// reading" and "Bookmarks" (top of the left panel) swap the reader for
+/// their pane; the reader is wrapped in [ReadingTrackerScope], which records
+/// sessions.
+class QuranScreen extends ConsumerStatefulWidget {
   const QuranScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    // Open the next surah when the recitation moves on to it.
-    ref.watch(recitationFollowProvider);
+  ConsumerState<QuranScreen> createState() => _QuranScreenState();
+}
 
-    // Restore last-read surah on first load.
-    ref.listen(lastReadProvider, (_, next) {
-      next.whenData((pos) {
-        final current = ref.read(selectedSurahNumberProvider);
-        if (current == 1 && ref.read(ayahFocusRequestProvider) == null) {
-          // Only restore if user hasn't already navigated away from default
-          // (or opened an ayah from search).
-          ref.read(selectedSurahNumberProvider.notifier).state = pos.surah;
+class _QuranScreenState extends ConsumerState<QuranScreen> {
+  bool _restored = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // The value may already be loaded (Home reads it), so fire at once.
+    ref.listenManual(lastReadProvider, (_, next) {
+      final pos = next.valueOrNull;
+      if (pos == null || _restored) return;
+      _restored = true;
+      // Providers cannot change while widgets build: restore after it.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final untouched =
+            ref.read(selectedSurahNumberProvider) == 1 &&
+            ref.read(ayahFocusRequestProvider) == null;
+        if (untouched) {
+          ref.read(quranSearchActionsProvider).revealAyah(pos.surah, pos.ayah);
         }
       });
-    });
+    }, fireImmediately: true);
+  }
 
-    final showProgress = ref.watch(quranPaneProvider) == QuranPane.progress;
+  @override
+  Widget build(BuildContext context) {
+    // Open the next surah when the recitation moves on to it.
+    ref.watch(recitationFollowProvider);
+    final pane = ref.watch(quranPaneProvider);
+    final showReader = pane == QuranPane.reader;
 
     return Row(
       children: [
@@ -53,6 +73,7 @@ class QuranScreen extends ConsumerWidget {
             child: Column(
               children: [
                 const ReadingEntryTile(),
+                const BookmarksEntryTile(),
                 Divider(height: 1, color: context.sk.rule),
                 const Expanded(child: SurahList()),
               ],
@@ -62,23 +83,24 @@ class QuranScreen extends ConsumerWidget {
 
         VerticalDivider(width: 1, color: context.sk.rule),
 
-        // Right: ayah reader, or the reading progress view. The reader stays
-        // mounted (offstage, animations paused) to keep its scroll position.
+        // Right: ayah reader, or another pane. The reader stays mounted
+        // (offstage, animations paused) to keep its scroll position.
         Expanded(
           child: Stack(
             fit: StackFit.expand,
             children: [
               Offstage(
-                offstage: showProgress,
+                offstage: !showReader,
                 child: TickerMode(
-                  enabled: !showProgress,
+                  enabled: showReader,
                   child: ReadingTrackerScope(
-                    active: !showProgress,
+                    active: showReader,
                     child: const AyahReader(),
                   ),
                 ),
               ),
-              if (showProgress) const ReadingProgressView(),
+              if (pane == QuranPane.progress) const ReadingProgressView(),
+              if (pane == QuranPane.bookmarks) const BookmarksView(),
             ],
           ),
         ),

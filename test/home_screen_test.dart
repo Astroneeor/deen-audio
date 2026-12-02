@@ -1,0 +1,152 @@
+import 'package:audio_service/audio_service.dart';
+import 'package:deen_audio/app/router.dart';
+import 'package:deen_audio/core/audio/audio_player_service.dart';
+import 'package:deen_audio/core/models/surah.dart';
+import 'package:deen_audio/core/models/track.dart';
+import 'package:deen_audio/features/adhkar/data/adhkar_repository.dart';
+import 'package:deen_audio/features/adhkar/providers/adhkar_providers.dart';
+import 'package:deen_audio/features/home/ui/home_screen.dart';
+import 'package:deen_audio/features/library/providers/library_providers.dart';
+import 'package:deen_audio/features/prayer/providers/prayer_providers.dart';
+import 'package:deen_audio/features/quran/providers/quran_providers.dart';
+import 'package:deen_audio/features/quran/providers/quran_search_providers.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+
+import 'support/empty_settings_repository.dart';
+import 'package:deen_audio/core/providers/foundation_providers.dart';
+
+class _Svc implements AudioPlayerService {
+  final calls = <String>[];
+
+  @override
+  Future<void> playQueue(List<Track> tracks, {int startIndex = 0}) async =>
+      calls.add('${tracks.map((t) => t.title).join(',')} @$startIndex');
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+final _now = DateTime(2026, 12, 1, 18, 30); // evening, no location set
+
+Track _t(int i, String artist, {int? playedMinutesAgo}) => Track()
+  ..id = i
+  ..title = 'Surah $i'
+  ..artist = artist
+  ..type = TrackType.quran
+  ..surahNumber = '$i'
+  ..trackKey = 'dl:$artist-$i'
+  ..lastPlayed = playedMinutesAgo == null
+      ? null
+      : _now.toUtc().subtract(Duration(minutes: playedMinutesAgo))
+  ..filePath = '/m/$artist/$i.mp3';
+
+Surah _surah(int n, String en) => Surah()
+  ..number = n
+  ..name = 'سورة'
+  ..englishName = en
+  ..englishNameTranslation = en
+  ..numberOfAyahs = 110
+  ..revelationType = 'Meccan';
+
+Future<(ProviderContainer, _Svc, GoRouter)> _pump(
+  WidgetTester tester, {
+  List<Track>? tracks,
+}) async {
+  tester.view.physicalSize = const Size(1100, 900);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final svc = _Svc();
+  final container = ProviderContainer(
+    overrides: [
+      audioPlayerServiceProvider.overrideWithValue(svc),
+      currentTrackProvider.overrideWith(
+        (ref) => Stream<MediaItem?>.value(null),
+      ),
+      settingsRepositoryProvider.overrideWithValue(EmptySettingsRepository()),
+      clockProvider.overrideWithValue(() => _now),
+      tracksStreamProvider.overrideWith(
+        (ref) => Stream.value(
+          tracks ??
+              [
+                _t(1, 'A', playedMinutesAgo: 300),
+                _t(2, 'A', playedMinutesAgo: 30),
+                _t(3, 'A'),
+                _t(2, 'B'),
+              ],
+        ),
+      ),
+      lastReadProvider.overrideWith((ref) async => (surah: 18, ayah: 23)),
+      surahsProvider.overrideWith((ref) => [_surah(18, 'Al-Kahf')]),
+      morningAdhkarProvider.overrideWith((ref) => <Dhikr>[]),
+      eveningAdhkarProvider.overrideWith((ref) => <Dhikr>[]),
+    ],
+  );
+  addTearDown(container.dispose);
+  final router = GoRouter(
+    initialLocation: AppRoutes.home,
+    routes: [
+      GoRoute(
+        path: AppRoutes.home,
+        builder: (_, __) => const Scaffold(body: HomeScreen()),
+      ),
+      for (final r in [AppRoutes.quran, AppRoutes.adhkar, AppRoutes.library])
+        GoRoute(path: r, builder: (_, __) => Text('page $r')),
+    ],
+  );
+  await tester.pumpWidget(
+    UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp.router(routerConfig: router),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return (container, svc, router);
+}
+
+void main() {
+  testWidgets('continue listening plays on through the same reciter', (
+    tester,
+  ) async {
+    final (_, svc, _) = await _pump(tester);
+    await tester.tap(find.text('Play'));
+    // Album of reciter A in Library order, starting at the last played.
+    expect(svc.calls, ['Surah 1,Surah 2,Surah 3 @1']);
+  });
+
+  testWidgets('continue reading opens the last-read ayah in the reader', (
+    tester,
+  ) async {
+    final (c, _, _) = await _pump(tester);
+    expect(find.text('Al-Kahf'), findsOneWidget);
+    expect(find.text('Ayah 23 of 110'), findsOneWidget);
+    await tester.tap(find.text('Open the reader'));
+    await tester.pumpAndSettle();
+    expect(find.text('page ${AppRoutes.quran}'), findsOneWidget);
+    expect(c.read(selectedSurahNumberProvider), 18);
+    final req = c.read(ayahFocusRequestProvider)!;
+    expect((req.surahNumber, req.ayahNumber, req.highlight), (18, 23, false));
+  });
+
+  testWidgets("today's adhkar follows the time of day", (tester) async {
+    final (c, _, _) = await _pump(tester);
+    expect(find.text('Evening adhkar'), findsOneWidget);
+    await tester.tap(find.text('Begin'));
+    await tester.pumpAndSettle();
+    expect(find.text('page ${AppRoutes.adhkar}'), findsOneWidget);
+    expect(c.read(adhkarTabProvider), 1);
+  });
+
+  testWidgets('with nothing played, Home points to the Library', (
+    tester,
+  ) async {
+    await _pump(tester, tracks: [_t(1, 'A')]);
+    expect(find.text('Nothing played yet'), findsOneWidget);
+    expect(find.text('What you play shows up here.'), findsOneWidget);
+    await tester.tap(find.text('Open Library'));
+    await tester.pumpAndSettle();
+    expect(find.text('page ${AppRoutes.library}'), findsOneWidget);
+  });
+}

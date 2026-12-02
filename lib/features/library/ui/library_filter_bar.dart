@@ -12,6 +12,11 @@ class LibraryFilterBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final current = ref.watch(trackTypeFilterProvider);
+    final favourites = ref.watch(favouritesOnlyProvider);
+    void pick(TrackType? type, {bool favs = false}) {
+      ref.read(trackTypeFilterProvider.notifier).state = type;
+      ref.read(favouritesOnlyProvider.notifier).state = favs;
+    }
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -20,16 +25,20 @@ class LibraryFilterBar extends ConsumerWidget {
         children: [
           _FilterChip(
             label: 'All',
-            selected: current == null,
-            onTap: () =>
-                ref.read(trackTypeFilterProvider.notifier).state = null,
+            selected: current == null && !favourites,
+            onTap: () => pick(null),
+          ),
+          _FilterChip(
+            label: 'Favourites',
+            icon: Icons.favorite,
+            selected: favourites,
+            onTap: () => pick(null, favs: !favourites),
           ),
           ...TrackType.values.map(
             (type) => _FilterChip(
               label: type.label,
-              selected: current == type,
-              onTap: () =>
-                  ref.read(trackTypeFilterProvider.notifier).state = type,
+              selected: current == type && !favourites,
+              onTap: () => pick(type),
             ),
           ),
         ],
@@ -40,6 +49,7 @@ class LibraryFilterBar extends ConsumerWidget {
 
 class _FilterChip extends StatelessWidget {
   final String label;
+  final IconData? icon;
   final bool selected;
   final VoidCallback onTap;
 
@@ -47,32 +57,48 @@ class _FilterChip extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
+    this.icon,
   });
 
   @override
   Widget build(BuildContext context) {
+    final fg = selected ? context.sk.accentText : context.sk.textMuted;
     return Padding(
       padding: const EdgeInsets.only(right: 8),
-      child: GestureDetector(
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-          decoration: BoxDecoration(
-            color: selected
-                ? context.sk.accentText.withValues(alpha: 0.15)
-                : context.sk.raised,
-            borderRadius: SakinaShape.radius,
-            border: Border.all(
-              color: selected ? context.sk.accentText : Colors.transparent,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: SakinaShape.radius,
+          child: AnimatedContainer(
+            duration: SakinaShape.fade,
+            curve: SakinaShape.ease,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            decoration: BoxDecoration(
+              color: selected
+                  ? context.sk.accentText.withValues(alpha: 0.15)
+                  : context.sk.raised,
+              borderRadius: SakinaShape.radius,
+              border: Border.all(
+                color: selected ? context.sk.accentText : Colors.transparent,
+              ),
             ),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
-              color: selected ? context.sk.accentText : context.sk.textMuted,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icon != null) ...[
+                  Icon(icon, size: 13, color: fg),
+                  const SizedBox(width: 6),
+                ],
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
+                    color: fg,
+                  ),
+                ),
+              ],
             ),
           ),
         ),

@@ -35,4 +35,18 @@ class Track {
   String trackKey = '';
 
   TrackSourceKind source = TrackSourceKind.scanned;
+
+  /// A field-by-field copy, with [isFavorite] replaced when given.
+  Track copy({bool? isFavorite}) => Track()
+    ..id = id
+    ..title = title
+    ..artist = artist
+    ..type = type
+    ..filePath = filePath
+    ..duration = duration
+    ..isFavorite = isFavorite ?? this.isFavorite
+    ..lastPlayed = lastPlayed
+    ..surahNumber = surahNumber
+    ..trackKey = trackKey
+    ..source = source;
 }

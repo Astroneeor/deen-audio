@@ -14,8 +14,8 @@ class Bookmarks extends Table with SyncColumns {
 
   @override
   List<Set<Column>> get uniqueKeys => [
-        {surahNumber, ayahNumber},
-      ];
+    {surahNumber, ayahNumber},
+  ];
 }
 
 /// User preferences, one row per key; `value` is JSON text.
@@ -26,8 +26,8 @@ class Settings extends Table with SyncColumns {
 
   @override
   List<Set<Column>> get uniqueKeys => [
-        {key},
-      ];
+    {key},
+  ];
 }
 
 /// User playlists.
@@ -62,8 +62,8 @@ class TrackStates extends Table with SyncColumns {
 
   @override
   List<Set<Column>> get uniqueKeys => [
-        {trackKey},
-      ];
+    {trackKey},
+  ];
 }
 
 /// Reading history. Created now; written by the reading-tracking step later.

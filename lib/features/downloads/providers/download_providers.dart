@@ -62,8 +62,7 @@ final downloadServiceProvider = FutureProvider<DownloadService>((ref) async {
     catalog: catalog,
     onFileDone: (pack, file, path) =>
         _logged(registerDownloadedFile(library(), pack, file, path)),
-    onFileRemoved: (file) =>
-        _logged(unregisterDownloadedFile(library(), file)),
+    onFileRemoved: (file) => _logged(unregisterDownloadedFile(library(), file)),
     registeredFiles: (ids) => library().downloadedFileIds(ids),
     timings: ref.watch(timingsFetcherProvider),
   );
@@ -126,7 +125,9 @@ const usedBytesDebounce = Duration(milliseconds: 500);
 /// appears, disappears or changes status (not on progress writes), and
 /// debounced by [usedBytesDebounce] after the first value.
 final downloadsUsedBytesProvider = FutureProvider<int>((ref) async {
-  ref.watch(downloadItemsProvider.select((items) => _statusKey(items.valueOrNull)));
+  ref.watch(
+    downloadItemsProvider.select((items) => _statusKey(items.valueOrNull)),
+  );
   var stale = false;
   ref.onDispose(() => stale = true);
   final service = await ref.watch(downloadServiceProvider.future);

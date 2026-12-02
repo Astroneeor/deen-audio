@@ -23,14 +23,14 @@ class Dhikr {
   });
 
   factory Dhikr.fromJson(Map<String, dynamic> m) => Dhikr(
-        id: (m['id'] as num?)?.toInt() ?? 0,
-        title: m['title'] as String,
-        arabic: m['arabic'] as String,
-        transliteration: m['transliteration'] as String?,
-        translation: m['translation'] as String?,
-        count: (m['count'] as num?)?.toInt() ?? 1,
-        reference: m['reference'] as String?,
-      );
+    id: (m['id'] as num?)?.toInt() ?? 0,
+    title: m['title'] as String,
+    arabic: m['arabic'] as String,
+    transliteration: m['transliteration'] as String?,
+    translation: m['translation'] as String?,
+    count: (m['count'] as num?)?.toInt() ?? 1,
+    reference: m['reference'] as String?,
+  );
 }
 
 /// Loads adhkar from bundled JSON assets.
@@ -45,8 +45,6 @@ class AdhkarRepository {
   Future<List<Dhikr>> _load(String assetPath) async {
     final raw = await rootBundle.loadString(assetPath);
     final list = jsonDecode(raw) as List<dynamic>;
-    return list
-        .map((e) => Dhikr.fromJson(e as Map<String, dynamic>))
-        .toList();
+    return list.map((e) => Dhikr.fromJson(e as Map<String, dynamic>)).toList();
   }
 }

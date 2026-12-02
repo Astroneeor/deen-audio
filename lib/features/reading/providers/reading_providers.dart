@@ -57,7 +57,7 @@ final readingStatsProvider = Provider<AsyncValue<ReadingStats>>((ref) {
 });
 
 /// What the right side of the Quran screen shows.
-enum QuranPane { reader, progress }
+enum QuranPane { reader, progress, bookmarks }
 
 /// Switches the Quran screen between the reader and the progress view.
 class QuranPaneController extends StateNotifier<QuranPane> {
@@ -68,6 +68,8 @@ class QuranPaneController extends StateNotifier<QuranPane> {
   void showReader() => state = QuranPane.reader;
 
   void showProgress() => state = QuranPane.progress;
+
+  void showBookmarks() => state = QuranPane.bookmarks;
 
   /// Opens [surah] in the reader (from "Continue reading").
   void openSurah(int surah) {

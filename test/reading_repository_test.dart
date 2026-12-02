@@ -129,41 +129,41 @@ void main() {
     },
   );
 
-  group('visibleIndexRange', () {
+  group('visibleAyahRange', () {
+    // Ayahs of different heights, one after another.
+    final extents = <AyahExtent>[
+      (ayah: 1, top: 0, bottom: 100),
+      (ayah: 2, top: 100, bottom: 400),
+      (ayah: 3, top: 400, bottom: 450),
+      (ayah: 4, top: 450, bottom: 1200),
+    ];
+
     test('everything fits: the whole surah is on view', () {
-      expect(
-        visibleIndexRange(
-          pixels: 0,
-          maxScrollExtent: 0,
-          viewport: 600,
-          count: 4,
-        ),
-        (first: 0, last: 3),
-      );
+      expect(visibleAyahRange(extents, pixels: 0, viewport: 1300), (
+        first: 1,
+        last: 4,
+      ));
     });
 
-    test('top, middle and bottom of a long surah', () {
-      // 100 ayahs over 10000 px of content, 1000 px viewport.
-      ({int first, int last}) at(double px) => visibleIndexRange(
-        pixels: px,
-        maxScrollExtent: 9000,
-        viewport: 1000,
-        count: 100,
-      );
-      expect(at(0), (first: 0, last: 9));
-      expect(at(5000), (first: 50, last: 59));
-      expect(at(9000), (first: 90, last: 99));
+    test('uses real heights, not an average', () {
+      // Window 420..820: ayah 2 shows 0 px, 3 all of it, 4 370 px.
+      expect(visibleAyahRange(extents, pixels: 420, viewport: 400), (
+        first: 3,
+        last: 4,
+      ));
     });
 
-    test('overscroll is clamped', () {
-      final r = visibleIndexRange(
-        pixels: -80,
-        maxScrollExtent: 900,
-        viewport: 100,
-        count: 10,
-      );
-      expect(r.first, 0);
-      expect(r.last, greaterThanOrEqualTo(0));
+    test('a sliver of the ayah above does not count as on view', () {
+      // Only 10 px of ayah 1 is left at the top.
+      expect(visibleAyahRange(extents, pixels: 90, viewport: 200), (
+        first: 2,
+        last: 2,
+      ));
+    });
+
+    test('nothing laid out in the window gives null', () {
+      expect(visibleAyahRange(extents, pixels: 5000, viewport: 100), isNull);
+      expect(visibleAyahRange(const [], pixels: 0, viewport: 100), isNull);
     });
   });
 }

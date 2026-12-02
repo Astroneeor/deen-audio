@@ -41,15 +41,18 @@ DeviceFlagNotifier _flag(Ref ref, String key, bool initial) =>
 /// Whether the sidebar is collapsed to its icon rail (Ctrl+B), persisted.
 final sidebarCollapsedProvider =
     StateNotifierProvider<DeviceFlagNotifier, bool>(
-  (ref) => _flag(ref, sidebarCollapsedKey,
-      ref.watch(desktopStartupProvider).sidebarCollapsed),
-);
+      (ref) => _flag(
+        ref,
+        sidebarCollapsedKey,
+        ref.watch(desktopStartupProvider).sidebarCollapsed,
+      ),
+    );
 
 /// Whether closing the window hides it to the tray (default on) instead of
 /// quitting, persisted.
 final keepInTrayProvider = StateNotifierProvider<DeviceFlagNotifier, bool>(
-  (ref) => _flag(
-      ref, keepInTrayKey, ref.watch(desktopStartupProvider).keepInTray),
+  (ref) =>
+      _flag(ref, keepInTrayKey, ref.watch(desktopStartupProvider).keepInTray),
 );
 
 /// Whether a tray icon is up: null until known (or with no native window),
@@ -89,17 +92,20 @@ final desktopShellProvider = Provider<DesktopShell?>((ref) {
   );
 
   void syncPlayback() => shell.updatePlayback(
-        playing: ref.read(playbackStateProvider).valueOrNull?.playing ?? false,
-        title: ref.read(currentTrackProvider).valueOrNull?.title,
-      );
+    playing: ref.read(playbackStateProvider).valueOrNull?.playing ?? false,
+    title: ref.read(currentTrackProvider).valueOrNull?.title,
+  );
 
-  shell.start(keepInTray: ref.read(keepInTrayProvider)).then((_) {
-    ref.read(trayAvailableProvider.notifier).state = shell.trayAvailable;
-    syncPlayback();
-  }).catchError((Object e) {
-    debugPrint('Desktop shell did not start: $e');
-    ref.read(trayAvailableProvider.notifier).state = false;
-  });
+  shell
+      .start(keepInTray: ref.read(keepInTrayProvider))
+      .then((_) {
+        ref.read(trayAvailableProvider.notifier).state = shell.trayAvailable;
+        syncPlayback();
+      })
+      .catchError((Object e) {
+        debugPrint('Desktop shell did not start: $e');
+        ref.read(trayAvailableProvider.notifier).state = false;
+      });
   ref.listen<bool>(keepInTrayProvider, (_, keep) => shell.setKeepInTray(keep));
   ref.listen(playbackStateProvider, (_, __) => syncPlayback());
   ref.listen(currentTrackProvider, (_, __) => syncPlayback());

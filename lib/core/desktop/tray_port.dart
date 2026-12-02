@@ -6,10 +6,7 @@ import 'package:tray_manager/tray_manager.dart';
 /// One tray menu row: a clickable item (or a disabled label) or a separator.
 class TrayEntry {
   const TrayEntry(this.key, this.label, {this.enabled = true});
-  const TrayEntry.separator()
-      : key = '',
-        label = '',
-        enabled = false;
+  const TrayEntry.separator() : key = '', label = '', enabled = false;
 
   final String key;
   final String label;
@@ -18,7 +15,8 @@ class TrayEntry {
   bool get isSeparator => key.isEmpty;
 
   @override
-  String toString() => isSeparator ? '---' : '$key:$label${enabled ? '' : ' (off)'}';
+  String toString() =>
+      isSeparator ? '---' : '$key:$label${enabled ? '' : ' (off)'}';
 }
 
 /// What the app needs from the system tray. Real implementation:
@@ -49,9 +47,11 @@ class TrayManagerPort with TrayListener implements TrayPort {
     _onAction = onAction;
     _onIconClick = onIconClick;
     if (Platform.isLinux && !await linuxTrayHostRunning()) {
-      debugPrint('No system tray (StatusNotifier) host on this desktop: '
-          'closing the window will quit. On GNOME, enable the AppIndicator '
-          'extension.');
+      debugPrint(
+        'No system tray (StatusNotifier) host on this desktop: '
+        'closing the window will quit. On GNOME, enable the AppIndicator '
+        'extension.',
+      );
       return false;
     }
     try {
@@ -59,8 +59,8 @@ class TrayManagerPort with TrayListener implements TrayPort {
         Platform.isWindows
             ? 'assets/tray/tray_icon.ico'
             : Platform.isMacOS
-                ? 'assets/tray/tray_icon_template.png'
-                : 'assets/tray/tray_icon.png',
+            ? 'assets/tray/tray_icon_template.png'
+            : 'assets/tray/tray_icon.png',
         isTemplate: Platform.isMacOS,
       );
       if (!Platform.isLinux) await trayManager.setToolTip('Deen Audio');
@@ -75,13 +75,15 @@ class TrayManagerPort with TrayListener implements TrayPort {
 
   @override
   Future<void> setMenu(List<TrayEntry> entries) => trayManager.setContextMenu(
-        Menu(items: [
-          for (final e in entries)
-            e.isSeparator
-                ? MenuItem.separator()
-                : MenuItem(key: e.key, label: e.label, disabled: !e.enabled),
-        ]),
-      );
+    Menu(
+      items: [
+        for (final e in entries)
+          e.isSeparator
+              ? MenuItem.separator()
+              : MenuItem(key: e.key, label: e.label, disabled: !e.enabled),
+      ],
+    ),
+  );
 
   @override
   Future<void> dispose() async {

@@ -20,10 +20,10 @@ class DesktopShell {
     required TrayPort tray,
     required ShellPlayer player,
     Future<void> Function()? saveWindow,
-  })  : _window = window,
-        _tray = tray,
-        _player = player,
-        _saveWindow = saveWindow;
+  }) : _window = window,
+       _tray = tray,
+       _player = player,
+       _saveWindow = saveWindow;
 
   final DesktopWindow _window;
   final TrayPort _tray;
@@ -143,10 +143,15 @@ class DesktopShell {
     final hasTrack = _title != null && _title!.isNotEmpty;
     return _tray.setMenu([
       TrayEntry(
-          'toggleWindow', _visible ? 'Hide Deen Audio' : 'Show Deen Audio'),
+        'toggleWindow',
+        _visible ? 'Hide Deen Audio' : 'Show Deen Audio',
+      ),
       const TrayEntry.separator(),
-      TrayEntry('nowPlaying', hasTrack ? _short(_title!) : 'Nothing playing',
-          enabled: false),
+      TrayEntry(
+        'nowPlaying',
+        hasTrack ? _short(_title!) : 'Nothing playing',
+        enabled: false,
+      ),
       TrayEntry('playPause', _playing ? 'Pause' : 'Play', enabled: hasTrack),
       TrayEntry('next', 'Next', enabled: hasTrack),
       TrayEntry('previous', 'Previous', enabled: hasTrack),

@@ -11,24 +11,27 @@ part 'app_database.g.dart';
 /// The app's single SQLite database. Opened once at startup (see
 /// `openNativeConnection`) and provided through `appDatabaseProvider`; tests
 /// pass an in-memory executor.
-@DriftDatabase(include: {
-  'tables/quran_search.drift', // FTS5 Quran search index
-}, tables: [
-  // Bundled content
-  Surahs,
-  Ayahs,
-  // User data (sync-ready)
-  Bookmarks,
-  Settings,
-  Playlists,
-  PlaylistItems,
-  TrackStates,
-  ReadingSessions,
-  // Device-local
-  Tracks,
-  DownloadItems,
-  DeviceSettings,
-])
+@DriftDatabase(
+  include: {
+    'tables/quran_search.drift', // FTS5 Quran search index
+  },
+  tables: [
+    // Bundled content
+    Surahs,
+    Ayahs,
+    // User data (sync-ready)
+    Bookmarks,
+    Settings,
+    Playlists,
+    PlaylistItems,
+    TrackStates,
+    ReadingSessions,
+    // Device-local
+    Tracks,
+    DownloadItems,
+    DeviceSettings,
+  ],
+)
 class AppDatabase extends _$AppDatabase {
   AppDatabase(QueryExecutor e) : super(e);
 
@@ -38,14 +41,14 @@ class AppDatabase extends _$AppDatabase {
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        // A fresh install's index is filled when the Quran is first seeded.
-        onCreate: (m) => m.createAll(),
-        onUpgrade: (m, from, to) async {
-          if (from < 2) {
-            await m.create(ayahSearch);
-            // Existing installs already hold the Quran: index it now.
-            await rebuildAyahSearchIndex(this);
-          }
-        },
-      );
+    // A fresh install's index is filled when the Quran is first seeded.
+    onCreate: (m) => m.createAll(),
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.create(ayahSearch);
+        // Existing installs already hold the Quran: index it now.
+        await rebuildAyahSearchIndex(this);
+      }
+    },
+  );
 }

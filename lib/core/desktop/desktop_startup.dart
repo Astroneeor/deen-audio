@@ -77,7 +77,10 @@ Future<DesktopStartup> prepareDesktop(DeviceSettingsRepository device) async {
 }
 
 Future<bool> _readFlag(
-    DeviceSettingsRepository device, String key, bool fallback) async {
+  DeviceSettingsRepository device,
+  String key,
+  bool fallback,
+) async {
   try {
     final v = await device.read(key);
     return v == null ? fallback : v == 'true';

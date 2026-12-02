@@ -8,23 +8,30 @@ import '../../../core/models/ayah.dart';
 import '../../../core/theme/sakina_tokens.dart';
 import '../../../shared/widgets/sakina_glow.dart';
 import '../providers/quran_search_providers.dart';
+import 'ayah_registry.dart';
 
 /// Wraps the reader's ayah list and scrolls it to the ayah named by
 /// [ayahFocusRequestProvider] once that ayah's surah is shown.
 ///
 /// The list builds lazily and ayahs differ in height, so the scope jumps to
 /// an estimate from the ayahs that are built (their average height), repeats
-/// until the target is built, then settles it into view.
+/// until the target is built, then settles it into view: highlighted
+/// requests (search) a little below the top, quiet ones (restoring the
+/// last-read ayah) at the top, at once.
+///
+/// Built ayahs are looked up in the reader's shared [AyahRegistry].
 class AyahJumpScope extends ConsumerStatefulWidget {
   const AyahJumpScope({
     super.key,
     required this.ayahs,
     required this.controller,
+    required this.registry,
     required this.child,
   });
 
   final List<Ayah> ayahs;
   final ScrollController controller;
+  final AyahRegistry registry;
   final Widget child;
 
   @override
@@ -32,7 +39,6 @@ class AyahJumpScope extends ConsumerStatefulWidget {
 }
 
 class _AyahJumpScopeState extends ConsumerState<AyahJumpScope> {
-  final _built = <int, BuildContext>{}; // ayah number → its built target
   int? _handled;
 
   @override
@@ -55,20 +61,25 @@ class _AyahJumpScopeState extends ConsumerState<AyahJumpScope> {
     final index = ayahs.indexWhere((a) => a.ayahNumber == req.ayahNumber);
     if (index < 0) return;
     _handled = req.serial;
-    WidgetsBinding.instance.addPostFrameCallback((_) => _jump(index));
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _jump(index, highlight: req.highlight),
+    );
   }
 
-  Future<void> _jump(int index) async {
-    final ayahNumber = widget.ayahs[index].ayahNumber;
+  Future<void> _jump(int index, {required bool highlight}) async {
+    final ayah = widget.ayahs[index];
     for (var attempt = 0; attempt < 24; attempt++) {
       final c = widget.controller;
       if (!mounted || !c.hasClients) return;
-      final target = _built[ayahNumber];
-      if (target != null && target.mounted) {
+      final target = widget.registry.contextOf(
+        ayah.surahNumber,
+        ayah.ayahNumber,
+      );
+      if (target != null) {
         await Scrollable.ensureVisible(
           target,
-          alignment: 0.2,
-          duration: SakinaShape.settle,
+          alignment: highlight ? 0.2 : 0,
+          duration: highlight ? SakinaShape.settle : Duration.zero,
           curve: SakinaShape.ease,
         );
         return;
@@ -83,9 +94,8 @@ class _AyahJumpScopeState extends ConsumerState<AyahJumpScope> {
   double _estimate(int index, ScrollPosition pos) {
     final ayahs = widget.ayahs;
     final built = [
-      for (final e in _built.entries)
-        if (e.value.mounted && e.value.findRenderObject() is RenderBox)
-          (number: e.key, box: e.value.findRenderObject()! as RenderBox),
+      for (final b in widget.registry.built(ayahs[index].surahNumber))
+        (number: b.ayah, box: b.box),
     ];
     if (built.isEmpty) {
       return pos.maxScrollExtent * index / (ayahs.length - 1).clamp(1, 1 << 20);
@@ -109,21 +119,23 @@ class _AyahJumpScopeState extends ConsumerState<AyahJumpScope> {
   @override
   Widget build(BuildContext context) {
     ref.listen(ayahFocusRequestProvider, (_, __) => _maybeJump());
-    return _JumpRegistry(built: _built, child: widget.child);
+    return _JumpRegistry(registry: widget.registry, child: widget.child);
   }
 }
 
 class _JumpRegistry extends InheritedWidget {
-  const _JumpRegistry({required this.built, required super.child});
+  const _JumpRegistry({required this.registry, required super.child});
 
-  final Map<int, BuildContext> built;
+  final AyahRegistry registry;
 
   @override
-  bool updateShouldNotify(_JumpRegistry old) => !identical(old.built, built);
+  bool updateShouldNotify(_JumpRegistry old) =>
+      !identical(old.registry, registry);
 }
 
-/// One ayah in the reader: registers itself with the [AyahJumpScope] and,
-/// when it is the requested ayah, is marked with a soft panel and a brass
+/// One ayah in the reader: registers itself in the reader's [AyahRegistry]
+/// (via the [AyahJumpScope]) and, when it is the requested ayah of a
+/// highlighting request, is marked with a soft panel and a brass
 /// edge that fade out after a few seconds. Layout is unchanged either way.
 class AyahJumpTarget extends ConsumerStatefulWidget {
   const AyahJumpTarget({super.key, required this.ayah, required this.child});
@@ -139,7 +151,7 @@ class AyahJumpTarget extends ConsumerStatefulWidget {
 }
 
 class _AyahJumpTargetState extends ConsumerState<AyahJumpTarget> {
-  Map<int, BuildContext>? _registry;
+  AyahRegistry? _registry;
   int? _shownSerial;
   bool _lit = false;
   Timer? _fade;
@@ -149,16 +161,32 @@ class _AyahJumpTargetState extends ConsumerState<AyahJumpTarget> {
     super.didChangeDependencies();
     _registry = context
         .dependOnInheritedWidgetOfExactType<_JumpRegistry>()
-        ?.built;
-    _registry?[widget.ayah.ayahNumber] = context;
+        ?.registry;
+    _registry?.register(
+      widget.ayah.surahNumber,
+      widget.ayah.ayahNumber,
+      context,
+    );
+  }
+
+  @override
+  void didUpdateWidget(AyahJumpTarget old) {
+    super.didUpdateWidget(old);
+    if (old.ayah.ayahNumber != widget.ayah.ayahNumber ||
+        old.ayah.surahNumber != widget.ayah.surahNumber) {
+      _registry?.unregister(old.ayah.ayahNumber, context);
+      _registry?.register(
+        widget.ayah.surahNumber,
+        widget.ayah.ayahNumber,
+        context,
+      );
+    }
   }
 
   @override
   void dispose() {
     _fade?.cancel();
-    if (identical(_registry?[widget.ayah.ayahNumber], context)) {
-      _registry?.remove(widget.ayah.ayahNumber);
-    }
+    _registry?.unregister(widget.ayah.ayahNumber, context);
     super.dispose();
   }
 
@@ -176,6 +204,7 @@ class _AyahJumpTargetState extends ConsumerState<AyahJumpTarget> {
     final req = ref.watch(ayahFocusRequestProvider);
     final a = widget.ayah;
     if (req != null &&
+        req.highlight &&
         req.isFor(a.surahNumber, a.ayahNumber) &&
         req.serial != _shownSerial) {
       _light(req.serial);

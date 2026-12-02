@@ -27,12 +27,12 @@ class SavedWindow {
   final bool maximized;
 
   Map<String, Object> toJson() => {
-        'x': bounds.left,
-        'y': bounds.top,
-        'w': bounds.width,
-        'h': bounds.height,
-        'maximized': maximized,
-      };
+    'x': bounds.left,
+    'y': bounds.top,
+    'w': bounds.width,
+    'h': bounds.height,
+    'maximized': maximized,
+  };
 
   static SavedWindow? fromJson(Object? m) {
     if (m is! Map) return null;
@@ -40,7 +40,11 @@ class SavedWindow {
     if (x is! num || y is! num || w is! num || h is! num) return null;
     if (w <= 0 || h <= 0) return null;
     final r = Rect.fromLTWH(
-        x.toDouble(), y.toDouble(), w.toDouble(), h.toDouble());
+      x.toDouble(),
+      y.toDouble(),
+      w.toDouble(),
+      h.toDouble(),
+    );
     if (!r.isFinite) return null;
     return SavedWindow(r, maximized: m['maximized'] == true);
   }
@@ -62,11 +66,9 @@ class WindowLayoutMemory {
       );
 
   String toJson() => jsonEncode({
-        'lastDisplay': lastDisplay,
-        'displays': {
-          for (final e in displays.entries) e.key: e.value.toJson(),
-        },
-      });
+    'lastDisplay': lastDisplay,
+    'displays': {for (final e in displays.entries) e.key: e.value.toJson()},
+  });
 
   /// Tolerant of damaged values: anything unreadable is dropped.
   factory WindowLayoutMemory.fromJson(String? json) {
@@ -109,8 +111,10 @@ SavedWindow resolveStartupWindow(
   final last = memory.displays[memory.lastDisplay];
   if (screens.isEmpty) {
     if (last == null) return SavedWindow(Offset.zero & defaultWindowSize);
-    return SavedWindow(_atLeast(last.bounds, minimumSize),
-        maximized: last.maximized);
+    return SavedWindow(
+      _atLeast(last.bounds, minimumSize),
+      maximized: last.maximized,
+    );
   }
 
   final ordered = [
@@ -125,17 +129,24 @@ SavedWindow resolveStartupWindow(
     final saved = memory.displays[key];
     final screen = _screenWithKey(key, saved, screens);
     if (saved != null && screen != null) {
-      return SavedWindow(_fit(saved.bounds, screen.visible, minimumSize),
-          maximized: saved.maximized);
+      return SavedWindow(
+        _fit(saved.bounds, screen.visible, minimumSize),
+        maximized: saved.maximized,
+      );
     }
   }
 
   final primary = ordered.first;
   final size = last?.bounds.size ?? defaultWindowSize;
   final centred = Rect.fromCenter(
-      center: primary.visible.center, width: size.width, height: size.height);
-  return SavedWindow(_fit(centred, primary.visible, minimumSize),
-      maximized: last?.maximized ?? false);
+    center: primary.visible.center,
+    width: size.width,
+    height: size.height,
+  );
+  return SavedWindow(
+    _fit(centred, primary.visible, minimumSize),
+    maximized: last?.maximized ?? false,
+  );
 }
 
 /// The screen that holds most of [window] (the primary screen if none does).
@@ -151,14 +162,17 @@ ScreenArea? screenFor(Rect window, List<ScreenArea> screens) {
       best = s;
     }
   }
-  return best ?? screens.firstWhere((s) => s.primary,
-      orElse: () => screens.first);
+  return best ??
+      screens.firstWhere((s) => s.primary, orElse: () => screens.first);
 }
 
 /// Of the screens with [key], the one holding the saved window (two identical
 /// monitors share a key), else the first.
 ScreenArea? _screenWithKey(
-    String key, SavedWindow? saved, List<ScreenArea> screens) {
+  String key,
+  SavedWindow? saved,
+  List<ScreenArea> screens,
+) {
   final matching = screens.where((s) => s.key == key).toList();
   if (matching.isEmpty) return null;
   if (saved == null || matching.length == 1) return matching.first;
@@ -168,8 +182,12 @@ ScreenArea? _screenWithKey(
   );
 }
 
-Rect _atLeast(Rect r, Size min) => Rect.fromLTWH(r.left, r.top,
-    math.max(r.width, min.width), math.max(r.height, min.height));
+Rect _atLeast(Rect r, Size min) => Rect.fromLTWH(
+  r.left,
+  r.top,
+  math.max(r.width, min.width),
+  math.max(r.height, min.height),
+);
 
 /// [r] resized to fit [area] (but at least [min]) and moved fully inside it.
 Rect _fit(Rect r, Rect area, Size min) {

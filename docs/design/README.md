@@ -148,3 +148,9 @@ shows the inline prompt when the chosen reciter's surah is not downloaded.
 bell (notify / chime / athan / off); `prayer-athan-*` is the same while the
 athan plays, with "Stop athan". `settings-athan-*` is Settings → Athan &
 Reminders (athan sound, reminder, resume after athan, quiet hours).
+`home-*` is the landing screen: three "Continue" cards (listening, reading,
+today's adhkar by time of day) and recently played; `home-empty-*` is a
+fresh install. `playlists-*` / `playlists-empty-*` show the Playlists tab,
+`queue-*` the queue panel (opened from the player bar), `library-menu-*` the
+right-click track menu at the pointer, `library-favourites-*` the Favourites
+filter, and `quran-bookmarks-*` the Bookmarks pane of the Quran screen.

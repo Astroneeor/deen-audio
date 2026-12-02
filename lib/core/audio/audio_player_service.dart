@@ -53,17 +53,16 @@ class AudioPlayerService {
 
   /// Converts our [RepeatMode] → [AudioServiceRepeatMode] so the OS media
   /// controls stay in sync (Linux MPRIS repeat indicator, etc.).
-  Future<void> setRepeatMode(RepeatMode mode) => _handler.setRepeatMode(
-        switch (mode) {
-          RepeatMode.none => AudioServiceRepeatMode.none,
-          RepeatMode.one => AudioServiceRepeatMode.one,
-          RepeatMode.all => AudioServiceRepeatMode.all,
-        },
-      );
+  Future<void> setRepeatMode(RepeatMode mode) =>
+      _handler.setRepeatMode(switch (mode) {
+        RepeatMode.none => AudioServiceRepeatMode.none,
+        RepeatMode.one => AudioServiceRepeatMode.one,
+        RepeatMode.all => AudioServiceRepeatMode.all,
+      });
 
   Future<void> setShuffleEnabled(bool enabled) => _handler.setShuffleMode(
-        enabled ? AudioServiceShuffleMode.all : AudioServiceShuffleMode.none,
-      );
+    enabled ? AudioServiceShuffleMode.all : AudioServiceShuffleMode.none,
+  );
 
   Future<void> setVolume(double volume) => _handler.setVolume(volume);
 
@@ -81,6 +80,36 @@ class AudioPlayerService {
   /// True while an alert sound is playing.
   Stream<bool> get alertPlayingStream =>
       _alerts?.playingStream ?? Stream.value(false);
+  // ── Queue editing ─────────────────────────────────────────────────────────
+
+  /// Plays [track] after the current one (starts it if nothing is queued).
+  Future<void> playNext(Track track) =>
+      _queueIsEmpty ? playTrack(track) : _edit((q) => q.insertNext(track));
+
+  /// Appends [track] to the queue (starts it if nothing is queued).
+  Future<void> addToQueue(Track track) =>
+      _queueIsEmpty ? playTrack(track) : _edit((q) => q.addTrack(track));
+
+  /// Removes the queue entry at [index] (never the current track).
+  Future<void> removeFromQueue(int index) => _edit((q) => q.removeAt(index));
+
+  /// Moves the queue entry at [from] to [to].
+  Future<void> moveInQueue(int from, int to) => _edit((q) => q.move(from, to));
+
+  bool get _queueIsEmpty => _handler.queueManager.state.queue.isEmpty;
+
+  Future<void> _edit(void Function(QueueManager q) change) async {
+    change(_handler.queueManager);
+    _handler.publishQueue();
+  }
+
+  /// Jumps to and plays the queue entry at [index].
+  Future<void> skipToIndex(int index) => _handler.skipToQueueItem(index);
+
+  /// Called once each track has loaded, with its measured duration; feature
+  /// code uses it for play history (set by `playbackHistoryProvider`).
+  set onTrackStarted(void Function(Track track, Duration? duration)? f) =>
+      _handler.onTrackStarted = f;
 }
 
 // ── Riverpod providers ────────────────────────────────────────────────────────
@@ -88,7 +117,9 @@ class AudioPlayerService {
 /// The raw audio handler. Overridden in ProviderScope once AudioService.init()
 /// completes in main.dart. Never access this directly from feature code.
 final audioHandlerProvider = Provider<DeenAudioHandler>((ref) {
-  throw UnimplementedError('audioHandlerProvider must be overridden at startup');
+  throw UnimplementedError(
+    'audioHandlerProvider must be overridden at startup',
+  );
 });
 
 /// The app's audio API. Use this from all feature code and widgets.

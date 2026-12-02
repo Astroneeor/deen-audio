@@ -4,6 +4,7 @@ import 'package:flutter/material.dart' hide RepeatMode;
 import '../../../core/audio/queue_manager.dart';
 import '../../../core/theme/sakina_tokens.dart';
 import '../../../shared/utils/duration_formatter.dart';
+import 'queue/queue_panel_host.dart';
 
 /// Centre panel: skip prev/next, play-pause, seek slider + time display.
 class PlayerBarControls extends StatelessWidget {
@@ -189,6 +190,7 @@ class PlayerBarExtras extends StatelessWidget {
             RepeatMode.all => 'Repeat all',
           },
         ),
+        const QueueToggleButton(),
         Icon(Icons.volume_up_rounded, color: context.sk.textMuted, size: 16),
         SizedBox(
           width: 80,

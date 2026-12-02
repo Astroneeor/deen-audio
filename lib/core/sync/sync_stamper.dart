@@ -9,9 +9,9 @@ class SyncStamper {
     required AuthSession session,
     DateTime Function()? now,
     String Function()? newId,
-  })  : _session = session,
-        _now = now ?? DateTime.now,
-        _newId = newId ?? const Uuid().v4;
+  }) : _session = session,
+       _now = now ?? DateTime.now,
+       _newId = newId ?? const Uuid().v4;
 
   final AuthSession _session;
   final DateTime Function() _now;

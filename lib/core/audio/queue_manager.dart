@@ -83,15 +83,61 @@ class QueueManager {
     final q = state.shuffleEnabled
         ? _shuffled(tracks, start)
         : List<Track>.from(tracks);
-    _setState(state.copyWith(
-      queue: q,
-      currentIndex: state.shuffleEnabled ? 0 : start,
-    ));
+    _setState(
+      state.copyWith(queue: q, currentIndex: state.shuffleEnabled ? 0 : start),
+    );
   }
 
   void addTrack(Track track) {
     _originalQueue.add(track);
     _setState(state.copyWith(queue: [...state.queue, track]));
+  }
+
+  /// Puts [track] right after the current one ("Play next").
+  void insertNext(Track track) {
+    if (state.queue.isEmpty) return setQueue([track]);
+    final current = state.currentTrack;
+    final o = _originalQueue.indexWhere((t) => identical(t, current));
+    _originalQueue.insert(o < 0 ? _originalQueue.length : o + 1, track);
+    _setState(
+      state.copyWith(
+        queue: [...state.queue]..insert(state.currentIndex + 1, track),
+      ),
+    );
+  }
+
+  /// Removes the track at [index]; the current track is never removed.
+  void removeAt(int index) {
+    final q = state.queue;
+    if (index < 0 || index >= q.length || index == state.currentIndex) return;
+    final gone = q[index];
+    _originalQueue.removeAt(
+      _originalQueue.indexWhere((t) => identical(t, gone)),
+    );
+    _setState(
+      state.copyWith(
+        queue: [...q]..removeAt(index),
+        currentIndex: index < state.currentIndex
+            ? state.currentIndex - 1
+            : state.currentIndex,
+      ),
+    );
+  }
+
+  /// Moves the track at [from] so it ends up at [to]; the current track
+  /// stays current. Unshuffled, this is also the new original order.
+  void move(int from, int to) {
+    final q = [...state.queue];
+    if (from < 0 || from >= q.length || to < 0 || to >= q.length) return;
+    final current = state.currentTrack;
+    q.insert(to, q.removeAt(from));
+    if (!state.shuffleEnabled) _originalQueue = List.from(q);
+    _setState(
+      state.copyWith(
+        queue: q,
+        currentIndex: q.indexWhere((t) => identical(t, current)),
+      ),
+    );
   }
 
   /// Manual skip to the next track. Returns new index or null at the end.
@@ -111,30 +157,35 @@ class QueueManager {
   }
 
   void jumpTo(int index) {
-    _setState(state.copyWith(
-      currentIndex: _clampIndex(index, state.queue.length),
-    ));
+    _setState(
+      state.copyWith(currentIndex: _clampIndex(index, state.queue.length)),
+    );
   }
 
   void setShuffleEnabled(bool enabled) {
     if (enabled == state.shuffleEnabled) return;
     if (enabled) {
       final shuffled = _shuffled(List.from(_originalQueue), state.currentIndex);
-      _setState(state.copyWith(queue: shuffled, currentIndex: 0, shuffleEnabled: true));
+      _setState(
+        state.copyWith(queue: shuffled, currentIndex: 0, shuffleEnabled: true),
+      );
     } else {
       final current = state.currentTrack;
       // Match by identity: ids collide for unsaved tracks and for a track
       // that was queued twice.
       final restored = _originalQueue.indexWhere((t) => identical(t, current));
-      _setState(state.copyWith(
-        queue: List.from(_originalQueue),
-        currentIndex: _clampIndex(restored, _originalQueue.length),
-        shuffleEnabled: false,
-      ));
+      _setState(
+        state.copyWith(
+          queue: List.from(_originalQueue),
+          currentIndex: _clampIndex(restored, _originalQueue.length),
+          shuffleEnabled: false,
+        ),
+      );
     }
   }
 
-  void setRepeatMode(RepeatMode mode) => _setState(state.copyWith(repeatMode: mode));
+  void setRepeatMode(RepeatMode mode) =>
+      _setState(state.copyWith(repeatMode: mode));
 
   /// Empties the queue. Shuffle and repeat are user settings and survive.
   void clear() {

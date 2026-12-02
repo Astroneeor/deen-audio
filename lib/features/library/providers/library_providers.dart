@@ -5,6 +5,7 @@ import '../../../core/providers/foundation_providers.dart';
 import '../../../core/models/track.dart';
 import '../data/library_repository.dart';
 import '../data/library_scanner.dart';
+import 'favourite_providers.dart';
 
 // ── Core providers ────────────────────────────────────────────────────────────
 
@@ -35,14 +36,24 @@ final tracksStreamProvider = StreamProvider<List<Track>>((ref) {
 /// Currently selected type filter.  null = show all types.
 final trackTypeFilterProvider = StateProvider<TrackType?>((ref) => null);
 
-/// Filtered track list derived from [tracksStreamProvider] + [trackTypeFilterProvider].
+/// True while the Library shows only favourites (the "Favourites" chip).
+final favouritesOnlyProvider = StateProvider<bool>((ref) => false);
+
+/// The Library's list: [libraryTracksProvider] (stored tracks plus pending
+/// hearts) narrowed by [favouritesOnlyProvider] and [trackTypeFilterProvider].
 /// Returns the same [AsyncValue] shape so widgets can use .when() uniformly.
 final filteredTracksProvider = Provider<AsyncValue<List<Track>>>((ref) {
-  final all = ref.watch(tracksStreamProvider);
+  final all = ref.watch(libraryTracksProvider);
   final filter = ref.watch(trackTypeFilterProvider);
-  if (filter == null) return all;
+  final favouritesOnly = ref.watch(favouritesOnlyProvider);
+  if (filter == null && !favouritesOnly) return all;
   return all.whenData(
-    (tracks) => tracks.where((t) => t.type == filter).toList(),
+    (tracks) => [
+      for (final t in tracks)
+        if ((filter == null || t.type == filter) &&
+            (!favouritesOnly || t.isFavorite))
+          t,
+    ],
   );
 });
 
@@ -102,23 +113,23 @@ class ScanNotifier extends StateNotifier<AsyncValue<String?>> {
 /// Current library folder plus scan progress / failure. See [ScanNotifier].
 final scanNotifierProvider =
     StateNotifierProvider<ScanNotifier, AsyncValue<String?>>((ref) {
-  return ScanNotifier(ref.watch(libraryScannerProvider));
-});
+      return ScanNotifier(ref.watch(libraryScannerProvider));
+    });
 
 // ── TrackType display helpers ─────────────────────────────────────────────────
 
 extension TrackTypeX on TrackType {
   String get label => switch (this) {
-        TrackType.quran => 'Quran',
-        TrackType.adhkar => 'Adhkar',
-        TrackType.nasheed => 'Nasheeds',
-        TrackType.whiteNoise => 'White Noise',
-      };
+    TrackType.quran => 'Quran',
+    TrackType.adhkar => 'Adhkar',
+    TrackType.nasheed => 'Nasheeds',
+    TrackType.whiteNoise => 'White Noise',
+  };
 
   IconData get icon => switch (this) {
-        TrackType.quran => Icons.menu_book_outlined,
-        TrackType.adhkar => Icons.auto_awesome_outlined,
-        TrackType.nasheed => Icons.music_note_outlined,
-        TrackType.whiteNoise => Icons.waves_outlined,
-      };
+    TrackType.quran => Icons.menu_book_outlined,
+    TrackType.adhkar => Icons.auto_awesome_outlined,
+    TrackType.nasheed => Icons.music_note_outlined,
+    TrackType.whiteNoise => Icons.waves_outlined,
+  };
 }

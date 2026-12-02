@@ -57,7 +57,9 @@ class LocalAlertNotifier implements AlertNotifier {
         ),
         onDidReceiveNotificationResponse: (r) {
           if (!_taps.isClosed) {
-            _taps.add(NotificationTap(actionId: r.actionId, payload: r.payload));
+            _taps.add(
+              NotificationTap(actionId: r.actionId, payload: r.payload),
+            );
           }
         },
       );

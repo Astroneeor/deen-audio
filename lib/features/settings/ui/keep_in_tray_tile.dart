@@ -16,9 +16,9 @@ class KeepInTrayTile extends ConsumerWidget {
     final toggle = ref.read(keepInTrayProvider.notifier).toggle;
     final subtitle = noTray
         ? 'No system tray on this desktop, so closing the window quits. '
-            'On GNOME, enable the AppIndicator extension.'
+              'On GNOME, enable the AppIndicator extension.'
         : 'Closing the window keeps Deen Audio in the tray, so athan and '
-            'recitation carry on. Quit from the tray menu.';
+              'recitation carry on. Quit from the tray menu.';
 
     return MergeSemantics(
       child: InkWell(

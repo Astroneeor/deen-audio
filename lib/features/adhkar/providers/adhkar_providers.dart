@@ -16,3 +16,7 @@ final morningAdhkarProvider = FutureProvider<List<Dhikr>>((ref) {
 final eveningAdhkarProvider = FutureProvider<List<Dhikr>>((ref) {
   return ref.watch(adhkarRepositoryProvider).loadEvening();
 });
+
+/// Which Adhkar tab to show (0 morning, 1 evening), set from Home's
+/// "today's adhkar" card. A new value moves the open screen to that tab.
+final adhkarTabProvider = StateProvider<int>((ref) => 0);

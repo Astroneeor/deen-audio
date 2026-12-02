@@ -47,9 +47,11 @@ class DeenAudioHandler extends BaseAudioHandler with SeekHandler {
       (event) => playbackState.add(_toPlaybackState(event)),
       onError: (Object e, StackTrace st) {
         // Surface error but keep service running
-        playbackState.add(playbackState.value.copyWith(
-          processingState: AudioProcessingState.error,
-        ));
+        playbackState.add(
+          playbackState.value.copyWith(
+            processingState: AudioProcessingState.error,
+          ),
+        );
       },
     );
 
@@ -83,6 +85,22 @@ class DeenAudioHandler extends BaseAudioHandler with SeekHandler {
   Future<void> setVolume(double volume) =>
       _player.setVolume(volume.clamp(0.0, 1.0));
 
+  /// Called once a track has loaded, with its measured duration. Set by
+  /// [AudioPlayerService.onTrackStarted] (play history, durations).
+  void Function(Track track, Duration? duration)? onTrackStarted;
+
+  /// Re-publishes the queue to the OS after an edit made through
+  /// [queueManager] (queue panel, "Play next", "Add to queue").
+  void publishQueue() =>
+      queue.add(_queue.state.queue.map(_toMediaItem).toList());
+
+  @override
+  Future<void> skipToQueueItem(int index) async {
+    if (index < 0 || index >= _queue.state.queue.length) return;
+    _queue.jumpTo(index);
+    await _loadAndPlay();
+  }
+
   // ── BaseAudioHandler overrides for shuffle / repeat ───────────────────────
   // These are also called by the OS (Linux MPRIS, Windows SMTC, etc.)
   // so we keep the audio_service signatures and convert to our own enums.
@@ -97,7 +115,8 @@ class DeenAudioHandler extends BaseAudioHandler with SeekHandler {
     _queue.setRepeatMode(switch (repeatMode) {
       AudioServiceRepeatMode.none => RepeatMode.none,
       AudioServiceRepeatMode.one => RepeatMode.one,
-      AudioServiceRepeatMode.all || AudioServiceRepeatMode.group => RepeatMode.all,
+      AudioServiceRepeatMode.all ||
+      AudioServiceRepeatMode.group => RepeatMode.all,
     });
   }
 
@@ -170,15 +189,18 @@ class DeenAudioHandler extends BaseAudioHandler with SeekHandler {
     queue.add(_queue.state.queue.map(_toMediaItem).toList());
     try {
       final src = await LocalTrackSource(track.filePath).toAudioSource();
-      await _player.setAudioSource(src);
+      final duration = await _player.setAudioSource(src);
+      onTrackStarted?.call(track, duration);
       return true;
     } on PlayerInterruptedException {
       return false;
     } on PlayerException catch (e) {
       debugPrint('Could not load ${track.filePath}: ${e.message}');
-      playbackState.add(playbackState.value.copyWith(
-        processingState: AudioProcessingState.error,
-      ));
+      playbackState.add(
+        playbackState.value.copyWith(
+          processingState: AudioProcessingState.error,
+        ),
+      );
       return false;
     }
   }
@@ -194,7 +216,7 @@ class DeenAudioHandler extends BaseAudioHandler with SeekHandler {
       systemActions: const {
         MediaAction.seek,
         MediaAction.seekForward,
-        MediaAction.seekBackward
+        MediaAction.seekBackward,
       },
       processingState: const {
         ProcessingState.idle: AudioProcessingState.idle,
@@ -211,11 +233,11 @@ class DeenAudioHandler extends BaseAudioHandler with SeekHandler {
   }
 
   MediaItem _toMediaItem(Track t) => MediaItem(
-        id: t.filePath,
-        title: t.title,
-        artist: t.artist,
-        duration: t.duration > 0 ? Duration(milliseconds: t.duration) : null,
-      );
+    id: t.filePath,
+    title: t.title,
+    artist: t.artist,
+    duration: t.duration > 0 ? Duration(milliseconds: t.duration) : null,
+  );
 
   Future<void> dispose() async {
     _queue.dispose();
