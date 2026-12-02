@@ -115,21 +115,26 @@ class SearchFooter extends StatelessWidget {
   Widget build(BuildContext context) {
     final sk = context.sk;
     final style = TextStyle(fontSize: SakinaType.xs, color: sk.textMuted);
-    Widget key(String k) => Container(
+    // Arrows are icons: the bundled interface font has no arrow glyphs.
+    Widget key(Object k) => Container(
+      height: 18,
+      alignment: Alignment.center,
       margin: const EdgeInsets.only(right: 6),
-      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+      padding: const EdgeInsets.symmetric(horizontal: 5),
       decoration: BoxDecoration(
         border: Border.all(color: sk.rule),
         borderRadius: SakinaShape.radius,
       ),
-      child: Text(k, style: style),
+      child: k is IconData
+          ? Icon(k, size: 12, color: sk.textMuted)
+          : Text('$k', style: style),
     );
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       child: Row(
         children: [
-          key('↑'),
-          key('↓'),
+          key(Icons.arrow_upward),
+          key(Icons.arrow_downward),
           Text('move', style: style),
           const SizedBox(width: SakinaShape.space4),
           key('Enter'),

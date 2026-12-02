@@ -28,6 +28,7 @@ import 'package:deen_audio/features/prayer/providers/prayer_providers.dart';
 import 'package:deen_audio/features/prayer/ui/prayer_screen.dart';
 import 'package:deen_audio/features/quran/data/quran_repository.dart';
 import 'package:deen_audio/features/quran/providers/quran_providers.dart';
+import 'package:deen_audio/features/quran/providers/quran_search_providers.dart';
 import 'package:deen_audio/features/quran/ui/quran_screen.dart';
 import 'package:deen_audio/features/settings/providers/settings_providers.dart';
 import 'package:deen_audio/features/settings/ui/settings_screen.dart';
@@ -42,6 +43,7 @@ import 'package:go_router/go_router.dart';
 
 import 'support/downloads_screen_harness.dart';
 import 'support/empty_settings_repository.dart';
+import 'support/fake_quran_search.dart';
 
 final _write = Platform.environment['DESIGN_RENDER'] == '1';
 
@@ -184,6 +186,8 @@ List<Override> _overrides({bool empty = false}) => [
   ),
   currentAyahsProvider.overrideWith((ref) => _ayahs()),
   bookmarkedAyahsProvider.overrideWith((ref) => <int>{2}),
+  quranInitProvider.overrideWith((ref) async {}),
+  quranSearchRepositoryProvider.overrideWithValue(FakeQuranSearchRepository()),
   morningAdhkarProvider.overrideWith((ref) => [_dhikr, _dhikr]),
   eveningAdhkarProvider.overrideWith((ref) => <Dhikr>[]),
   clockProvider.overrideWithValue(() => _clock),
@@ -373,6 +377,37 @@ void main() {
         await tester.tap(find.text('Choose surahs'));
         await tester.pumpAndSettle();
         await _capture(tester, 'downloads-surahs', dark);
+      });
+      testWidgets('quran search', (tester) async {
+        Future<void> settle() async {
+          for (var i = 0; i < 4; i++) {
+            await tester.pump(const Duration(milliseconds: 100));
+          }
+        }
+
+        await _render(
+          tester,
+          'search-empty',
+          AppRoutes.quran,
+          dark: dark,
+          after: () async {
+            await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+            await tester.sendKeyEvent(LogicalKeyboardKey.keyK);
+            await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+          },
+        );
+        await tester.enterText(find.byType(TextField), 'merc');
+        await settle();
+        await _capture(tester, 'search-results', dark);
+        await tester.enterText(find.byType(TextField), 'zzqq');
+        await settle();
+        await _capture(tester, 'search-none', dark);
+        await tester.enterText(find.byType(TextField), 'merciful');
+        await settle();
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await settle();
+        await _capture(tester, 'search-jump', dark);
+        await tester.pump(const Duration(seconds: 4)); // highlight fades
       });
       testWidgets(
         'settings',

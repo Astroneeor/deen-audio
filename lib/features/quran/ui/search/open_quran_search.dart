@@ -20,9 +20,15 @@ Future<void> showQuranSearch(BuildContext context) {
     transitionDuration: SakinaShape.fade,
     pageBuilder: (dialogContext, _, __) => SafeArea(
       child: Align(
-        alignment: const Alignment(0, -0.55),
+        // Top-anchored, so the field stays put as the results grow.
+        alignment: Alignment.topCenter,
         child: Padding(
-          padding: const EdgeInsets.all(SakinaShape.space5),
+          padding: EdgeInsets.fromLTRB(
+            SakinaShape.space5,
+            MediaQuery.sizeOf(dialogContext).height * 0.1,
+            SakinaShape.space5,
+            SakinaShape.space5,
+          ),
           child: ConstrainedBox(
             constraints: BoxConstraints(
               maxWidth: 680,
