@@ -92,8 +92,8 @@ class ShowTranslationNotifier extends StateNotifier<bool> {
 /// Whether to show English translations beneath each ayah (persisted).
 final showTranslationProvider =
     StateNotifierProvider<ShowTranslationNotifier, bool>(
-  (ref) => ShowTranslationNotifier(ref.watch(settingsRepositoryProvider)),
-);
+      (ref) => ShowTranslationNotifier(ref.watch(settingsRepositoryProvider)),
+    );
 
 // ── Bookmarks ─────────────────────────────────────────────────────────────────
 
@@ -107,7 +107,9 @@ final bookmarkedAyahsProvider = FutureProvider<Set<int>>((ref) async {
   // Re-evaluate when bookmarks change.
   ref.watch(bookmarksStreamProvider);
   final surahNumber = ref.watch(selectedSurahNumberProvider);
-  return ref.watch(quranRepositoryProvider).getBookmarkedAyahNumbers(surahNumber);
+  return ref
+      .watch(quranRepositoryProvider)
+      .getBookmarkedAyahNumbers(surahNumber);
 });
 
 // ── Last-read position ────────────────────────────────────────────────────────

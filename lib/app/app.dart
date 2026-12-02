@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/theme/app_theme.dart';
 import '../features/downloads/providers/download_providers.dart';
+import '../features/quran/providers/qf_providers.dart';
 import '../features/settings/providers/settings_providers.dart';
 import 'router.dart';
 
@@ -16,6 +17,9 @@ class DeenAudioApp extends ConsumerWidget {
     // unfinished by the last session as paused (starting nothing) and keeps
     // the Library in step with finished downloads. Failures are logged.
     startDownloadService(ref);
+    // Downloaded Quran.com resources must be re-synced weekly (their terms);
+    // nothing happens unless some were downloaded and a week has passed.
+    startQfWeeklySync(ref);
     return MaterialApp.router(
       title: 'Deen Audio',
       theme: AppTheme.manuscript,

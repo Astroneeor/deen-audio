@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../core/models/ayah.dart';
 import '../../../core/theme/sakina_tokens.dart';
-import '../../../core/theme/app_fonts.dart';
+import 'qf/ayah_qf_text.dart';
+import 'qf/tafsir_panel.dart';
 
 /// A single ayah row: number badge, bookmark toggle, Arabic text, translation.
 /// While it is being recited it is marked (brass edge, soft malachite wash);
@@ -86,6 +87,8 @@ class AyahTile extends StatelessWidget {
                 ),
               ],
             ),
+            const Spacer(),
+            AyahTafsirButton(surah: ayah.surahNumber, ayah: ayah.ayahNumber),
             IconButton(
               onPressed: onBookmarkTap,
               icon: Icon(isBookmarked ? Icons.bookmark : Icons.bookmark_border),
@@ -98,34 +101,11 @@ class AyahTile extends StatelessWidget {
         ),
         const SizedBox(height: 12),
 
-        // Arabic text (right-to-left)
-        Directionality(
-          textDirection: TextDirection.rtl,
-          child: Text(
-            ayah.arabicText,
-            textAlign: TextAlign.right,
-            style: TextStyle(
-              fontFamily: AppFonts.quranText,
-              fontSize: fontSize,
-              height: 1.9,
-              color: context.sk.text,
-            ),
-          ),
-        ),
+        // Arabic text (right-to-left; word-by-word glosses on hover)
+        AyahArabicText(ayah: ayah, fontSize: fontSize),
 
-        // English translation
-        if (showTranslation && ayah.translation != null) ...[
-          const SizedBox(height: 10),
-          Text(
-            ayah.translation!,
-            style: TextStyle(
-              fontSize: 13,
-              height: 1.6,
-              color: context.sk.textMuted,
-              fontStyle: FontStyle.italic,
-            ),
-          ),
-        ],
+        // Translation (bundled, or the chosen Quran.com download)
+        if (showTranslation) AyahTranslationText(ayah: ayah),
       ],
     );
   }
