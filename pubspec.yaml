@@ -57,6 +57,10 @@ dependencies:
   # Prayer times
   adhan: ^2.0.0+1
 
+  # Athan / prayer notifications (owner approved). Shown by the running app;
+  # see lib/core/notifications/.
+  flutter_local_notifications: ^22.3.3
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -71,6 +75,7 @@ flutter:
     - assets/quran/
     - assets/adhkar/
     - assets/catalog/
+    - assets/sounds/
     - assets/fonts/
     - assets/fonts/noto/
   fonts:
