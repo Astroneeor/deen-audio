@@ -5186,6 +5186,83 @@
     }
    ],
    "timingsNote": "Ayah timings and these recordings: Quran.com (Quran Foundation), https://quran.com. Its terms (https://quran.com/terms-and-conditions, 1.4) make its content available \"for your personal, non-commercial use only\"."
+  },
+  {
+   "id": "hadeethenc-en",
+   "kind": "hadithCollection",
+   "title": "Encyclopedia of Translated Prophetic Hadiths",
+   "titleArabic": "موسوعة الأحاديث النبوية المترجمة",
+   "subtitle": "Arabic and English",
+   "sourceName": "HadeethEnc.com",
+   "sourceUrl": "https://hadeethenc.com/en",
+   "licenceNote": "HadeethEnc.com allows republishing its translations unmodified, crediting HadeethEnc.com, showing the version and keeping it up to date, without inappropriate advertising.",
+   "version": "1.25.0",
+   "attribution": "HadeethEnc.com",
+   "language": "en",
+   "format": "hadeethenc-csv",
+   "updateCheckUrl": "https://hadeethenc.com/en/check/en/v{version}",
+   "updateUrlTemplate": "https://hadeethenc.com/downloads/csv/HadeethEnc.com_en-v{version}.csv",
+   "files": [
+    {
+     "id": "hadeethenc-en-csv",
+     "title": "Hadith texts (CSV)",
+     "url": "https://hadeethenc.com/downloads/csv/HadeethEnc.com_en-v1.25.0.csv",
+     "sizeBytes": 10958600,
+     "checksum": "a65e73317685f69cee26e56d2376516e375557b2e48a1d109a7eff5a6f07f48a",
+     "checksumAlgo": "sha256",
+     "fileName": "HadeethEnc.com_en-v1.25.0.csv"
+    }
+   ]
+  },
+  {
+   "id": "fawaz-ara-nawawi",
+   "kind": "hadithCollection",
+   "title": "Forty Hadith of an-Nawawi",
+   "titleArabic": "الأربعون النووية",
+   "subtitle": "Arabic",
+   "sourceName": "fawazahmed0/hadith-api",
+   "sourceUrl": "https://github.com/fawazahmed0/hadith-api",
+   "licenceNote": "fawazahmed0/hadith-api (https://github.com/fawazahmed0/hadith-api) is released under the Unlicense (public domain). Arabic text only; pinned to commit df57907.",
+   "version": "df57907",
+   "attribution": "fawazahmed0/hadith-api (Unlicense)",
+   "language": "ar",
+   "format": "fawaz-edition",
+   "files": [
+    {
+     "id": "fawaz-ara-nawawi-json",
+     "title": "Forty Hadith of an-Nawawi",
+     "url": "https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@df57907be35291c91ad6a6691180e22ca9920784/editions/ara-nawawi.min.json",
+     "sizeBytes": 47261,
+     "checksum": "862c35fbc6af4bc8c1e50e776d37b67a7f6720ee540b30d2747987ec22047b6b",
+     "checksumAlgo": "sha256",
+     "fileName": "ara-nawawi.min.json"
+    }
+   ]
+  },
+  {
+   "id": "fawaz-ara-qudsi",
+   "kind": "hadithCollection",
+   "title": "Forty Hadith Qudsi",
+   "titleArabic": "الأحاديث القدسية",
+   "subtitle": "Arabic",
+   "sourceName": "fawazahmed0/hadith-api",
+   "sourceUrl": "https://github.com/fawazahmed0/hadith-api",
+   "licenceNote": "fawazahmed0/hadith-api (https://github.com/fawazahmed0/hadith-api) is released under the Unlicense (public domain). Arabic text only; pinned to commit df57907.",
+   "version": "df57907",
+   "attribution": "fawazahmed0/hadith-api (Unlicense)",
+   "language": "ar",
+   "format": "fawaz-edition",
+   "files": [
+    {
+     "id": "fawaz-ara-qudsi-json",
+     "title": "Forty Hadith Qudsi",
+     "url": "https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@df57907be35291c91ad6a6691180e22ca9920784/editions/ara-qudsi.min.json",
+     "sizeBytes": 53273,
+     "checksum": "7fa382e8ec275f9c53ad820ac9c75f2479bbc63485a8804cab95b7ba78926fea",
+     "checksumAlgo": "sha256",
+     "fileName": "ara-qudsi.min.json"
+    }
+   ]
   }
  ]
 }

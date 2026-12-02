@@ -123,6 +123,40 @@ void main() {
     );
   });
 
+  test('an imported pack needs version, attribution, format, one file', () {
+    String hadithPack(Map<String, dynamic> extra) => editedFixture((j) {
+      final pack = (j['packs'] as List).last as Map<String, dynamic>;
+      pack['kind'] = 'hadithCollection';
+      (pack['files'] as List).removeRange(1, (pack['files'] as List).length);
+      pack.addAll(extra);
+    });
+    const ok = {
+      'version': '1.0',
+      'attribution': 'Source',
+      'format': 'hadeethenc-csv',
+    };
+    final pack = Catalog.parse(hadithPack(ok)).packs.last;
+    expect(pack.format, PackFormat.hadeethencCsv);
+    expect(pack.version, '1.0');
+    for (final missing in ok.keys) {
+      expect(
+        () => Catalog.parse(hadithPack({...ok}..remove(missing))),
+        throwsFormatException,
+        reason: missing,
+      );
+    }
+    expect(
+      () => Catalog.parse(hadithPack({...ok, 'format': 'zip'})),
+      throwsFormatException,
+    );
+    expect(
+      () => Catalog.parse(
+        hadithPack({...ok, 'updateCheckUrl': 'https://example.com/check'}),
+      ),
+      throwsFormatException,
+    );
+  });
+
   group('bundled assets/catalog/catalog.json', () {
     late Catalog bundled;
     setUpAll(
@@ -131,18 +165,53 @@ void main() {
       ),
     );
 
-    test('parses, holds only quranReciter packs with attribution', () {
+    test('parses, holds reciter and hadith packs with attribution', () {
       expect(bundled.packs, isNotEmpty);
       for (final p in bundled.packs) {
-        expect(p.kind, PackKind.quranReciter, reason: p.id);
+        expect(p.kind, isIn([PackKind.quranReciter, PackKind.hadithCollection]),
+            reason: p.id);
         expect(p.sourceName, isNotEmpty);
         expect(Uri.parse(p.sourceUrl).isScheme('https'), isTrue);
         expect(p.licenceNote, isNotEmpty, reason: p.id);
       }
     });
 
+    test('hadith packs are versioned, credited and checksummed', () {
+      final hadith = bundled.packs
+          .where((p) => p.kind == PackKind.hadithCollection)
+          .toList();
+      expect(hadith.map((p) => p.id), contains('hadeethenc-en'));
+      for (final p in hadith) {
+        expect(p.version, isNotEmpty, reason: p.id);
+        expect(p.attribution, isNotEmpty, reason: p.id);
+        expect(p.format, isNotNull, reason: p.id);
+        expect(p.files.single.checksumAlgo, 'sha256', reason: p.id);
+        expect(p.files.single.url.isScheme('https'), isTrue, reason: p.id);
+      }
+      final henc = bundled.pack('hadeethenc-en')!;
+      expect(henc.updateCheckUrl, contains('{version}'));
+      expect(henc.files.single.url.toString(), contains('v${henc.version}'));
+    });
+
+    test('the six books stay out of catalog.json (behind a flag)', () {
+      final six = Catalog.parse(
+        File(AssetCatalogLoader.sixBooksAsset).readAsStringSync(),
+      );
+      expect(six.packs, hasLength(7));
+      for (final p in six.packs) {
+        expect(bundled.pack(p.id), isNull, reason: p.id);
+        expect(p.language, 'ar');
+      }
+      expect(Catalog.merge(bundled, six).packs, hasLength(
+        bundled.packs.length + 7,
+      ));
+      expect(() => Catalog.merge(bundled, bundled), throwsFormatException);
+    });
+
     test('every reciter pack has surahs 1..114 once each, all https', () {
-      for (final p in bundled.packs) {
+      for (final p in bundled.packs.where(
+        (p) => p.kind == PackKind.quranReciter,
+      )) {
         expect(
           p.files.map((f) => f.surahNumber),
           List.generate(114, (i) => i + 1),

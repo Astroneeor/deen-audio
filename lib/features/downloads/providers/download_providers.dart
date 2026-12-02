@@ -12,6 +12,7 @@ import '../data/download_repository.dart';
 import '../data/download_service.dart';
 import '../data/library_registration.dart';
 import '../data/timings_fetcher.dart';
+import 'content_providers.dart';
 import '../../library/data/library_repository.dart';
 import '../../library/providers/library_providers.dart';
 
@@ -60,10 +61,20 @@ final downloadServiceProvider = FutureProvider<DownloadService>((ref) async {
     files: ref.watch(fileStoreProvider),
     repo: ref.watch(downloadRepositoryProvider),
     catalog: catalog,
-    onFileDone: (pack, file, path) =>
-        _logged(registerDownloadedFile(library(), pack, file, path)),
-    onFileRemoved: (file) =>
-        _logged(unregisterDownloadedFile(library(), file)),
+    onFileDone: (pack, file, path) {
+      _logged(registerDownloadedFile(library(), pack, file, path));
+      // Hadith packs are imported into the content tables once downloaded.
+      if (pack.kind.isImported) {
+        _logged(ref.read(contentPackInstallerProvider).install(pack, path));
+      }
+    },
+    onFileRemoved: (file) {
+      _logged(unregisterDownloadedFile(library(), file));
+      final pack = catalog.packOfFile(file.id);
+      if (pack != null && pack.kind.isImported) {
+        _logged(ref.read(contentPackInstallerProvider).uninstall(pack));
+      }
+    },
     registeredFiles: (ids) => library().downloadedFileIds(ids),
     timings: ref.watch(timingsFetcherProvider),
   );
@@ -94,8 +105,8 @@ void _logStartFailure(Object error, StackTrace stack) => developer.log(
   stackTrace: stack,
 );
 
-/// Runs a Library write without blocking the download service; a failure is
-/// logged (the file stays downloaded either way).
+/// Runs a Library or content write without blocking the download service; a
+/// failure is logged (the file stays downloaded either way).
 void _logged(Future<void> write) => unawaited(
   write.catchError((Object e, StackTrace st) {
     developer.log(

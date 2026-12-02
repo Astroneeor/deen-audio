@@ -5,6 +5,36 @@ enum PackKind {
 
   /// Scanned adhkar pages (images or PDF); not registered as tracks.
   adhkarScans,
+
+  /// A hadith collection, imported into the hadith tables once downloaded.
+  hadithCollection,
+
+  /// A Quran translation (Quran Foundation, via Content Sync).
+  quranTranslation,
+
+  /// A tafsir (Quran Foundation, via Content Sync).
+  tafsir,
+
+  /// Word-by-word translations (Quran Foundation, via Content Sync).
+  wordByWord;
+
+  /// Packs whose files are imported into content tables after download
+  /// (stored under `content/`; everything else under `audio/`).
+  bool get isImported => this == hadithCollection;
+}
+
+/// How an imported pack's file is read (see ContentPackInstaller).
+enum PackFormat {
+  /// HadeethEnc.com versioned CSV, plus its categories API.
+  hadeethencCsv('hadeethenc-csv'),
+
+  /// fawazahmed0/hadith-api Arabic edition JSON.
+  fawazEdition('fawaz-edition');
+
+  const PackFormat(this.id);
+
+  /// The name used in catalog.json.
+  final String id;
 }
 
 /// One downloadable file of a [CatalogPack].
@@ -57,6 +87,13 @@ class CatalogPack {
     this.subtitle,
     this.licenceNote,
     this.timingsNote,
+    this.version,
+    this.attribution,
+    this.language,
+    this.titleArabic,
+    this.format,
+    this.updateCheckUrl,
+    this.updateUrlTemplate,
   });
 
   final String id;
@@ -76,4 +113,25 @@ class CatalogPack {
   /// Where the files' ayah timings come from and the terms they carry.
   final String? timingsNote;
   final List<CatalogFile> files;
+
+  /// The source's version of the files (imported packs: required).
+  final String? version;
+
+  /// The credit to show wherever the content appears (imported packs:
+  /// required), e.g. "HadeethEnc.com".
+  final String? attribution;
+
+  /// Language code of the content (`en`, `ar`).
+  final String? language;
+  final String? titleArabic;
+
+  /// How the file is imported (imported packs: required).
+  final PackFormat? format;
+
+  /// Page announcing newer versions; `{version}` is replaced by the
+  /// installed version.
+  final String? updateCheckUrl;
+
+  /// Download URL of a newer version; `{version}` is replaced by it.
+  final String? updateUrlTemplate;
 }

@@ -1,0 +1,180 @@
+{
+ "version": 1,
+ "packs": [
+  {
+   "id": "fawaz-ara-bukhari",
+   "kind": "hadithCollection",
+   "title": "Sahih al-Bukhari",
+   "titleArabic": "صحيح البخاري",
+   "subtitle": "Arabic",
+   "sourceName": "fawazahmed0/hadith-api",
+   "sourceUrl": "https://github.com/fawazahmed0/hadith-api",
+   "licenceNote": "fawazahmed0/hadith-api (https://github.com/fawazahmed0/hadith-api) is released under the Unlicense (public domain). Arabic text only; pinned to commit df57907.",
+   "version": "df57907",
+   "attribution": "fawazahmed0/hadith-api (Unlicense)",
+   "language": "ar",
+   "format": "fawaz-edition",
+   "files": [
+    {
+     "id": "fawaz-ara-bukhari-json",
+     "title": "Sahih al-Bukhari",
+     "url": "https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@df57907be35291c91ad6a6691180e22ca9920784/editions/ara-bukhari.min.json",
+     "sizeBytes": 9409647,
+     "checksum": "f887d8724f75fb6e1d5d29342a173af5346ad9b933173c85e6e3cb570063ea33",
+     "checksumAlgo": "sha256",
+     "fileName": "ara-bukhari.min.json"
+    }
+   ]
+  },
+  {
+   "id": "fawaz-ara-muslim",
+   "kind": "hadithCollection",
+   "title": "Sahih Muslim",
+   "titleArabic": "صحيح مسلم",
+   "subtitle": "Arabic",
+   "sourceName": "fawazahmed0/hadith-api",
+   "sourceUrl": "https://github.com/fawazahmed0/hadith-api",
+   "licenceNote": "fawazahmed0/hadith-api (https://github.com/fawazahmed0/hadith-api) is released under the Unlicense (public domain). Arabic text only; pinned to commit df57907.",
+   "version": "df57907",
+   "attribution": "fawazahmed0/hadith-api (Unlicense)",
+   "language": "ar",
+   "format": "fawaz-edition",
+   "files": [
+    {
+     "id": "fawaz-ara-muslim-json",
+     "title": "Sahih Muslim",
+     "url": "https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@df57907be35291c91ad6a6691180e22ca9920784/editions/ara-muslim.min.json",
+     "sizeBytes": 8329204,
+     "checksum": "2cb296f3455ff8a3da9f6a0ca3de75da675788b2fb446ad316df297838e48217",
+     "checksumAlgo": "sha256",
+     "fileName": "ara-muslim.min.json"
+    }
+   ]
+  },
+  {
+   "id": "fawaz-ara-abudawud",
+   "kind": "hadithCollection",
+   "title": "Sunan Abi Dawud",
+   "titleArabic": "سنن أبي داود",
+   "subtitle": "Arabic",
+   "sourceName": "fawazahmed0/hadith-api",
+   "sourceUrl": "https://github.com/fawazahmed0/hadith-api",
+   "licenceNote": "fawazahmed0/hadith-api (https://github.com/fawazahmed0/hadith-api) is released under the Unlicense (public domain). Arabic text only; pinned to commit df57907.",
+   "version": "df57907",
+   "attribution": "fawazahmed0/hadith-api (Unlicense)",
+   "language": "ar",
+   "format": "fawaz-edition",
+   "files": [
+    {
+     "id": "fawaz-ara-abudawud-json",
+     "title": "Sunan Abi Dawud",
+     "url": "https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@df57907be35291c91ad6a6691180e22ca9920784/editions/ara-abudawud.min.json",
+     "sizeBytes": 6623115,
+     "checksum": "30dd3792ea65abe7fd0be8d568809d4eac04e38cbbd588b9c6055218fe43675f",
+     "checksumAlgo": "sha256",
+     "fileName": "ara-abudawud.min.json"
+    }
+   ]
+  },
+  {
+   "id": "fawaz-ara-tirmidhi",
+   "kind": "hadithCollection",
+   "title": "Jami at-Tirmidhi",
+   "titleArabic": "جامع الترمذي",
+   "subtitle": "Arabic",
+   "sourceName": "fawazahmed0/hadith-api",
+   "sourceUrl": "https://github.com/fawazahmed0/hadith-api",
+   "licenceNote": "fawazahmed0/hadith-api (https://github.com/fawazahmed0/hadith-api) is released under the Unlicense (public domain). Arabic text only; pinned to commit df57907.",
+   "version": "df57907",
+   "attribution": "fawazahmed0/hadith-api (Unlicense)",
+   "language": "ar",
+   "format": "fawaz-edition",
+   "files": [
+    {
+     "id": "fawaz-ara-tirmidhi-json",
+     "title": "Jami at-Tirmidhi",
+     "url": "https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@df57907be35291c91ad6a6691180e22ca9920784/editions/ara-tirmidhi.min.json",
+     "sizeBytes": 6583667,
+     "checksum": "22b7ffbbca9beb5d4f108cc0389a3cd16917876b3ceb32993c46e1554afd871b",
+     "checksumAlgo": "sha256",
+     "fileName": "ara-tirmidhi.min.json"
+    }
+   ]
+  },
+  {
+   "id": "fawaz-ara-nasai",
+   "kind": "hadithCollection",
+   "title": "Sunan an-Nasa'i",
+   "titleArabic": "سنن النسائي",
+   "subtitle": "Arabic",
+   "sourceName": "fawazahmed0/hadith-api",
+   "sourceUrl": "https://github.com/fawazahmed0/hadith-api",
+   "licenceNote": "fawazahmed0/hadith-api (https://github.com/fawazahmed0/hadith-api) is released under the Unlicense (public domain). Arabic text only; pinned to commit df57907.",
+   "version": "df57907",
+   "attribution": "fawazahmed0/hadith-api (Unlicense)",
+   "language": "ar",
+   "format": "fawaz-edition",
+   "files": [
+    {
+     "id": "fawaz-ara-nasai-json",
+     "title": "Sunan an-Nasa'i",
+     "url": "https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@df57907be35291c91ad6a6691180e22ca9920784/editions/ara-nasai.min.json",
+     "sizeBytes": 6447219,
+     "checksum": "18294d8da9ec9a735719f26709858ac30657c1122f6a39d179f128bfc59ecb80",
+     "checksumAlgo": "sha256",
+     "fileName": "ara-nasai.min.json"
+    }
+   ]
+  },
+  {
+   "id": "fawaz-ara-ibnmajah",
+   "kind": "hadithCollection",
+   "title": "Sunan Ibn Majah",
+   "titleArabic": "سنن ابن ماجه",
+   "subtitle": "Arabic",
+   "sourceName": "fawazahmed0/hadith-api",
+   "sourceUrl": "https://github.com/fawazahmed0/hadith-api",
+   "licenceNote": "fawazahmed0/hadith-api (https://github.com/fawazahmed0/hadith-api) is released under the Unlicense (public domain). Arabic text only; pinned to commit df57907.",
+   "version": "df57907",
+   "attribution": "fawazahmed0/hadith-api (Unlicense)",
+   "language": "ar",
+   "format": "fawaz-edition",
+   "files": [
+    {
+     "id": "fawaz-ara-ibnmajah-json",
+     "title": "Sunan Ibn Majah",
+     "url": "https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@df57907be35291c91ad6a6691180e22ca9920784/editions/ara-ibnmajah.min.json",
+     "sizeBytes": 4971752,
+     "checksum": "495fcccdea5f2d157794d2b1bd1eaa0e0a5ff5aeb6be2d7817de8f25e3b3349c",
+     "checksumAlgo": "sha256",
+     "fileName": "ara-ibnmajah.min.json"
+    }
+   ]
+  },
+  {
+   "id": "fawaz-ara-malik",
+   "kind": "hadithCollection",
+   "title": "Muwatta Malik",
+   "titleArabic": "موطأ مالك",
+   "subtitle": "Arabic",
+   "sourceName": "fawazahmed0/hadith-api",
+   "sourceUrl": "https://github.com/fawazahmed0/hadith-api",
+   "licenceNote": "fawazahmed0/hadith-api (https://github.com/fawazahmed0/hadith-api) is released under the Unlicense (public domain). Arabic text only; pinned to commit df57907.",
+   "version": "df57907",
+   "attribution": "fawazahmed0/hadith-api (Unlicense)",
+   "language": "ar",
+   "format": "fawaz-edition",
+   "files": [
+    {
+     "id": "fawaz-ara-malik-json",
+     "title": "Muwatta Malik",
+     "url": "https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@df57907be35291c91ad6a6691180e22ca9920784/editions/ara-malik.min.json",
+     "sizeBytes": 2008602,
+     "checksum": "8bcc8001df35cfff1697f792d99d9fa5a865e7d89734ff8a77bd49d12f7465b7",
+     "checksumAlgo": "sha256",
+     "fileName": "ara-malik.min.json"
+    }
+   ]
+  }
+ ]
+}

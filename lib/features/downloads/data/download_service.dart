@@ -13,15 +13,12 @@ import 'download_transfer.dart';
 import 'timings_fetcher.dart';
 
 /// Downloads catalog files on the user's request, at most [maxConcurrent] at
-/// a time, into `audio/<packId>/<fileName>` under the [FileStore] (via a
-/// `.part` file that is renamed once verified). State lives in
-/// `download_items`, so an interrupted download can be resumed after a
-/// restart; nothing starts without a call from the user.
-///
-/// Every request for a file (enqueue, pause, delete) bumps its generation
-/// synchronously; a request still awaiting the database gives up once a
-/// newer one exists, so the last call wins. A pack pause or delete bumps the
-/// pack's generation, stopping an [enqueuePack] still walking that pack.
+/// a time, into [pathFor] (`audio/` or `content/<packId>/<fileName>`) via a
+/// `.part` file renamed once verified. State lives in `download_items`, so
+/// an interrupted download resumes after a restart; nothing starts without
+/// a call from the user. Every request for a file bumps its generation
+/// synchronously so the last call wins; a pack pause or delete bumps the
+/// pack's, stopping an [enqueuePack] still walking it.
 class DownloadService {
   DownloadService({
     required http.Client client,
@@ -45,8 +42,11 @@ class DownloadService {
     );
   }
 
-  /// Root directory of downloaded files in the store.
-  static const audioDir = 'audio';
+  /// Store roots: downloaded audio, and content files (hadith, …).
+  static const audioDir = 'audio', contentDir = 'content';
+  /// The store directory holding [pack]'s files.
+  static String dirFor(CatalogPack pack) =>
+      '${pack.kind.isImported ? contentDir : audioDir}/${pack.id}';
 
   final http.Client _client;
   final FileStore _files;
@@ -80,9 +80,8 @@ class DownloadService {
     onRemoved: onFileRemoved,
   );
   bool _disposed = false;
-
   static String pathFor(CatalogPack pack, CatalogFile file) =>
-      '$audioDir/${pack.id}/${file.fileName}';
+      '${dirFor(pack)}/${file.fileName}';
 
   int _bump(String id) => _generation[id] = (_generation[id] ?? 0) + 1;
 
@@ -167,7 +166,7 @@ class DownloadService {
   /// Deletes every file of [packId] and the pack's directory.
   Future<void> deletePack(String packId) async {
     final pack = catalog.requirePack(packId);
-    await _deleteAll(_ids(packId), dir: '$audioDir/${pack.id}', pack: packId);
+    await _deleteAll(_ids(packId), dir: dirFor(pack), pack: packId);
   }
 
   Future<void> _pauseAll(Set<String> ids, {String? pack}) async {
@@ -212,7 +211,8 @@ class DownloadService {
   );
 
   /// Bytes used by downloaded (and partial) files.
-  Future<int> usedBytes() => _files.usedBytes(audioDir);
+  Future<int> usedBytes() async =>
+      await _files.usedBytes(audioDir) + await _files.usedBytes(contentDir);
 
   /// Completes when nothing is queued or running.
   Future<void> whenIdle() => _queue.whenIdle();
