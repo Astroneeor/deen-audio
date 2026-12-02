@@ -5,6 +5,7 @@ import '../../../core/providers/foundation_providers.dart';
 import '../../../core/models/track.dart';
 import '../data/library_repository.dart';
 import '../data/library_scanner.dart';
+import 'favourite_providers.dart';
 
 // ── Core providers ────────────────────────────────────────────────────────────
 
@@ -35,14 +36,24 @@ final tracksStreamProvider = StreamProvider<List<Track>>((ref) {
 /// Currently selected type filter.  null = show all types.
 final trackTypeFilterProvider = StateProvider<TrackType?>((ref) => null);
 
-/// Filtered track list derived from [tracksStreamProvider] + [trackTypeFilterProvider].
+/// True while the Library shows only favourites (the "Favourites" chip).
+final favouritesOnlyProvider = StateProvider<bool>((ref) => false);
+
+/// The Library's list: [libraryTracksProvider] (stored tracks plus pending
+/// hearts) narrowed by [favouritesOnlyProvider] and [trackTypeFilterProvider].
 /// Returns the same [AsyncValue] shape so widgets can use .when() uniformly.
 final filteredTracksProvider = Provider<AsyncValue<List<Track>>>((ref) {
-  final all = ref.watch(tracksStreamProvider);
+  final all = ref.watch(libraryTracksProvider);
   final filter = ref.watch(trackTypeFilterProvider);
-  if (filter == null) return all;
+  final favouritesOnly = ref.watch(favouritesOnlyProvider);
+  if (filter == null && !favouritesOnly) return all;
   return all.whenData(
-    (tracks) => tracks.where((t) => t.type == filter).toList(),
+    (tracks) => [
+      for (final t in tracks)
+        if ((filter == null || t.type == filter) &&
+            (!favouritesOnly || t.isFavorite))
+          t,
+    ],
   );
 });
 
