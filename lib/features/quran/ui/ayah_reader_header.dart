@@ -43,27 +43,40 @@ class AyahReaderHeader extends ConsumerWidget {
                       color: context.sk.accentText,
                     ),
                   ),
-                  Text.rich(
-                    TextSpan(
-                      text:
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
                           '${surah.englishName} · '
                           '${surah.englishNameTranslation} · '
                           '${surah.numberOfAyahs} ayahs · '
                           '${surah.revelationType}',
-                      children: [
-                        if (reciting != null)
-                          TextSpan(
-                            text: '   Reciting ayah $reciting',
-                            style: TextStyle(
-                              color: context.sk.nowMark,
-                              fontWeight: FontWeight.w600,
-                            ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: context.sk.textMuted,
                           ),
+                        ),
+                      ),
+                      if (reciting != null) ...[
+                        const SizedBox(width: SakinaShape.space3),
+                        Icon(
+                          Icons.graphic_eq,
+                          size: 14,
+                          color: context.sk.nowMark,
+                        ),
+                        const SizedBox(width: SakinaShape.space1),
+                        Text(
+                          'Reciting ayah $reciting',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: context.sk.nowMark,
+                          ),
+                        ),
                       ],
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12, color: context.sk.textMuted),
+                    ],
                   ),
                 ] else
                   Text(

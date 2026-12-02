@@ -9,3 +9,8 @@ Data in the frames is fixture data. Fonts: Noto Serif (headings), Noto Sans
 (interface), Noto Naskh Arabic (interface Arabic), all SIL OFL 1.1, bundled in
 `assets/fonts/noto/` with `OFL.txt`. Quran and adhkar text stay in Amiri Quran.
 Tokens: `lib/core/theme/sakina_tokens.dart`.
+
+`quran-reciting-*` shows the reader while a surah is recited with
+follow-along (the recited ayah marked, the reciter picker and pause in the
+header, the same recitation in the player bar); `quran-not-downloaded-*`
+shows the inline prompt when the chosen reciter's surah is not downloaded.
