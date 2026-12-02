@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/sakina_tokens.dart';
 import '../../../core/theme/app_fonts.dart';
 import '../../../shared/widgets/shimmer_box.dart';
+import '../../reading/providers/reading_providers.dart';
 import '../providers/quran_providers.dart';
 
 /// Left panel: scrollable list of all 114 surahs.
@@ -44,6 +45,7 @@ class SurahList extends ConsumerWidget {
                   onTap: () {
                     ref.read(selectedSurahNumberProvider.notifier).state =
                         s.number;
+                    ref.read(quranPaneProvider.notifier).showReader();
                     // Remember the surah even if the user never scrolls it.
                     ref.read(quranRepositoryProvider).saveLastRead(s.number, 1);
                   },

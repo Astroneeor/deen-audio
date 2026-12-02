@@ -1,5 +1,6 @@
 import 'package:deen_audio/core/models/reading_session.dart';
 import 'package:deen_audio/core/models/surah.dart';
+import 'package:deen_audio/features/reading/data/reading_format.dart';
 import 'package:deen_audio/features/reading/data/reading_stats.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -160,6 +161,31 @@ void main() {
     ], now);
     expect(s.continueAt!.surah.number, 3);
     expect(s.continueAt!.ayah, 3);
+  });
+  group('format', () {
+    test('reading time', () {
+      expect(formatReadingTime(Duration.zero), '0 min');
+      expect(formatReadingTime(const Duration(seconds: 40)), 'under 1 min');
+      expect(formatReadingTime(const Duration(minutes: 12)), '12 min');
+      expect(formatReadingTime(const Duration(hours: 1)), '1 h');
+      expect(formatReadingTime(const Duration(minutes: 135)), '2 h 15 min');
+    });
+
+    test('counts and percentages', () {
+      expect(formatCount(6236), '6,236');
+      expect(formatCount(1234567), '1,234,567');
+      expect(formatCount(12), '12');
+      expect(formatPercent(0), '0%');
+      expect(formatPercent(0.004), '0.4%');
+      expect(formatPercent(0.1938), '19%');
+      expect(formatPercent(0.9999), '99%');
+      expect(formatPercent(1), '100%');
+    });
+
+    test('weekday labels', () {
+      expect(weekdayInitial(DateTime.utc(2026, 12, 1)), 'T'); // Tuesday
+      expect(weekdayName(DateTime.utc(2026, 12, 6)), 'Sunday');
+    });
   });
 }
 
