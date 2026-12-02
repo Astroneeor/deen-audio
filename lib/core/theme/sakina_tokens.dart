@@ -152,7 +152,9 @@ class SakinaTokens extends ThemeExtension<SakinaTokens> {
     ruleSoft: Color(0xFF2E394A),
     glow: Color(0x80F7CF6E),
     speck: Color(0xFFD6BA72),
-    markWash: Color(0x14EDA92C),
+    // A lifted slate-navy (cool, in the palette), not a saffron tint: an
+    // 8 % saffron wash read as muddy grey-brown on the navy ground.
+    markWash: Color(0xFF1E2940),
   );
 
   @override
