@@ -3,16 +3,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Future<void> _open(WidgetTester tester) async {
-  await tester.pumpWidget(MaterialApp(
-    home: Scaffold(
-      body: Builder(
-        builder: (context) => TextButton(
-          onPressed: () => showTasbihCounter(context),
-          child: const Text('open'),
+  await tester.pumpWidget(
+    MaterialApp(
+      home: Scaffold(
+        body: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showTasbihCounter(context),
+            child: const Text('open'),
+          ),
         ),
       ),
     ),
-  ));
+  );
   await tester.tap(find.text('open'));
   await tester.pumpAndSettle();
 }
@@ -26,8 +28,9 @@ Future<void> _count(WidgetTester tester, int times) async {
 }
 
 void main() {
-  testWidgets('counts to the default target of 33 and then stops',
-      (tester) async {
+  testWidgets('counts to the default target of 33 and then stops', (
+    tester,
+  ) async {
     await _open(tester);
 
     await _count(tester, 32);
@@ -38,12 +41,16 @@ void main() {
     expect(find.textContaining('Complete'), findsOneWidget);
 
     await _count(tester, 5);
-    expect(find.text('33'), findsNWidgets(2), // the count and the 33 chip
-        reason: 'taps after completion must not count');
+    expect(
+      find.text('33'),
+      findsNWidgets(2), // the count and the 33 chip
+      reason: 'taps after completion must not count',
+    );
   });
 
-  testWidgets('reset starts over; choosing a target restarts the count',
-      (tester) async {
+  testWidgets('reset starts over; choosing a target restarts the count', (
+    tester,
+  ) async {
     await _open(tester);
     await _count(tester, 33);
 

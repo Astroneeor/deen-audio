@@ -8,6 +8,7 @@ import '../features/settings/providers/appearance_providers.dart';
 import '../features/prayer/providers/athan_providers.dart';
 import '../features/library/providers/playback_history.dart';
 import '../features/quran/providers/quran_providers.dart';
+import '../features/quran/providers/qf_providers.dart';
 import '../features/settings/providers/settings_providers.dart';
 import '../shared/widgets/star_specks.dart';
 import '../shared/widgets/desktop_shell_host.dart';
@@ -43,6 +44,9 @@ class _DeenAudioAppState extends ConsumerState<DeenAudioApp> {
     startAthanAlerts(ref, openPrayerScreen: () => router.go(AppRoutes.prayer));
     // Record plays (recently played) and measured durations.
     ref.watch(playbackHistoryProvider);
+    // Downloaded Quran.com resources must be re-synced weekly (their terms);
+    // nothing happens unless some were downloaded and a week has passed.
+    startQfWeeklySync(ref);
     return MaterialApp.router(
       title: 'Deen Audio',
       theme: AppTheme.manuscript,

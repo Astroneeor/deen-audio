@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../../core/models/ayah.dart';
 import '../../../core/theme/sakina_tokens.dart';
-import '../../../core/theme/app_fonts.dart';
-import '../../../shared/widgets/sakina_glow.dart';
 import '../../../shared/widgets/star_specks.dart';
+import 'qf/ayah_qf_text.dart';
+import 'qf/tafsir_panel.dart';
 
 /// A single ayah row: number badge, bookmark toggle, Arabic text, translation.
 /// While it is being recited it is marked (brass edge, soft malachite wash);
@@ -85,6 +85,8 @@ class AyahTile extends StatelessWidget {
                 ),
               ],
             ),
+            const Spacer(),
+            AyahTafsirButton(surah: ayah.surahNumber, ayah: ayah.ayahNumber),
             IconButton(
               onPressed: onBookmarkTap,
               icon: Icon(isBookmarked ? Icons.bookmark : Icons.bookmark_border),
@@ -100,36 +102,13 @@ class AyahTile extends StatelessWidget {
         ),
         const SizedBox(height: SakinaShape.space2),
 
-        // Arabic text (right-to-left); glows while recited or reached from
-        // search (see SakinaGlowScope in AyahJumpTarget).
-        Directionality(
-          textDirection: TextDirection.rtl,
-          child: SakinaGlowText(
-            ayah.arabicText,
-            active: isReciting,
-            textAlign: TextAlign.right,
-            style: TextStyle(
-              fontFamily: AppFonts.quranText,
-              fontSize: fontSize,
-              height: 1.9,
-              color: context.sk.text,
-            ),
-          ),
-        ),
+        // Arabic text (right-to-left; word-by-word glosses on hover). Glows
+        // while recited or reached from search (see SakinaGlowScope in
+        // AyahJumpTarget).
+        AyahArabicText(ayah: ayah, fontSize: fontSize, glowing: isReciting),
 
-        // English translation
-        if (showTranslation && ayah.translation != null) ...[
-          const SizedBox(height: 10),
-          Text(
-            ayah.translation!,
-            style: TextStyle(
-              fontSize: 13,
-              height: 1.6,
-              color: context.sk.textMuted,
-              fontStyle: FontStyle.italic,
-            ),
-          ),
-        ],
+        // Translation (bundled, or the chosen Quran.com download)
+        if (showTranslation) AyahTranslationText(ayah: ayah),
       ],
     );
   }

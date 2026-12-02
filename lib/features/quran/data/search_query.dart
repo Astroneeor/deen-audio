@@ -54,10 +54,11 @@ class QuranSearchQuery {
   int get hashCode => toFtsMatch().hashCode;
 
   /// The FTS5 MATCH expression: every term must match, Arabic terms in the
-  /// `arabic` column and Latin terms in `translation`, each as a prefix.
-  /// Terms hold only letters and digits, so quoting cannot be broken.
-  String toFtsMatch() => [
+  /// `arabic` column and Latin terms in [latinColumn] (`translation` for the
+  /// Quran index, `english` for hadith), each as a prefix. Terms hold only
+  /// letters and digits, so quoting cannot be broken.
+  String toFtsMatch({String latinColumn = 'translation'}) => [
     for (final (arabic, term) in _order)
-      '${arabic ? 'arabic' : 'translation'} : "$term"*',
+      '${arabic ? 'arabic' : latinColumn} : "$term"*',
   ].join(' AND ');
 }

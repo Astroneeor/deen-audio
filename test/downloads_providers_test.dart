@@ -159,7 +159,8 @@ void main() {
     await pumpEventQueue();
     await container.read(downloadsUsedBytesProvider.future);
 
-    expect(store.usedBytesCalls - before, 1);
+    // One walk: a scan each of audio/ and content/.
+    expect(store.usedBytesCalls - before, 2);
   });
 
   test('used bytes still resolve when the items stream errors', () async {

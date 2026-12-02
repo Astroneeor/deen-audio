@@ -1,0 +1,28 @@
+import 'content_pack_tables.dart';
+
+-- Full-text index for hadith search (FTS5), built like ayah_search.
+-- Derived from `hadiths`: rebuilt for a collection whenever it is imported.
+-- Never displayed: results read the text from `hadiths`.
+--
+-- arabic:  folded search forms of every word (arabicIndexText), so search
+--          ignores tashkeel and alef/hamza/taa variants.
+-- english: title, text and explanation in English, as published.
+-- rowid:   hadiths.id.
+CREATE VIRTUAL TABLE hadith_search USING fts5(
+  arabic,
+  english,
+  tokenize = 'unicode61 remove_diacritics 2',
+  prefix = '2 3'
+);
+
+-- Hadith matching an FTS5 expression (see HadithSearchQuery), best match
+-- first, then in collection order.
+searchHadiths: SELECT h.id, h.collection_id, h.hadith_key, h.number,
+       h.title, h.title_arabic, h.text_arabic, h.text_english,
+       c.title AS collection_title
+  FROM hadith_search f
+  INNER JOIN hadiths h ON h.id = f.rowid
+  INNER JOIN hadith_collections c ON c.id = h.collection_id
+  WHERE hadith_search MATCH :query
+  ORDER BY bm25(hadith_search), h.collection_id, h.sort_order
+  LIMIT :limit;

@@ -154,3 +154,11 @@ fresh install. `playlists-*` / `playlists-empty-*` show the Playlists tab,
 `queue-*` the queue panel (opened from the player bar), `library-menu-*` the
 right-click track menu at the pointer, `library-favourites-*` the Favourites
 filter, and `quran-bookmarks-*` the Bookmarks pane of the Quran screen.
+
+`adhkar-*` shows Hisn al-Muslim's chapter panel (daily chapters first, then
+all 132) with the open chapter's counters and the "وقف لله تعالى" credit;
+`adhkar-counted-*` the same after 33 taps on a ×100 dhikr. `hadith-*` shows
+a hadith opened from a category (Arabic, English, grade and takhrij,
+explanation) with the HadeethEnc.com version line; `hadith-empty-*` the
+screen before any collection is downloaded. `downloads-quran-com-*` shows
+the Quran.com tab in a build made without Quran Foundation API access.

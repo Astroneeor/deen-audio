@@ -40,14 +40,19 @@ class Catalog {
       (throw ArgumentError.value(packId, 'packId', 'not in the catalog'));
 
   /// Parses `{"packs": [{id, kind, title, subtitle?, sourceName, sourceUrl,
-  /// licenceNote?, timingsNote?, files: [{id, title, url, sizeBytes?,
+  /// licenceNote?, timingsNote?, version?, attribution?, language?,
+  /// titleArabic?, format?, updateCheckUrl?, updateUrlTemplate?,
+  /// files: [{id, title, url, sizeBytes?,
   /// checksum?, checksumAlgo?, surahNumber?, fileName, timingsUrl?}]}]}`.
   ///
   /// Throws [FormatException] on a missing field, a duplicate pack or file
   /// id, a pack or file id that is not a safe path segment, a non-http(s) URL, a file name containing a path, an unknown kind or
   /// checksum algorithm, a `quranReciter` file whose surah number is
   /// missing or outside 1–114, or a `timingsUrl` that is not http(s) or is
-  /// on a file that is not a reciter file.
+  /// on a file that is not a reciter file. An imported pack
+  /// ([PackKind.isImported]) needs a version, attribution, a known format and
+  /// one file (an Arabic edition may add a second, its search edition);
+  /// update URLs must contain `{version}`.
   static Catalog parse(String json) {
     final root = jsonDecode(json);
     if (root is! Map<String, dynamic>) {
@@ -71,6 +76,23 @@ class Catalog {
         }
         files.add(file);
       }
+      final imported = kind.single.isImported;
+      String? need(String key) =>
+          imported ? _str(p, key, id) : _optStr(p, key, id);
+      final formatName = need('format');
+      final format = PackFormat.values.where((f) => f.id == formatName);
+      if (formatName != null && format.isEmpty) {
+        throw FormatException('Pack $id: unknown format');
+      }
+      // One file; an Arabic edition may add its no-diacritics edition
+      // second, used only for search.
+      final maxFiles = format.firstOrNull == PackFormat.fawazEdition ? 2 : 1;
+      if (imported && (files.isEmpty || files.length > maxFiles)) {
+        throw FormatException(
+          'Pack $id: an imported pack has one file'
+          '${maxFiles == 2 ? ' (plus an optional search edition)' : ''}',
+        );
+      }
       packs.add(
         CatalogPack(
           id: id,
@@ -82,6 +104,13 @@ class Catalog {
           licenceNote: _optStr(p, 'licenceNote', id),
           timingsNote: _optStr(p, 'timingsNote', id),
           files: List.unmodifiable(files),
+          version: need('version'),
+          attribution: need('attribution'),
+          language: _optStr(p, 'language', id),
+          titleArabic: _optStr(p, 'titleArabic', id),
+          format: format.firstOrNull,
+          updateCheckUrl: _template(p, 'updateCheckUrl', id),
+          updateUrlTemplate: _template(p, 'updateUrlTemplate', id),
         ),
       );
     }
@@ -134,6 +163,31 @@ class Catalog {
       surahNumber: surah as int?,
       timingsUrl: timings == null ? null : _httpUrl(timings, id),
     );
+  }
+
+  /// An optional http(s) URL containing `{version}`.
+  static String? _template(Map<String, dynamic> m, String key, String id) {
+    final t = _optStr(m, key, id);
+    if (t == null) return null;
+    if (!t.contains('{version}')) {
+      throw FormatException('Pack $id: $key needs {version}');
+    }
+    _httpUrl(t.replaceAll('{version}', '1'), id);
+    return t;
+  }
+
+  /// [a] followed by [b]'s packs; throws [FormatException] on a pack or
+  /// file id both use.
+  static Catalog merge(Catalog a, Catalog b) {
+    final packs = [...a.packs, ...b.packs];
+    final ids = <String>{};
+    for (final p in packs) {
+      if (!ids.add('pack:${p.id}') ||
+          p.files.any((f) => !ids.add('file:${f.id}'))) {
+        throw FormatException('Duplicate id in pack "${p.id}"');
+      }
+    }
+    return Catalog(List.unmodifiable(packs));
   }
 
   static Uri _httpUrl(String s, String where) {

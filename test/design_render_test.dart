@@ -24,8 +24,6 @@ import 'package:deen_audio/core/sync/sync_service.dart';
 import 'package:deen_audio/core/theme/app_theme.dart';
 import 'package:deen_audio/features/account/data/account_state.dart';
 import 'package:deen_audio/features/account/providers/account_providers.dart';
-import 'package:deen_audio/features/adhkar/data/adhkar_repository.dart';
-import 'package:deen_audio/features/adhkar/providers/adhkar_providers.dart';
 import 'package:deen_audio/features/downloads/providers/download_actions.dart';
 import 'package:deen_audio/features/downloads/providers/download_providers.dart';
 import 'package:deen_audio/features/library/data/library_scanner.dart';
@@ -56,8 +54,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/content_render_fixture.dart';
 import 'support/downloads_screen_harness.dart';
 import 'support/empty_settings_repository.dart';
+import 'support/fake_hadith.dart';
 import 'support/fake_quran_search.dart';
 import 'support/preview_account.dart';
 import 'support/reading_fixture.dart';
@@ -211,16 +211,6 @@ List<Ayah> _ayahs() => [
       ..arabicText = _fatiha[i]
       ..translation = _fatihaEn[i],
 ];
-
-const _dhikr = Dhikr(
-  id: 1,
-  title: 'Morning remembrance',
-  arabic: 'سُبْحَانَ اللهِ وَبِحَمْدِهِ',
-  transliteration: 'SubhanAllahi wa bihamdih.',
-  translation: 'Glory is to Allah and praise is to Him.',
-  count: 100,
-  reference: 'Sahih Muslim',
-);
 
 final _clock = DateTime(2026, 11, 13, 16, 17);
 
@@ -415,8 +405,7 @@ List<Override> _overrides({
   bookmarkedAyahsProvider.overrideWith((ref) => <int>{2}),
   quranInitProvider.overrideWith((ref) async {}),
   quranSearchRepositoryProvider.overrideWithValue(FakeQuranSearchRepository()),
-  morningAdhkarProvider.overrideWith((ref) => [_dhikr, _dhikr]),
-  eveningAdhkarProvider.overrideWith((ref) => <Dhikr>[]),
+  ...contentRenderOverrides(empty: empty),
   clockProvider.overrideWithValue(() => _clock),
   locationSettingsProvider.overrideWith((ref) => _Loc()),
   catalogProvider.overrideWith((ref) async => fixtureCatalog),
@@ -636,6 +625,61 @@ void main() {
       testWidgets(
         'adhkar',
         (tester) async => _render(tester, 'adhkar', AppRoutes.adhkar, theme: t),
+      );
+      testWidgets(
+        'adhkar counted',
+        (tester) async => _render(
+          tester,
+          'adhkar-counted',
+          AppRoutes.adhkar,
+          theme: t,
+          after: () async {
+            for (var i = 0; i < 33; i++) {
+              await tester.tap(find.text('(سُبْحَانَ اللَّهِ وَبِحَمْدِهِ)'));
+            }
+          },
+        ),
+      );
+      testWidgets(
+        'hadith',
+        (tester) async => _render(
+          tester,
+          'hadith',
+          AppRoutes.hadith,
+          theme: t,
+          after: () async {
+            Future<void> tap(String text) async {
+              await tester.tap(find.text(text).first);
+              for (var i = 0; i < 4; i++) {
+                await tester.pump(const Duration(milliseconds: 100));
+              }
+            }
+
+            await tap(fixtureCollection.title);
+            await tap('Virtues and Manners');
+            await tap(fixtureHadith.title!);
+          },
+        ),
+      );
+      testWidgets(
+        'hadith empty',
+        (tester) async => _render(
+          tester,
+          'hadith-empty',
+          AppRoutes.hadith,
+          theme: t,
+          empty: true,
+        ),
+      );
+      testWidgets(
+        'downloads quran.com',
+        (tester) async => _render(
+          tester,
+          'downloads-quran-com',
+          AppRoutes.downloads,
+          theme: t,
+          after: () async => tester.tap(find.text('Quran.com')),
+        ),
       );
       testWidgets(
         'prayer',

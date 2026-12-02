@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../features/adhkar/ui/adhkar_screen.dart';
 import '../features/downloads/ui/downloads_screen.dart';
+import '../features/hadith/ui/hadith_screen.dart';
 import '../features/home/ui/home_screen.dart';
 import '../features/library/ui/library_screen.dart';
 import '../features/library/ui/queue/queue_panel_host.dart';
@@ -22,6 +23,7 @@ class AppRoutes {
   static const String library = '/library';
   static const String playlists = '/playlists';
   static const String adhkar = '/adhkar';
+  static const String hadith = '/hadith';
   static const String prayer = '/prayer';
   static const String downloads = '/downloads';
   static const String settings = '/settings';
@@ -37,6 +39,7 @@ final appTabs = <String, Widget Function()>{
   AppRoutes.library: () => const LibraryScreen(),
   AppRoutes.playlists: () => const PlaylistsScreen(),
   AppRoutes.quran: () => const QuranScreen(),
+  AppRoutes.hadith: () => const HadithScreen(),
   AppRoutes.adhkar: () => const AdhkarScreen(),
   AppRoutes.prayer: () => const PrayerScreen(),
   AppRoutes.downloads: () => const DownloadsScreen(),

@@ -3,6 +3,4578 @@
 part of 'app_database.dart';
 
 // ignore_for_file: type=lint
+class HadithSearch extends Table
+    with
+        TableInfo<HadithSearch, HadithSearchData>,
+        VirtualTableInfo<HadithSearch, HadithSearchData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  HadithSearch(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _arabicMeta = const VerificationMeta('arabic');
+  late final GeneratedColumn<String> arabic = GeneratedColumn<String>(
+    'arabic',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: '',
+  );
+  static const VerificationMeta _englishMeta = const VerificationMeta(
+    'english',
+  );
+  late final GeneratedColumn<String> english = GeneratedColumn<String>(
+    'english',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: '',
+  );
+  @override
+  List<GeneratedColumn> get $columns => [arabic, english];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'hadith_search';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<HadithSearchData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('arabic')) {
+      context.handle(
+        _arabicMeta,
+        arabic.isAcceptableOrUnknown(data['arabic']!, _arabicMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_arabicMeta);
+    }
+    if (data.containsKey('english')) {
+      context.handle(
+        _englishMeta,
+        english.isAcceptableOrUnknown(data['english']!, _englishMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_englishMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => const {};
+  @override
+  HadithSearchData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return HadithSearchData(
+      arabic: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}arabic'],
+      )!,
+      english: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}english'],
+      )!,
+    );
+  }
+
+  @override
+  HadithSearch createAlias(String alias) {
+    return HadithSearch(attachedDatabase, alias);
+  }
+
+  @override
+  bool get dontWriteConstraints => true;
+  @override
+  String get moduleAndArgs =>
+      'fts5(arabic, english, tokenize = \'unicode61 remove_diacritics 2\', prefix = \'2 3\')';
+}
+
+class HadithSearchData extends DataClass
+    implements Insertable<HadithSearchData> {
+  final String arabic;
+  final String english;
+  const HadithSearchData({required this.arabic, required this.english});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['arabic'] = Variable<String>(arabic);
+    map['english'] = Variable<String>(english);
+    return map;
+  }
+
+  HadithSearchCompanion toCompanion(bool nullToAbsent) {
+    return HadithSearchCompanion(
+      arabic: Value(arabic),
+      english: Value(english),
+    );
+  }
+
+  factory HadithSearchData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return HadithSearchData(
+      arabic: serializer.fromJson<String>(json['arabic']),
+      english: serializer.fromJson<String>(json['english']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'arabic': serializer.toJson<String>(arabic),
+      'english': serializer.toJson<String>(english),
+    };
+  }
+
+  HadithSearchData copyWith({String? arabic, String? english}) =>
+      HadithSearchData(
+        arabic: arabic ?? this.arabic,
+        english: english ?? this.english,
+      );
+  HadithSearchData copyWithCompanion(HadithSearchCompanion data) {
+    return HadithSearchData(
+      arabic: data.arabic.present ? data.arabic.value : this.arabic,
+      english: data.english.present ? data.english.value : this.english,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HadithSearchData(')
+          ..write('arabic: $arabic, ')
+          ..write('english: $english')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(arabic, english);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is HadithSearchData &&
+          other.arabic == this.arabic &&
+          other.english == this.english);
+}
+
+class HadithSearchCompanion extends UpdateCompanion<HadithSearchData> {
+  final Value<String> arabic;
+  final Value<String> english;
+  final Value<int> rowid;
+  const HadithSearchCompanion({
+    this.arabic = const Value.absent(),
+    this.english = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  HadithSearchCompanion.insert({
+    required String arabic,
+    required String english,
+    this.rowid = const Value.absent(),
+  }) : arabic = Value(arabic),
+       english = Value(english);
+  static Insertable<HadithSearchData> custom({
+    Expression<String>? arabic,
+    Expression<String>? english,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (arabic != null) 'arabic': arabic,
+      if (english != null) 'english': english,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  HadithSearchCompanion copyWith({
+    Value<String>? arabic,
+    Value<String>? english,
+    Value<int>? rowid,
+  }) {
+    return HadithSearchCompanion(
+      arabic: arabic ?? this.arabic,
+      english: english ?? this.english,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (arabic.present) {
+      map['arabic'] = Variable<String>(arabic.value);
+    }
+    if (english.present) {
+      map['english'] = Variable<String>(english.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HadithSearchCompanion(')
+          ..write('arabic: $arabic, ')
+          ..write('english: $english, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $HadithsTable extends Hadiths with TableInfo<$HadithsTable, HadithRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $HadithsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _collectionIdMeta = const VerificationMeta(
+    'collectionId',
+  );
+  @override
+  late final GeneratedColumn<String> collectionId = GeneratedColumn<String>(
+    'collection_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _hadithKeyMeta = const VerificationMeta(
+    'hadithKey',
+  );
+  @override
+  late final GeneratedColumn<String> hadithKey = GeneratedColumn<String>(
+    'hadith_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _numberMeta = const VerificationMeta('number');
+  @override
+  late final GeneratedColumn<String> number = GeneratedColumn<String>(
+    'number',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sortOrderMeta = const VerificationMeta(
+    'sortOrder',
+  );
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+    'sort_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sectionIdMeta = const VerificationMeta(
+    'sectionId',
+  );
+  @override
+  late final GeneratedColumn<int> sectionId = GeneratedColumn<int>(
+    'section_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _titleArabicMeta = const VerificationMeta(
+    'titleArabic',
+  );
+  @override
+  late final GeneratedColumn<String> titleArabic = GeneratedColumn<String>(
+    'title_arabic',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _textArabicMeta = const VerificationMeta(
+    'textArabic',
+  );
+  @override
+  late final GeneratedColumn<String> textArabic = GeneratedColumn<String>(
+    'text_arabic',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _textEnglishMeta = const VerificationMeta(
+    'textEnglish',
+  );
+  @override
+  late final GeneratedColumn<String> textEnglish = GeneratedColumn<String>(
+    'text_english',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _explanationMeta = const VerificationMeta(
+    'explanation',
+  );
+  @override
+  late final GeneratedColumn<String> explanation = GeneratedColumn<String>(
+    'explanation',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _explanationArabicMeta = const VerificationMeta(
+    'explanationArabic',
+  );
+  @override
+  late final GeneratedColumn<String> explanationArabic =
+      GeneratedColumn<String>(
+        'explanation_arabic',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _benefitsMeta = const VerificationMeta(
+    'benefits',
+  );
+  @override
+  late final GeneratedColumn<String> benefits = GeneratedColumn<String>(
+    'benefits',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _benefitsArabicMeta = const VerificationMeta(
+    'benefitsArabic',
+  );
+  @override
+  late final GeneratedColumn<String> benefitsArabic = GeneratedColumn<String>(
+    'benefits_arabic',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _gradeMeta = const VerificationMeta('grade');
+  @override
+  late final GeneratedColumn<String> grade = GeneratedColumn<String>(
+    'grade',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _gradeArabicMeta = const VerificationMeta(
+    'gradeArabic',
+  );
+  @override
+  late final GeneratedColumn<String> gradeArabic = GeneratedColumn<String>(
+    'grade_arabic',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _gradesJsonMeta = const VerificationMeta(
+    'gradesJson',
+  );
+  @override
+  late final GeneratedColumn<String> gradesJson = GeneratedColumn<String>(
+    'grades_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _takhrijMeta = const VerificationMeta(
+    'takhrij',
+  );
+  @override
+  late final GeneratedColumn<String> takhrij = GeneratedColumn<String>(
+    'takhrij',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _takhrijArabicMeta = const VerificationMeta(
+    'takhrijArabic',
+  );
+  @override
+  late final GeneratedColumn<String> takhrijArabic = GeneratedColumn<String>(
+    'takhrij_arabic',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _linkMeta = const VerificationMeta('link');
+  @override
+  late final GeneratedColumn<String> link = GeneratedColumn<String>(
+    'link',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    collectionId,
+    hadithKey,
+    number,
+    sortOrder,
+    sectionId,
+    title,
+    titleArabic,
+    textArabic,
+    textEnglish,
+    explanation,
+    explanationArabic,
+    benefits,
+    benefitsArabic,
+    grade,
+    gradeArabic,
+    gradesJson,
+    takhrij,
+    takhrijArabic,
+    link,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'hadiths';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<HadithRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('collection_id')) {
+      context.handle(
+        _collectionIdMeta,
+        collectionId.isAcceptableOrUnknown(
+          data['collection_id']!,
+          _collectionIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_collectionIdMeta);
+    }
+    if (data.containsKey('hadith_key')) {
+      context.handle(
+        _hadithKeyMeta,
+        hadithKey.isAcceptableOrUnknown(data['hadith_key']!, _hadithKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_hadithKeyMeta);
+    }
+    if (data.containsKey('number')) {
+      context.handle(
+        _numberMeta,
+        number.isAcceptableOrUnknown(data['number']!, _numberMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_numberMeta);
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(
+        _sortOrderMeta,
+        sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sortOrderMeta);
+    }
+    if (data.containsKey('section_id')) {
+      context.handle(
+        _sectionIdMeta,
+        sectionId.isAcceptableOrUnknown(data['section_id']!, _sectionIdMeta),
+      );
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    }
+    if (data.containsKey('title_arabic')) {
+      context.handle(
+        _titleArabicMeta,
+        titleArabic.isAcceptableOrUnknown(
+          data['title_arabic']!,
+          _titleArabicMeta,
+        ),
+      );
+    }
+    if (data.containsKey('text_arabic')) {
+      context.handle(
+        _textArabicMeta,
+        textArabic.isAcceptableOrUnknown(data['text_arabic']!, _textArabicMeta),
+      );
+    }
+    if (data.containsKey('text_english')) {
+      context.handle(
+        _textEnglishMeta,
+        textEnglish.isAcceptableOrUnknown(
+          data['text_english']!,
+          _textEnglishMeta,
+        ),
+      );
+    }
+    if (data.containsKey('explanation')) {
+      context.handle(
+        _explanationMeta,
+        explanation.isAcceptableOrUnknown(
+          data['explanation']!,
+          _explanationMeta,
+        ),
+      );
+    }
+    if (data.containsKey('explanation_arabic')) {
+      context.handle(
+        _explanationArabicMeta,
+        explanationArabic.isAcceptableOrUnknown(
+          data['explanation_arabic']!,
+          _explanationArabicMeta,
+        ),
+      );
+    }
+    if (data.containsKey('benefits')) {
+      context.handle(
+        _benefitsMeta,
+        benefits.isAcceptableOrUnknown(data['benefits']!, _benefitsMeta),
+      );
+    }
+    if (data.containsKey('benefits_arabic')) {
+      context.handle(
+        _benefitsArabicMeta,
+        benefitsArabic.isAcceptableOrUnknown(
+          data['benefits_arabic']!,
+          _benefitsArabicMeta,
+        ),
+      );
+    }
+    if (data.containsKey('grade')) {
+      context.handle(
+        _gradeMeta,
+        grade.isAcceptableOrUnknown(data['grade']!, _gradeMeta),
+      );
+    }
+    if (data.containsKey('grade_arabic')) {
+      context.handle(
+        _gradeArabicMeta,
+        gradeArabic.isAcceptableOrUnknown(
+          data['grade_arabic']!,
+          _gradeArabicMeta,
+        ),
+      );
+    }
+    if (data.containsKey('grades_json')) {
+      context.handle(
+        _gradesJsonMeta,
+        gradesJson.isAcceptableOrUnknown(data['grades_json']!, _gradesJsonMeta),
+      );
+    }
+    if (data.containsKey('takhrij')) {
+      context.handle(
+        _takhrijMeta,
+        takhrij.isAcceptableOrUnknown(data['takhrij']!, _takhrijMeta),
+      );
+    }
+    if (data.containsKey('takhrij_arabic')) {
+      context.handle(
+        _takhrijArabicMeta,
+        takhrijArabic.isAcceptableOrUnknown(
+          data['takhrij_arabic']!,
+          _takhrijArabicMeta,
+        ),
+      );
+    }
+    if (data.containsKey('link')) {
+      context.handle(
+        _linkMeta,
+        link.isAcceptableOrUnknown(data['link']!, _linkMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  HadithRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return HadithRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      collectionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}collection_id'],
+      )!,
+      hadithKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}hadith_key'],
+      )!,
+      number: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}number'],
+      )!,
+      sortOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_order'],
+      )!,
+      sectionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}section_id'],
+      ),
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      ),
+      titleArabic: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title_arabic'],
+      ),
+      textArabic: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}text_arabic'],
+      ),
+      textEnglish: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}text_english'],
+      ),
+      explanation: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}explanation'],
+      ),
+      explanationArabic: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}explanation_arabic'],
+      ),
+      benefits: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}benefits'],
+      ),
+      benefitsArabic: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}benefits_arabic'],
+      ),
+      grade: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}grade'],
+      ),
+      gradeArabic: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}grade_arabic'],
+      ),
+      gradesJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}grades_json'],
+      ),
+      takhrij: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}takhrij'],
+      ),
+      takhrijArabic: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}takhrij_arabic'],
+      ),
+      link: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}link'],
+      ),
+    );
+  }
+
+  @override
+  $HadithsTable createAlias(String alias) {
+    return $HadithsTable(attachedDatabase, alias);
+  }
+}
+
+class HadithRow extends DataClass implements Insertable<HadithRow> {
+  final int id;
+  final String collectionId;
+  final String hadithKey;
+
+  /// The source's own number, as displayed.
+  final String number;
+  final int sortOrder;
+
+  /// Book section (Arabic editions).
+  final int? sectionId;
+  final String? title;
+  final String? titleArabic;
+  final String? textArabic;
+  final String? textEnglish;
+  final String? explanation;
+  final String? explanationArabic;
+
+  /// Benefits, one per line, as published.
+  final String? benefits;
+  final String? benefitsArabic;
+  final String? grade;
+  final String? gradeArabic;
+
+  /// Scholars' grades as JSON `[{"name": …, "grade": …}]` (Arabic editions).
+  final String? gradesJson;
+  final String? takhrij;
+  final String? takhrijArabic;
+
+  /// The hadith's page at the source.
+  final String? link;
+  const HadithRow({
+    required this.id,
+    required this.collectionId,
+    required this.hadithKey,
+    required this.number,
+    required this.sortOrder,
+    this.sectionId,
+    this.title,
+    this.titleArabic,
+    this.textArabic,
+    this.textEnglish,
+    this.explanation,
+    this.explanationArabic,
+    this.benefits,
+    this.benefitsArabic,
+    this.grade,
+    this.gradeArabic,
+    this.gradesJson,
+    this.takhrij,
+    this.takhrijArabic,
+    this.link,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['collection_id'] = Variable<String>(collectionId);
+    map['hadith_key'] = Variable<String>(hadithKey);
+    map['number'] = Variable<String>(number);
+    map['sort_order'] = Variable<int>(sortOrder);
+    if (!nullToAbsent || sectionId != null) {
+      map['section_id'] = Variable<int>(sectionId);
+    }
+    if (!nullToAbsent || title != null) {
+      map['title'] = Variable<String>(title);
+    }
+    if (!nullToAbsent || titleArabic != null) {
+      map['title_arabic'] = Variable<String>(titleArabic);
+    }
+    if (!nullToAbsent || textArabic != null) {
+      map['text_arabic'] = Variable<String>(textArabic);
+    }
+    if (!nullToAbsent || textEnglish != null) {
+      map['text_english'] = Variable<String>(textEnglish);
+    }
+    if (!nullToAbsent || explanation != null) {
+      map['explanation'] = Variable<String>(explanation);
+    }
+    if (!nullToAbsent || explanationArabic != null) {
+      map['explanation_arabic'] = Variable<String>(explanationArabic);
+    }
+    if (!nullToAbsent || benefits != null) {
+      map['benefits'] = Variable<String>(benefits);
+    }
+    if (!nullToAbsent || benefitsArabic != null) {
+      map['benefits_arabic'] = Variable<String>(benefitsArabic);
+    }
+    if (!nullToAbsent || grade != null) {
+      map['grade'] = Variable<String>(grade);
+    }
+    if (!nullToAbsent || gradeArabic != null) {
+      map['grade_arabic'] = Variable<String>(gradeArabic);
+    }
+    if (!nullToAbsent || gradesJson != null) {
+      map['grades_json'] = Variable<String>(gradesJson);
+    }
+    if (!nullToAbsent || takhrij != null) {
+      map['takhrij'] = Variable<String>(takhrij);
+    }
+    if (!nullToAbsent || takhrijArabic != null) {
+      map['takhrij_arabic'] = Variable<String>(takhrijArabic);
+    }
+    if (!nullToAbsent || link != null) {
+      map['link'] = Variable<String>(link);
+    }
+    return map;
+  }
+
+  HadithsCompanion toCompanion(bool nullToAbsent) {
+    return HadithsCompanion(
+      id: Value(id),
+      collectionId: Value(collectionId),
+      hadithKey: Value(hadithKey),
+      number: Value(number),
+      sortOrder: Value(sortOrder),
+      sectionId: sectionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sectionId),
+      title: title == null && nullToAbsent
+          ? const Value.absent()
+          : Value(title),
+      titleArabic: titleArabic == null && nullToAbsent
+          ? const Value.absent()
+          : Value(titleArabic),
+      textArabic: textArabic == null && nullToAbsent
+          ? const Value.absent()
+          : Value(textArabic),
+      textEnglish: textEnglish == null && nullToAbsent
+          ? const Value.absent()
+          : Value(textEnglish),
+      explanation: explanation == null && nullToAbsent
+          ? const Value.absent()
+          : Value(explanation),
+      explanationArabic: explanationArabic == null && nullToAbsent
+          ? const Value.absent()
+          : Value(explanationArabic),
+      benefits: benefits == null && nullToAbsent
+          ? const Value.absent()
+          : Value(benefits),
+      benefitsArabic: benefitsArabic == null && nullToAbsent
+          ? const Value.absent()
+          : Value(benefitsArabic),
+      grade: grade == null && nullToAbsent
+          ? const Value.absent()
+          : Value(grade),
+      gradeArabic: gradeArabic == null && nullToAbsent
+          ? const Value.absent()
+          : Value(gradeArabic),
+      gradesJson: gradesJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(gradesJson),
+      takhrij: takhrij == null && nullToAbsent
+          ? const Value.absent()
+          : Value(takhrij),
+      takhrijArabic: takhrijArabic == null && nullToAbsent
+          ? const Value.absent()
+          : Value(takhrijArabic),
+      link: link == null && nullToAbsent ? const Value.absent() : Value(link),
+    );
+  }
+
+  factory HadithRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return HadithRow(
+      id: serializer.fromJson<int>(json['id']),
+      collectionId: serializer.fromJson<String>(json['collectionId']),
+      hadithKey: serializer.fromJson<String>(json['hadithKey']),
+      number: serializer.fromJson<String>(json['number']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
+      sectionId: serializer.fromJson<int?>(json['sectionId']),
+      title: serializer.fromJson<String?>(json['title']),
+      titleArabic: serializer.fromJson<String?>(json['titleArabic']),
+      textArabic: serializer.fromJson<String?>(json['textArabic']),
+      textEnglish: serializer.fromJson<String?>(json['textEnglish']),
+      explanation: serializer.fromJson<String?>(json['explanation']),
+      explanationArabic: serializer.fromJson<String?>(
+        json['explanationArabic'],
+      ),
+      benefits: serializer.fromJson<String?>(json['benefits']),
+      benefitsArabic: serializer.fromJson<String?>(json['benefitsArabic']),
+      grade: serializer.fromJson<String?>(json['grade']),
+      gradeArabic: serializer.fromJson<String?>(json['gradeArabic']),
+      gradesJson: serializer.fromJson<String?>(json['gradesJson']),
+      takhrij: serializer.fromJson<String?>(json['takhrij']),
+      takhrijArabic: serializer.fromJson<String?>(json['takhrijArabic']),
+      link: serializer.fromJson<String?>(json['link']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'collectionId': serializer.toJson<String>(collectionId),
+      'hadithKey': serializer.toJson<String>(hadithKey),
+      'number': serializer.toJson<String>(number),
+      'sortOrder': serializer.toJson<int>(sortOrder),
+      'sectionId': serializer.toJson<int?>(sectionId),
+      'title': serializer.toJson<String?>(title),
+      'titleArabic': serializer.toJson<String?>(titleArabic),
+      'textArabic': serializer.toJson<String?>(textArabic),
+      'textEnglish': serializer.toJson<String?>(textEnglish),
+      'explanation': serializer.toJson<String?>(explanation),
+      'explanationArabic': serializer.toJson<String?>(explanationArabic),
+      'benefits': serializer.toJson<String?>(benefits),
+      'benefitsArabic': serializer.toJson<String?>(benefitsArabic),
+      'grade': serializer.toJson<String?>(grade),
+      'gradeArabic': serializer.toJson<String?>(gradeArabic),
+      'gradesJson': serializer.toJson<String?>(gradesJson),
+      'takhrij': serializer.toJson<String?>(takhrij),
+      'takhrijArabic': serializer.toJson<String?>(takhrijArabic),
+      'link': serializer.toJson<String?>(link),
+    };
+  }
+
+  HadithRow copyWith({
+    int? id,
+    String? collectionId,
+    String? hadithKey,
+    String? number,
+    int? sortOrder,
+    Value<int?> sectionId = const Value.absent(),
+    Value<String?> title = const Value.absent(),
+    Value<String?> titleArabic = const Value.absent(),
+    Value<String?> textArabic = const Value.absent(),
+    Value<String?> textEnglish = const Value.absent(),
+    Value<String?> explanation = const Value.absent(),
+    Value<String?> explanationArabic = const Value.absent(),
+    Value<String?> benefits = const Value.absent(),
+    Value<String?> benefitsArabic = const Value.absent(),
+    Value<String?> grade = const Value.absent(),
+    Value<String?> gradeArabic = const Value.absent(),
+    Value<String?> gradesJson = const Value.absent(),
+    Value<String?> takhrij = const Value.absent(),
+    Value<String?> takhrijArabic = const Value.absent(),
+    Value<String?> link = const Value.absent(),
+  }) => HadithRow(
+    id: id ?? this.id,
+    collectionId: collectionId ?? this.collectionId,
+    hadithKey: hadithKey ?? this.hadithKey,
+    number: number ?? this.number,
+    sortOrder: sortOrder ?? this.sortOrder,
+    sectionId: sectionId.present ? sectionId.value : this.sectionId,
+    title: title.present ? title.value : this.title,
+    titleArabic: titleArabic.present ? titleArabic.value : this.titleArabic,
+    textArabic: textArabic.present ? textArabic.value : this.textArabic,
+    textEnglish: textEnglish.present ? textEnglish.value : this.textEnglish,
+    explanation: explanation.present ? explanation.value : this.explanation,
+    explanationArabic: explanationArabic.present
+        ? explanationArabic.value
+        : this.explanationArabic,
+    benefits: benefits.present ? benefits.value : this.benefits,
+    benefitsArabic: benefitsArabic.present
+        ? benefitsArabic.value
+        : this.benefitsArabic,
+    grade: grade.present ? grade.value : this.grade,
+    gradeArabic: gradeArabic.present ? gradeArabic.value : this.gradeArabic,
+    gradesJson: gradesJson.present ? gradesJson.value : this.gradesJson,
+    takhrij: takhrij.present ? takhrij.value : this.takhrij,
+    takhrijArabic: takhrijArabic.present
+        ? takhrijArabic.value
+        : this.takhrijArabic,
+    link: link.present ? link.value : this.link,
+  );
+  HadithRow copyWithCompanion(HadithsCompanion data) {
+    return HadithRow(
+      id: data.id.present ? data.id.value : this.id,
+      collectionId: data.collectionId.present
+          ? data.collectionId.value
+          : this.collectionId,
+      hadithKey: data.hadithKey.present ? data.hadithKey.value : this.hadithKey,
+      number: data.number.present ? data.number.value : this.number,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      sectionId: data.sectionId.present ? data.sectionId.value : this.sectionId,
+      title: data.title.present ? data.title.value : this.title,
+      titleArabic: data.titleArabic.present
+          ? data.titleArabic.value
+          : this.titleArabic,
+      textArabic: data.textArabic.present
+          ? data.textArabic.value
+          : this.textArabic,
+      textEnglish: data.textEnglish.present
+          ? data.textEnglish.value
+          : this.textEnglish,
+      explanation: data.explanation.present
+          ? data.explanation.value
+          : this.explanation,
+      explanationArabic: data.explanationArabic.present
+          ? data.explanationArabic.value
+          : this.explanationArabic,
+      benefits: data.benefits.present ? data.benefits.value : this.benefits,
+      benefitsArabic: data.benefitsArabic.present
+          ? data.benefitsArabic.value
+          : this.benefitsArabic,
+      grade: data.grade.present ? data.grade.value : this.grade,
+      gradeArabic: data.gradeArabic.present
+          ? data.gradeArabic.value
+          : this.gradeArabic,
+      gradesJson: data.gradesJson.present
+          ? data.gradesJson.value
+          : this.gradesJson,
+      takhrij: data.takhrij.present ? data.takhrij.value : this.takhrij,
+      takhrijArabic: data.takhrijArabic.present
+          ? data.takhrijArabic.value
+          : this.takhrijArabic,
+      link: data.link.present ? data.link.value : this.link,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HadithRow(')
+          ..write('id: $id, ')
+          ..write('collectionId: $collectionId, ')
+          ..write('hadithKey: $hadithKey, ')
+          ..write('number: $number, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('sectionId: $sectionId, ')
+          ..write('title: $title, ')
+          ..write('titleArabic: $titleArabic, ')
+          ..write('textArabic: $textArabic, ')
+          ..write('textEnglish: $textEnglish, ')
+          ..write('explanation: $explanation, ')
+          ..write('explanationArabic: $explanationArabic, ')
+          ..write('benefits: $benefits, ')
+          ..write('benefitsArabic: $benefitsArabic, ')
+          ..write('grade: $grade, ')
+          ..write('gradeArabic: $gradeArabic, ')
+          ..write('gradesJson: $gradesJson, ')
+          ..write('takhrij: $takhrij, ')
+          ..write('takhrijArabic: $takhrijArabic, ')
+          ..write('link: $link')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    collectionId,
+    hadithKey,
+    number,
+    sortOrder,
+    sectionId,
+    title,
+    titleArabic,
+    textArabic,
+    textEnglish,
+    explanation,
+    explanationArabic,
+    benefits,
+    benefitsArabic,
+    grade,
+    gradeArabic,
+    gradesJson,
+    takhrij,
+    takhrijArabic,
+    link,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is HadithRow &&
+          other.id == this.id &&
+          other.collectionId == this.collectionId &&
+          other.hadithKey == this.hadithKey &&
+          other.number == this.number &&
+          other.sortOrder == this.sortOrder &&
+          other.sectionId == this.sectionId &&
+          other.title == this.title &&
+          other.titleArabic == this.titleArabic &&
+          other.textArabic == this.textArabic &&
+          other.textEnglish == this.textEnglish &&
+          other.explanation == this.explanation &&
+          other.explanationArabic == this.explanationArabic &&
+          other.benefits == this.benefits &&
+          other.benefitsArabic == this.benefitsArabic &&
+          other.grade == this.grade &&
+          other.gradeArabic == this.gradeArabic &&
+          other.gradesJson == this.gradesJson &&
+          other.takhrij == this.takhrij &&
+          other.takhrijArabic == this.takhrijArabic &&
+          other.link == this.link);
+}
+
+class HadithsCompanion extends UpdateCompanion<HadithRow> {
+  final Value<int> id;
+  final Value<String> collectionId;
+  final Value<String> hadithKey;
+  final Value<String> number;
+  final Value<int> sortOrder;
+  final Value<int?> sectionId;
+  final Value<String?> title;
+  final Value<String?> titleArabic;
+  final Value<String?> textArabic;
+  final Value<String?> textEnglish;
+  final Value<String?> explanation;
+  final Value<String?> explanationArabic;
+  final Value<String?> benefits;
+  final Value<String?> benefitsArabic;
+  final Value<String?> grade;
+  final Value<String?> gradeArabic;
+  final Value<String?> gradesJson;
+  final Value<String?> takhrij;
+  final Value<String?> takhrijArabic;
+  final Value<String?> link;
+  const HadithsCompanion({
+    this.id = const Value.absent(),
+    this.collectionId = const Value.absent(),
+    this.hadithKey = const Value.absent(),
+    this.number = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.sectionId = const Value.absent(),
+    this.title = const Value.absent(),
+    this.titleArabic = const Value.absent(),
+    this.textArabic = const Value.absent(),
+    this.textEnglish = const Value.absent(),
+    this.explanation = const Value.absent(),
+    this.explanationArabic = const Value.absent(),
+    this.benefits = const Value.absent(),
+    this.benefitsArabic = const Value.absent(),
+    this.grade = const Value.absent(),
+    this.gradeArabic = const Value.absent(),
+    this.gradesJson = const Value.absent(),
+    this.takhrij = const Value.absent(),
+    this.takhrijArabic = const Value.absent(),
+    this.link = const Value.absent(),
+  });
+  HadithsCompanion.insert({
+    this.id = const Value.absent(),
+    required String collectionId,
+    required String hadithKey,
+    required String number,
+    required int sortOrder,
+    this.sectionId = const Value.absent(),
+    this.title = const Value.absent(),
+    this.titleArabic = const Value.absent(),
+    this.textArabic = const Value.absent(),
+    this.textEnglish = const Value.absent(),
+    this.explanation = const Value.absent(),
+    this.explanationArabic = const Value.absent(),
+    this.benefits = const Value.absent(),
+    this.benefitsArabic = const Value.absent(),
+    this.grade = const Value.absent(),
+    this.gradeArabic = const Value.absent(),
+    this.gradesJson = const Value.absent(),
+    this.takhrij = const Value.absent(),
+    this.takhrijArabic = const Value.absent(),
+    this.link = const Value.absent(),
+  }) : collectionId = Value(collectionId),
+       hadithKey = Value(hadithKey),
+       number = Value(number),
+       sortOrder = Value(sortOrder);
+  static Insertable<HadithRow> custom({
+    Expression<int>? id,
+    Expression<String>? collectionId,
+    Expression<String>? hadithKey,
+    Expression<String>? number,
+    Expression<int>? sortOrder,
+    Expression<int>? sectionId,
+    Expression<String>? title,
+    Expression<String>? titleArabic,
+    Expression<String>? textArabic,
+    Expression<String>? textEnglish,
+    Expression<String>? explanation,
+    Expression<String>? explanationArabic,
+    Expression<String>? benefits,
+    Expression<String>? benefitsArabic,
+    Expression<String>? grade,
+    Expression<String>? gradeArabic,
+    Expression<String>? gradesJson,
+    Expression<String>? takhrij,
+    Expression<String>? takhrijArabic,
+    Expression<String>? link,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (collectionId != null) 'collection_id': collectionId,
+      if (hadithKey != null) 'hadith_key': hadithKey,
+      if (number != null) 'number': number,
+      if (sortOrder != null) 'sort_order': sortOrder,
+      if (sectionId != null) 'section_id': sectionId,
+      if (title != null) 'title': title,
+      if (titleArabic != null) 'title_arabic': titleArabic,
+      if (textArabic != null) 'text_arabic': textArabic,
+      if (textEnglish != null) 'text_english': textEnglish,
+      if (explanation != null) 'explanation': explanation,
+      if (explanationArabic != null) 'explanation_arabic': explanationArabic,
+      if (benefits != null) 'benefits': benefits,
+      if (benefitsArabic != null) 'benefits_arabic': benefitsArabic,
+      if (grade != null) 'grade': grade,
+      if (gradeArabic != null) 'grade_arabic': gradeArabic,
+      if (gradesJson != null) 'grades_json': gradesJson,
+      if (takhrij != null) 'takhrij': takhrij,
+      if (takhrijArabic != null) 'takhrij_arabic': takhrijArabic,
+      if (link != null) 'link': link,
+    });
+  }
+
+  HadithsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? collectionId,
+    Value<String>? hadithKey,
+    Value<String>? number,
+    Value<int>? sortOrder,
+    Value<int?>? sectionId,
+    Value<String?>? title,
+    Value<String?>? titleArabic,
+    Value<String?>? textArabic,
+    Value<String?>? textEnglish,
+    Value<String?>? explanation,
+    Value<String?>? explanationArabic,
+    Value<String?>? benefits,
+    Value<String?>? benefitsArabic,
+    Value<String?>? grade,
+    Value<String?>? gradeArabic,
+    Value<String?>? gradesJson,
+    Value<String?>? takhrij,
+    Value<String?>? takhrijArabic,
+    Value<String?>? link,
+  }) {
+    return HadithsCompanion(
+      id: id ?? this.id,
+      collectionId: collectionId ?? this.collectionId,
+      hadithKey: hadithKey ?? this.hadithKey,
+      number: number ?? this.number,
+      sortOrder: sortOrder ?? this.sortOrder,
+      sectionId: sectionId ?? this.sectionId,
+      title: title ?? this.title,
+      titleArabic: titleArabic ?? this.titleArabic,
+      textArabic: textArabic ?? this.textArabic,
+      textEnglish: textEnglish ?? this.textEnglish,
+      explanation: explanation ?? this.explanation,
+      explanationArabic: explanationArabic ?? this.explanationArabic,
+      benefits: benefits ?? this.benefits,
+      benefitsArabic: benefitsArabic ?? this.benefitsArabic,
+      grade: grade ?? this.grade,
+      gradeArabic: gradeArabic ?? this.gradeArabic,
+      gradesJson: gradesJson ?? this.gradesJson,
+      takhrij: takhrij ?? this.takhrij,
+      takhrijArabic: takhrijArabic ?? this.takhrijArabic,
+      link: link ?? this.link,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (collectionId.present) {
+      map['collection_id'] = Variable<String>(collectionId.value);
+    }
+    if (hadithKey.present) {
+      map['hadith_key'] = Variable<String>(hadithKey.value);
+    }
+    if (number.present) {
+      map['number'] = Variable<String>(number.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    if (sectionId.present) {
+      map['section_id'] = Variable<int>(sectionId.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (titleArabic.present) {
+      map['title_arabic'] = Variable<String>(titleArabic.value);
+    }
+    if (textArabic.present) {
+      map['text_arabic'] = Variable<String>(textArabic.value);
+    }
+    if (textEnglish.present) {
+      map['text_english'] = Variable<String>(textEnglish.value);
+    }
+    if (explanation.present) {
+      map['explanation'] = Variable<String>(explanation.value);
+    }
+    if (explanationArabic.present) {
+      map['explanation_arabic'] = Variable<String>(explanationArabic.value);
+    }
+    if (benefits.present) {
+      map['benefits'] = Variable<String>(benefits.value);
+    }
+    if (benefitsArabic.present) {
+      map['benefits_arabic'] = Variable<String>(benefitsArabic.value);
+    }
+    if (grade.present) {
+      map['grade'] = Variable<String>(grade.value);
+    }
+    if (gradeArabic.present) {
+      map['grade_arabic'] = Variable<String>(gradeArabic.value);
+    }
+    if (gradesJson.present) {
+      map['grades_json'] = Variable<String>(gradesJson.value);
+    }
+    if (takhrij.present) {
+      map['takhrij'] = Variable<String>(takhrij.value);
+    }
+    if (takhrijArabic.present) {
+      map['takhrij_arabic'] = Variable<String>(takhrijArabic.value);
+    }
+    if (link.present) {
+      map['link'] = Variable<String>(link.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HadithsCompanion(')
+          ..write('id: $id, ')
+          ..write('collectionId: $collectionId, ')
+          ..write('hadithKey: $hadithKey, ')
+          ..write('number: $number, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('sectionId: $sectionId, ')
+          ..write('title: $title, ')
+          ..write('titleArabic: $titleArabic, ')
+          ..write('textArabic: $textArabic, ')
+          ..write('textEnglish: $textEnglish, ')
+          ..write('explanation: $explanation, ')
+          ..write('explanationArabic: $explanationArabic, ')
+          ..write('benefits: $benefits, ')
+          ..write('benefitsArabic: $benefitsArabic, ')
+          ..write('grade: $grade, ')
+          ..write('gradeArabic: $gradeArabic, ')
+          ..write('gradesJson: $gradesJson, ')
+          ..write('takhrij: $takhrij, ')
+          ..write('takhrijArabic: $takhrijArabic, ')
+          ..write('link: $link')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $HadithCollectionsTable extends HadithCollections
+    with TableInfo<$HadithCollectionsTable, HadithCollectionRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $HadithCollectionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleArabicMeta = const VerificationMeta(
+    'titleArabic',
+  );
+  @override
+  late final GeneratedColumn<String> titleArabic = GeneratedColumn<String>(
+    'title_arabic',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _languageMeta = const VerificationMeta(
+    'language',
+  );
+  @override
+  late final GeneratedColumn<String> language = GeneratedColumn<String>(
+    'language',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, title, titleArabic, language];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'hadith_collections';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<HadithCollectionRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('title_arabic')) {
+      context.handle(
+        _titleArabicMeta,
+        titleArabic.isAcceptableOrUnknown(
+          data['title_arabic']!,
+          _titleArabicMeta,
+        ),
+      );
+    }
+    if (data.containsKey('language')) {
+      context.handle(
+        _languageMeta,
+        language.isAcceptableOrUnknown(data['language']!, _languageMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_languageMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  HadithCollectionRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return HadithCollectionRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      titleArabic: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title_arabic'],
+      ),
+      language: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}language'],
+      )!,
+    );
+  }
+
+  @override
+  $HadithCollectionsTable createAlias(String alias) {
+    return $HadithCollectionsTable(attachedDatabase, alias);
+  }
+}
+
+class HadithCollectionRow extends DataClass
+    implements Insertable<HadithCollectionRow> {
+  /// The pack id.
+  final String id;
+  final String title;
+  final String? titleArabic;
+
+  /// en (HadeethEnc English) or ar (Arabic-only editions).
+  final String language;
+  const HadithCollectionRow({
+    required this.id,
+    required this.title,
+    this.titleArabic,
+    required this.language,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['title'] = Variable<String>(title);
+    if (!nullToAbsent || titleArabic != null) {
+      map['title_arabic'] = Variable<String>(titleArabic);
+    }
+    map['language'] = Variable<String>(language);
+    return map;
+  }
+
+  HadithCollectionsCompanion toCompanion(bool nullToAbsent) {
+    return HadithCollectionsCompanion(
+      id: Value(id),
+      title: Value(title),
+      titleArabic: titleArabic == null && nullToAbsent
+          ? const Value.absent()
+          : Value(titleArabic),
+      language: Value(language),
+    );
+  }
+
+  factory HadithCollectionRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return HadithCollectionRow(
+      id: serializer.fromJson<String>(json['id']),
+      title: serializer.fromJson<String>(json['title']),
+      titleArabic: serializer.fromJson<String?>(json['titleArabic']),
+      language: serializer.fromJson<String>(json['language']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'title': serializer.toJson<String>(title),
+      'titleArabic': serializer.toJson<String?>(titleArabic),
+      'language': serializer.toJson<String>(language),
+    };
+  }
+
+  HadithCollectionRow copyWith({
+    String? id,
+    String? title,
+    Value<String?> titleArabic = const Value.absent(),
+    String? language,
+  }) => HadithCollectionRow(
+    id: id ?? this.id,
+    title: title ?? this.title,
+    titleArabic: titleArabic.present ? titleArabic.value : this.titleArabic,
+    language: language ?? this.language,
+  );
+  HadithCollectionRow copyWithCompanion(HadithCollectionsCompanion data) {
+    return HadithCollectionRow(
+      id: data.id.present ? data.id.value : this.id,
+      title: data.title.present ? data.title.value : this.title,
+      titleArabic: data.titleArabic.present
+          ? data.titleArabic.value
+          : this.titleArabic,
+      language: data.language.present ? data.language.value : this.language,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HadithCollectionRow(')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('titleArabic: $titleArabic, ')
+          ..write('language: $language')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, title, titleArabic, language);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is HadithCollectionRow &&
+          other.id == this.id &&
+          other.title == this.title &&
+          other.titleArabic == this.titleArabic &&
+          other.language == this.language);
+}
+
+class HadithCollectionsCompanion extends UpdateCompanion<HadithCollectionRow> {
+  final Value<String> id;
+  final Value<String> title;
+  final Value<String?> titleArabic;
+  final Value<String> language;
+  final Value<int> rowid;
+  const HadithCollectionsCompanion({
+    this.id = const Value.absent(),
+    this.title = const Value.absent(),
+    this.titleArabic = const Value.absent(),
+    this.language = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  HadithCollectionsCompanion.insert({
+    required String id,
+    required String title,
+    this.titleArabic = const Value.absent(),
+    required String language,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       title = Value(title),
+       language = Value(language);
+  static Insertable<HadithCollectionRow> custom({
+    Expression<String>? id,
+    Expression<String>? title,
+    Expression<String>? titleArabic,
+    Expression<String>? language,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (title != null) 'title': title,
+      if (titleArabic != null) 'title_arabic': titleArabic,
+      if (language != null) 'language': language,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  HadithCollectionsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? title,
+    Value<String?>? titleArabic,
+    Value<String>? language,
+    Value<int>? rowid,
+  }) {
+    return HadithCollectionsCompanion(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      titleArabic: titleArabic ?? this.titleArabic,
+      language: language ?? this.language,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (titleArabic.present) {
+      map['title_arabic'] = Variable<String>(titleArabic.value);
+    }
+    if (language.present) {
+      map['language'] = Variable<String>(language.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HadithCollectionsCompanion(')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('titleArabic: $titleArabic, ')
+          ..write('language: $language, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ContentPacksTable extends ContentPacks
+    with TableInfo<$ContentPacksTable, ContentPackRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ContentPacksTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _languageMeta = const VerificationMeta(
+    'language',
+  );
+  @override
+  late final GeneratedColumn<String> language = GeneratedColumn<String>(
+    'language',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _versionMeta = const VerificationMeta(
+    'version',
+  );
+  @override
+  late final GeneratedColumn<String> version = GeneratedColumn<String>(
+    'version',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _attributionMeta = const VerificationMeta(
+    'attribution',
+  );
+  @override
+  late final GeneratedColumn<String> attribution = GeneratedColumn<String>(
+    'attribution',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sourceUrlMeta = const VerificationMeta(
+    'sourceUrl',
+  );
+  @override
+  late final GeneratedColumn<String> sourceUrl = GeneratedColumn<String>(
+    'source_url',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updateCheckUrlMeta = const VerificationMeta(
+    'updateCheckUrl',
+  );
+  @override
+  late final GeneratedColumn<String> updateCheckUrl = GeneratedColumn<String>(
+    'update_check_url',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> installedAt =
+      GeneratedColumn<int>(
+        'installed_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($ContentPacksTable.$converterinstalledAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime?, int> checkedAt =
+      GeneratedColumn<int>(
+        'checked_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<DateTime?>($ContentPacksTable.$convertercheckedAtn);
+  static const VerificationMeta _latestVersionMeta = const VerificationMeta(
+    'latestVersion',
+  );
+  @override
+  late final GeneratedColumn<String> latestVersion = GeneratedColumn<String>(
+    'latest_version',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _syncTokenMeta = const VerificationMeta(
+    'syncToken',
+  );
+  @override
+  late final GeneratedColumn<String> syncToken = GeneratedColumn<String>(
+    'sync_token',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    kind,
+    title,
+    language,
+    version,
+    attribution,
+    sourceUrl,
+    updateCheckUrl,
+    installedAt,
+    checkedAt,
+    latestVersion,
+    syncToken,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'content_packs';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ContentPackRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('language')) {
+      context.handle(
+        _languageMeta,
+        language.isAcceptableOrUnknown(data['language']!, _languageMeta),
+      );
+    }
+    if (data.containsKey('version')) {
+      context.handle(
+        _versionMeta,
+        version.isAcceptableOrUnknown(data['version']!, _versionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_versionMeta);
+    }
+    if (data.containsKey('attribution')) {
+      context.handle(
+        _attributionMeta,
+        attribution.isAcceptableOrUnknown(
+          data['attribution']!,
+          _attributionMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_attributionMeta);
+    }
+    if (data.containsKey('source_url')) {
+      context.handle(
+        _sourceUrlMeta,
+        sourceUrl.isAcceptableOrUnknown(data['source_url']!, _sourceUrlMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceUrlMeta);
+    }
+    if (data.containsKey('update_check_url')) {
+      context.handle(
+        _updateCheckUrlMeta,
+        updateCheckUrl.isAcceptableOrUnknown(
+          data['update_check_url']!,
+          _updateCheckUrlMeta,
+        ),
+      );
+    }
+    if (data.containsKey('latest_version')) {
+      context.handle(
+        _latestVersionMeta,
+        latestVersion.isAcceptableOrUnknown(
+          data['latest_version']!,
+          _latestVersionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sync_token')) {
+      context.handle(
+        _syncTokenMeta,
+        syncToken.isAcceptableOrUnknown(data['sync_token']!, _syncTokenMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ContentPackRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ContentPackRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      language: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}language'],
+      ),
+      version: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}version'],
+      )!,
+      attribution: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}attribution'],
+      )!,
+      sourceUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_url'],
+      )!,
+      updateCheckUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}update_check_url'],
+      ),
+      installedAt: $ContentPacksTable.$converterinstalledAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}installed_at'],
+        )!,
+      ),
+      checkedAt: $ContentPacksTable.$convertercheckedAtn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}checked_at'],
+        ),
+      ),
+      latestVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}latest_version'],
+      ),
+      syncToken: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sync_token'],
+      ),
+    );
+  }
+
+  @override
+  $ContentPacksTable createAlias(String alias) {
+    return $ContentPacksTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $converterinstalledAt =
+      const UtcDateTimeConverter();
+  static TypeConverter<DateTime, int> $convertercheckedAt =
+      const UtcDateTimeConverter();
+  static TypeConverter<DateTime?, int?> $convertercheckedAtn =
+      NullAwareTypeConverter.wrap($convertercheckedAt);
+}
+
+class ContentPackRow extends DataClass implements Insertable<ContentPackRow> {
+  /// Catalog pack id (`hadeethenc-en`) or `qf-<group>-<id>` for Quran
+  /// Foundation resources.
+  final String id;
+
+  /// `PackKind` name: hadithCollection | quranTranslation | tafsir |
+  /// wordByWord.
+  final String kind;
+  final String title;
+  final String? language;
+
+  /// The source's version of what was imported (e.g. `1.25.0`).
+  final String version;
+
+  /// The credit the source asks for, shown wherever the content is.
+  final String attribution;
+  final String sourceUrl;
+
+  /// Where a newer version is announced (HadeethEnc check page); null when
+  /// the source is pinned or synced another way.
+  final String? updateCheckUrl;
+  final DateTime installedAt;
+
+  /// Last update check or Content Sync run (UTC).
+  final DateTime? checkedAt;
+
+  /// Newest version the last update check reported, if newer.
+  final String? latestVersion;
+
+  /// Quran Foundation Content Sync checkpoint (`next_sync_token`).
+  final String? syncToken;
+  const ContentPackRow({
+    required this.id,
+    required this.kind,
+    required this.title,
+    this.language,
+    required this.version,
+    required this.attribution,
+    required this.sourceUrl,
+    this.updateCheckUrl,
+    required this.installedAt,
+    this.checkedAt,
+    this.latestVersion,
+    this.syncToken,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['kind'] = Variable<String>(kind);
+    map['title'] = Variable<String>(title);
+    if (!nullToAbsent || language != null) {
+      map['language'] = Variable<String>(language);
+    }
+    map['version'] = Variable<String>(version);
+    map['attribution'] = Variable<String>(attribution);
+    map['source_url'] = Variable<String>(sourceUrl);
+    if (!nullToAbsent || updateCheckUrl != null) {
+      map['update_check_url'] = Variable<String>(updateCheckUrl);
+    }
+    {
+      map['installed_at'] = Variable<int>(
+        $ContentPacksTable.$converterinstalledAt.toSql(installedAt),
+      );
+    }
+    if (!nullToAbsent || checkedAt != null) {
+      map['checked_at'] = Variable<int>(
+        $ContentPacksTable.$convertercheckedAtn.toSql(checkedAt),
+      );
+    }
+    if (!nullToAbsent || latestVersion != null) {
+      map['latest_version'] = Variable<String>(latestVersion);
+    }
+    if (!nullToAbsent || syncToken != null) {
+      map['sync_token'] = Variable<String>(syncToken);
+    }
+    return map;
+  }
+
+  ContentPacksCompanion toCompanion(bool nullToAbsent) {
+    return ContentPacksCompanion(
+      id: Value(id),
+      kind: Value(kind),
+      title: Value(title),
+      language: language == null && nullToAbsent
+          ? const Value.absent()
+          : Value(language),
+      version: Value(version),
+      attribution: Value(attribution),
+      sourceUrl: Value(sourceUrl),
+      updateCheckUrl: updateCheckUrl == null && nullToAbsent
+          ? const Value.absent()
+          : Value(updateCheckUrl),
+      installedAt: Value(installedAt),
+      checkedAt: checkedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(checkedAt),
+      latestVersion: latestVersion == null && nullToAbsent
+          ? const Value.absent()
+          : Value(latestVersion),
+      syncToken: syncToken == null && nullToAbsent
+          ? const Value.absent()
+          : Value(syncToken),
+    );
+  }
+
+  factory ContentPackRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ContentPackRow(
+      id: serializer.fromJson<String>(json['id']),
+      kind: serializer.fromJson<String>(json['kind']),
+      title: serializer.fromJson<String>(json['title']),
+      language: serializer.fromJson<String?>(json['language']),
+      version: serializer.fromJson<String>(json['version']),
+      attribution: serializer.fromJson<String>(json['attribution']),
+      sourceUrl: serializer.fromJson<String>(json['sourceUrl']),
+      updateCheckUrl: serializer.fromJson<String?>(json['updateCheckUrl']),
+      installedAt: serializer.fromJson<DateTime>(json['installedAt']),
+      checkedAt: serializer.fromJson<DateTime?>(json['checkedAt']),
+      latestVersion: serializer.fromJson<String?>(json['latestVersion']),
+      syncToken: serializer.fromJson<String?>(json['syncToken']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'kind': serializer.toJson<String>(kind),
+      'title': serializer.toJson<String>(title),
+      'language': serializer.toJson<String?>(language),
+      'version': serializer.toJson<String>(version),
+      'attribution': serializer.toJson<String>(attribution),
+      'sourceUrl': serializer.toJson<String>(sourceUrl),
+      'updateCheckUrl': serializer.toJson<String?>(updateCheckUrl),
+      'installedAt': serializer.toJson<DateTime>(installedAt),
+      'checkedAt': serializer.toJson<DateTime?>(checkedAt),
+      'latestVersion': serializer.toJson<String?>(latestVersion),
+      'syncToken': serializer.toJson<String?>(syncToken),
+    };
+  }
+
+  ContentPackRow copyWith({
+    String? id,
+    String? kind,
+    String? title,
+    Value<String?> language = const Value.absent(),
+    String? version,
+    String? attribution,
+    String? sourceUrl,
+    Value<String?> updateCheckUrl = const Value.absent(),
+    DateTime? installedAt,
+    Value<DateTime?> checkedAt = const Value.absent(),
+    Value<String?> latestVersion = const Value.absent(),
+    Value<String?> syncToken = const Value.absent(),
+  }) => ContentPackRow(
+    id: id ?? this.id,
+    kind: kind ?? this.kind,
+    title: title ?? this.title,
+    language: language.present ? language.value : this.language,
+    version: version ?? this.version,
+    attribution: attribution ?? this.attribution,
+    sourceUrl: sourceUrl ?? this.sourceUrl,
+    updateCheckUrl: updateCheckUrl.present
+        ? updateCheckUrl.value
+        : this.updateCheckUrl,
+    installedAt: installedAt ?? this.installedAt,
+    checkedAt: checkedAt.present ? checkedAt.value : this.checkedAt,
+    latestVersion: latestVersion.present
+        ? latestVersion.value
+        : this.latestVersion,
+    syncToken: syncToken.present ? syncToken.value : this.syncToken,
+  );
+  ContentPackRow copyWithCompanion(ContentPacksCompanion data) {
+    return ContentPackRow(
+      id: data.id.present ? data.id.value : this.id,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      title: data.title.present ? data.title.value : this.title,
+      language: data.language.present ? data.language.value : this.language,
+      version: data.version.present ? data.version.value : this.version,
+      attribution: data.attribution.present
+          ? data.attribution.value
+          : this.attribution,
+      sourceUrl: data.sourceUrl.present ? data.sourceUrl.value : this.sourceUrl,
+      updateCheckUrl: data.updateCheckUrl.present
+          ? data.updateCheckUrl.value
+          : this.updateCheckUrl,
+      installedAt: data.installedAt.present
+          ? data.installedAt.value
+          : this.installedAt,
+      checkedAt: data.checkedAt.present ? data.checkedAt.value : this.checkedAt,
+      latestVersion: data.latestVersion.present
+          ? data.latestVersion.value
+          : this.latestVersion,
+      syncToken: data.syncToken.present ? data.syncToken.value : this.syncToken,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ContentPackRow(')
+          ..write('id: $id, ')
+          ..write('kind: $kind, ')
+          ..write('title: $title, ')
+          ..write('language: $language, ')
+          ..write('version: $version, ')
+          ..write('attribution: $attribution, ')
+          ..write('sourceUrl: $sourceUrl, ')
+          ..write('updateCheckUrl: $updateCheckUrl, ')
+          ..write('installedAt: $installedAt, ')
+          ..write('checkedAt: $checkedAt, ')
+          ..write('latestVersion: $latestVersion, ')
+          ..write('syncToken: $syncToken')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    kind,
+    title,
+    language,
+    version,
+    attribution,
+    sourceUrl,
+    updateCheckUrl,
+    installedAt,
+    checkedAt,
+    latestVersion,
+    syncToken,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ContentPackRow &&
+          other.id == this.id &&
+          other.kind == this.kind &&
+          other.title == this.title &&
+          other.language == this.language &&
+          other.version == this.version &&
+          other.attribution == this.attribution &&
+          other.sourceUrl == this.sourceUrl &&
+          other.updateCheckUrl == this.updateCheckUrl &&
+          other.installedAt == this.installedAt &&
+          other.checkedAt == this.checkedAt &&
+          other.latestVersion == this.latestVersion &&
+          other.syncToken == this.syncToken);
+}
+
+class ContentPacksCompanion extends UpdateCompanion<ContentPackRow> {
+  final Value<String> id;
+  final Value<String> kind;
+  final Value<String> title;
+  final Value<String?> language;
+  final Value<String> version;
+  final Value<String> attribution;
+  final Value<String> sourceUrl;
+  final Value<String?> updateCheckUrl;
+  final Value<DateTime> installedAt;
+  final Value<DateTime?> checkedAt;
+  final Value<String?> latestVersion;
+  final Value<String?> syncToken;
+  final Value<int> rowid;
+  const ContentPacksCompanion({
+    this.id = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.title = const Value.absent(),
+    this.language = const Value.absent(),
+    this.version = const Value.absent(),
+    this.attribution = const Value.absent(),
+    this.sourceUrl = const Value.absent(),
+    this.updateCheckUrl = const Value.absent(),
+    this.installedAt = const Value.absent(),
+    this.checkedAt = const Value.absent(),
+    this.latestVersion = const Value.absent(),
+    this.syncToken = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ContentPacksCompanion.insert({
+    required String id,
+    required String kind,
+    required String title,
+    this.language = const Value.absent(),
+    required String version,
+    required String attribution,
+    required String sourceUrl,
+    this.updateCheckUrl = const Value.absent(),
+    required DateTime installedAt,
+    this.checkedAt = const Value.absent(),
+    this.latestVersion = const Value.absent(),
+    this.syncToken = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       kind = Value(kind),
+       title = Value(title),
+       version = Value(version),
+       attribution = Value(attribution),
+       sourceUrl = Value(sourceUrl),
+       installedAt = Value(installedAt);
+  static Insertable<ContentPackRow> custom({
+    Expression<String>? id,
+    Expression<String>? kind,
+    Expression<String>? title,
+    Expression<String>? language,
+    Expression<String>? version,
+    Expression<String>? attribution,
+    Expression<String>? sourceUrl,
+    Expression<String>? updateCheckUrl,
+    Expression<int>? installedAt,
+    Expression<int>? checkedAt,
+    Expression<String>? latestVersion,
+    Expression<String>? syncToken,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (kind != null) 'kind': kind,
+      if (title != null) 'title': title,
+      if (language != null) 'language': language,
+      if (version != null) 'version': version,
+      if (attribution != null) 'attribution': attribution,
+      if (sourceUrl != null) 'source_url': sourceUrl,
+      if (updateCheckUrl != null) 'update_check_url': updateCheckUrl,
+      if (installedAt != null) 'installed_at': installedAt,
+      if (checkedAt != null) 'checked_at': checkedAt,
+      if (latestVersion != null) 'latest_version': latestVersion,
+      if (syncToken != null) 'sync_token': syncToken,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ContentPacksCompanion copyWith({
+    Value<String>? id,
+    Value<String>? kind,
+    Value<String>? title,
+    Value<String?>? language,
+    Value<String>? version,
+    Value<String>? attribution,
+    Value<String>? sourceUrl,
+    Value<String?>? updateCheckUrl,
+    Value<DateTime>? installedAt,
+    Value<DateTime?>? checkedAt,
+    Value<String?>? latestVersion,
+    Value<String?>? syncToken,
+    Value<int>? rowid,
+  }) {
+    return ContentPacksCompanion(
+      id: id ?? this.id,
+      kind: kind ?? this.kind,
+      title: title ?? this.title,
+      language: language ?? this.language,
+      version: version ?? this.version,
+      attribution: attribution ?? this.attribution,
+      sourceUrl: sourceUrl ?? this.sourceUrl,
+      updateCheckUrl: updateCheckUrl ?? this.updateCheckUrl,
+      installedAt: installedAt ?? this.installedAt,
+      checkedAt: checkedAt ?? this.checkedAt,
+      latestVersion: latestVersion ?? this.latestVersion,
+      syncToken: syncToken ?? this.syncToken,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (language.present) {
+      map['language'] = Variable<String>(language.value);
+    }
+    if (version.present) {
+      map['version'] = Variable<String>(version.value);
+    }
+    if (attribution.present) {
+      map['attribution'] = Variable<String>(attribution.value);
+    }
+    if (sourceUrl.present) {
+      map['source_url'] = Variable<String>(sourceUrl.value);
+    }
+    if (updateCheckUrl.present) {
+      map['update_check_url'] = Variable<String>(updateCheckUrl.value);
+    }
+    if (installedAt.present) {
+      map['installed_at'] = Variable<int>(
+        $ContentPacksTable.$converterinstalledAt.toSql(installedAt.value),
+      );
+    }
+    if (checkedAt.present) {
+      map['checked_at'] = Variable<int>(
+        $ContentPacksTable.$convertercheckedAtn.toSql(checkedAt.value),
+      );
+    }
+    if (latestVersion.present) {
+      map['latest_version'] = Variable<String>(latestVersion.value);
+    }
+    if (syncToken.present) {
+      map['sync_token'] = Variable<String>(syncToken.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ContentPacksCompanion(')
+          ..write('id: $id, ')
+          ..write('kind: $kind, ')
+          ..write('title: $title, ')
+          ..write('language: $language, ')
+          ..write('version: $version, ')
+          ..write('attribution: $attribution, ')
+          ..write('sourceUrl: $sourceUrl, ')
+          ..write('updateCheckUrl: $updateCheckUrl, ')
+          ..write('installedAt: $installedAt, ')
+          ..write('checkedAt: $checkedAt, ')
+          ..write('latestVersion: $latestVersion, ')
+          ..write('syncToken: $syncToken, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $HadithCategoriesTable extends HadithCategories
+    with TableInfo<$HadithCategoriesTable, HadithCategoryRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $HadithCategoriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _collectionIdMeta = const VerificationMeta(
+    'collectionId',
+  );
+  @override
+  late final GeneratedColumn<String> collectionId = GeneratedColumn<String>(
+    'collection_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _parentIdMeta = const VerificationMeta(
+    'parentId',
+  );
+  @override
+  late final GeneratedColumn<int> parentId = GeneratedColumn<int>(
+    'parent_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _hadithCountMeta = const VerificationMeta(
+    'hadithCount',
+  );
+  @override
+  late final GeneratedColumn<int> hadithCount = GeneratedColumn<int>(
+    'hadith_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _sortOrderMeta = const VerificationMeta(
+    'sortOrder',
+  );
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+    'sort_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    collectionId,
+    id,
+    parentId,
+    title,
+    hadithCount,
+    sortOrder,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'hadith_categories';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<HadithCategoryRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('collection_id')) {
+      context.handle(
+        _collectionIdMeta,
+        collectionId.isAcceptableOrUnknown(
+          data['collection_id']!,
+          _collectionIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_collectionIdMeta);
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('parent_id')) {
+      context.handle(
+        _parentIdMeta,
+        parentId.isAcceptableOrUnknown(data['parent_id']!, _parentIdMeta),
+      );
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('hadith_count')) {
+      context.handle(
+        _hadithCountMeta,
+        hadithCount.isAcceptableOrUnknown(
+          data['hadith_count']!,
+          _hadithCountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(
+        _sortOrderMeta,
+        sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {collectionId, id};
+  @override
+  HadithCategoryRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return HadithCategoryRow(
+      collectionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}collection_id'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      parentId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}parent_id'],
+      ),
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      hadithCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}hadith_count'],
+      )!,
+      sortOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_order'],
+      )!,
+    );
+  }
+
+  @override
+  $HadithCategoriesTable createAlias(String alias) {
+    return $HadithCategoriesTable(attachedDatabase, alias);
+  }
+}
+
+class HadithCategoryRow extends DataClass
+    implements Insertable<HadithCategoryRow> {
+  final String collectionId;
+  final int id;
+  final int? parentId;
+  final String title;
+  final int hadithCount;
+  final int sortOrder;
+  const HadithCategoryRow({
+    required this.collectionId,
+    required this.id,
+    this.parentId,
+    required this.title,
+    required this.hadithCount,
+    required this.sortOrder,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['collection_id'] = Variable<String>(collectionId);
+    map['id'] = Variable<int>(id);
+    if (!nullToAbsent || parentId != null) {
+      map['parent_id'] = Variable<int>(parentId);
+    }
+    map['title'] = Variable<String>(title);
+    map['hadith_count'] = Variable<int>(hadithCount);
+    map['sort_order'] = Variable<int>(sortOrder);
+    return map;
+  }
+
+  HadithCategoriesCompanion toCompanion(bool nullToAbsent) {
+    return HadithCategoriesCompanion(
+      collectionId: Value(collectionId),
+      id: Value(id),
+      parentId: parentId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(parentId),
+      title: Value(title),
+      hadithCount: Value(hadithCount),
+      sortOrder: Value(sortOrder),
+    );
+  }
+
+  factory HadithCategoryRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return HadithCategoryRow(
+      collectionId: serializer.fromJson<String>(json['collectionId']),
+      id: serializer.fromJson<int>(json['id']),
+      parentId: serializer.fromJson<int?>(json['parentId']),
+      title: serializer.fromJson<String>(json['title']),
+      hadithCount: serializer.fromJson<int>(json['hadithCount']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'collectionId': serializer.toJson<String>(collectionId),
+      'id': serializer.toJson<int>(id),
+      'parentId': serializer.toJson<int?>(parentId),
+      'title': serializer.toJson<String>(title),
+      'hadithCount': serializer.toJson<int>(hadithCount),
+      'sortOrder': serializer.toJson<int>(sortOrder),
+    };
+  }
+
+  HadithCategoryRow copyWith({
+    String? collectionId,
+    int? id,
+    Value<int?> parentId = const Value.absent(),
+    String? title,
+    int? hadithCount,
+    int? sortOrder,
+  }) => HadithCategoryRow(
+    collectionId: collectionId ?? this.collectionId,
+    id: id ?? this.id,
+    parentId: parentId.present ? parentId.value : this.parentId,
+    title: title ?? this.title,
+    hadithCount: hadithCount ?? this.hadithCount,
+    sortOrder: sortOrder ?? this.sortOrder,
+  );
+  HadithCategoryRow copyWithCompanion(HadithCategoriesCompanion data) {
+    return HadithCategoryRow(
+      collectionId: data.collectionId.present
+          ? data.collectionId.value
+          : this.collectionId,
+      id: data.id.present ? data.id.value : this.id,
+      parentId: data.parentId.present ? data.parentId.value : this.parentId,
+      title: data.title.present ? data.title.value : this.title,
+      hadithCount: data.hadithCount.present
+          ? data.hadithCount.value
+          : this.hadithCount,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HadithCategoryRow(')
+          ..write('collectionId: $collectionId, ')
+          ..write('id: $id, ')
+          ..write('parentId: $parentId, ')
+          ..write('title: $title, ')
+          ..write('hadithCount: $hadithCount, ')
+          ..write('sortOrder: $sortOrder')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(collectionId, id, parentId, title, hadithCount, sortOrder);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is HadithCategoryRow &&
+          other.collectionId == this.collectionId &&
+          other.id == this.id &&
+          other.parentId == this.parentId &&
+          other.title == this.title &&
+          other.hadithCount == this.hadithCount &&
+          other.sortOrder == this.sortOrder);
+}
+
+class HadithCategoriesCompanion extends UpdateCompanion<HadithCategoryRow> {
+  final Value<String> collectionId;
+  final Value<int> id;
+  final Value<int?> parentId;
+  final Value<String> title;
+  final Value<int> hadithCount;
+  final Value<int> sortOrder;
+  final Value<int> rowid;
+  const HadithCategoriesCompanion({
+    this.collectionId = const Value.absent(),
+    this.id = const Value.absent(),
+    this.parentId = const Value.absent(),
+    this.title = const Value.absent(),
+    this.hadithCount = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  HadithCategoriesCompanion.insert({
+    required String collectionId,
+    required int id,
+    this.parentId = const Value.absent(),
+    required String title,
+    this.hadithCount = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : collectionId = Value(collectionId),
+       id = Value(id),
+       title = Value(title);
+  static Insertable<HadithCategoryRow> custom({
+    Expression<String>? collectionId,
+    Expression<int>? id,
+    Expression<int>? parentId,
+    Expression<String>? title,
+    Expression<int>? hadithCount,
+    Expression<int>? sortOrder,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (collectionId != null) 'collection_id': collectionId,
+      if (id != null) 'id': id,
+      if (parentId != null) 'parent_id': parentId,
+      if (title != null) 'title': title,
+      if (hadithCount != null) 'hadith_count': hadithCount,
+      if (sortOrder != null) 'sort_order': sortOrder,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  HadithCategoriesCompanion copyWith({
+    Value<String>? collectionId,
+    Value<int>? id,
+    Value<int?>? parentId,
+    Value<String>? title,
+    Value<int>? hadithCount,
+    Value<int>? sortOrder,
+    Value<int>? rowid,
+  }) {
+    return HadithCategoriesCompanion(
+      collectionId: collectionId ?? this.collectionId,
+      id: id ?? this.id,
+      parentId: parentId ?? this.parentId,
+      title: title ?? this.title,
+      hadithCount: hadithCount ?? this.hadithCount,
+      sortOrder: sortOrder ?? this.sortOrder,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (collectionId.present) {
+      map['collection_id'] = Variable<String>(collectionId.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (parentId.present) {
+      map['parent_id'] = Variable<int>(parentId.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (hadithCount.present) {
+      map['hadith_count'] = Variable<int>(hadithCount.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HadithCategoriesCompanion(')
+          ..write('collectionId: $collectionId, ')
+          ..write('id: $id, ')
+          ..write('parentId: $parentId, ')
+          ..write('title: $title, ')
+          ..write('hadithCount: $hadithCount, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $HadithCategoryLinksTable extends HadithCategoryLinks
+    with TableInfo<$HadithCategoryLinksTable, HadithCategoryLinkRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $HadithCategoryLinksTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _collectionIdMeta = const VerificationMeta(
+    'collectionId',
+  );
+  @override
+  late final GeneratedColumn<String> collectionId = GeneratedColumn<String>(
+    'collection_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
+    'categoryId',
+  );
+  @override
+  late final GeneratedColumn<int> categoryId = GeneratedColumn<int>(
+    'category_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _hadithKeyMeta = const VerificationMeta(
+    'hadithKey',
+  );
+  @override
+  late final GeneratedColumn<String> hadithKey = GeneratedColumn<String>(
+    'hadith_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [collectionId, categoryId, hadithKey];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'hadith_category_links';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<HadithCategoryLinkRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('collection_id')) {
+      context.handle(
+        _collectionIdMeta,
+        collectionId.isAcceptableOrUnknown(
+          data['collection_id']!,
+          _collectionIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_collectionIdMeta);
+    }
+    if (data.containsKey('category_id')) {
+      context.handle(
+        _categoryIdMeta,
+        categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_categoryIdMeta);
+    }
+    if (data.containsKey('hadith_key')) {
+      context.handle(
+        _hadithKeyMeta,
+        hadithKey.isAcceptableOrUnknown(data['hadith_key']!, _hadithKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_hadithKeyMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {collectionId, categoryId, hadithKey};
+  @override
+  HadithCategoryLinkRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return HadithCategoryLinkRow(
+      collectionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}collection_id'],
+      )!,
+      categoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}category_id'],
+      )!,
+      hadithKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}hadith_key'],
+      )!,
+    );
+  }
+
+  @override
+  $HadithCategoryLinksTable createAlias(String alias) {
+    return $HadithCategoryLinksTable(attachedDatabase, alias);
+  }
+}
+
+class HadithCategoryLinkRow extends DataClass
+    implements Insertable<HadithCategoryLinkRow> {
+  final String collectionId;
+  final int categoryId;
+  final String hadithKey;
+  const HadithCategoryLinkRow({
+    required this.collectionId,
+    required this.categoryId,
+    required this.hadithKey,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['collection_id'] = Variable<String>(collectionId);
+    map['category_id'] = Variable<int>(categoryId);
+    map['hadith_key'] = Variable<String>(hadithKey);
+    return map;
+  }
+
+  HadithCategoryLinksCompanion toCompanion(bool nullToAbsent) {
+    return HadithCategoryLinksCompanion(
+      collectionId: Value(collectionId),
+      categoryId: Value(categoryId),
+      hadithKey: Value(hadithKey),
+    );
+  }
+
+  factory HadithCategoryLinkRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return HadithCategoryLinkRow(
+      collectionId: serializer.fromJson<String>(json['collectionId']),
+      categoryId: serializer.fromJson<int>(json['categoryId']),
+      hadithKey: serializer.fromJson<String>(json['hadithKey']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'collectionId': serializer.toJson<String>(collectionId),
+      'categoryId': serializer.toJson<int>(categoryId),
+      'hadithKey': serializer.toJson<String>(hadithKey),
+    };
+  }
+
+  HadithCategoryLinkRow copyWith({
+    String? collectionId,
+    int? categoryId,
+    String? hadithKey,
+  }) => HadithCategoryLinkRow(
+    collectionId: collectionId ?? this.collectionId,
+    categoryId: categoryId ?? this.categoryId,
+    hadithKey: hadithKey ?? this.hadithKey,
+  );
+  HadithCategoryLinkRow copyWithCompanion(HadithCategoryLinksCompanion data) {
+    return HadithCategoryLinkRow(
+      collectionId: data.collectionId.present
+          ? data.collectionId.value
+          : this.collectionId,
+      categoryId: data.categoryId.present
+          ? data.categoryId.value
+          : this.categoryId,
+      hadithKey: data.hadithKey.present ? data.hadithKey.value : this.hadithKey,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HadithCategoryLinkRow(')
+          ..write('collectionId: $collectionId, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('hadithKey: $hadithKey')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(collectionId, categoryId, hadithKey);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is HadithCategoryLinkRow &&
+          other.collectionId == this.collectionId &&
+          other.categoryId == this.categoryId &&
+          other.hadithKey == this.hadithKey);
+}
+
+class HadithCategoryLinksCompanion
+    extends UpdateCompanion<HadithCategoryLinkRow> {
+  final Value<String> collectionId;
+  final Value<int> categoryId;
+  final Value<String> hadithKey;
+  final Value<int> rowid;
+  const HadithCategoryLinksCompanion({
+    this.collectionId = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.hadithKey = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  HadithCategoryLinksCompanion.insert({
+    required String collectionId,
+    required int categoryId,
+    required String hadithKey,
+    this.rowid = const Value.absent(),
+  }) : collectionId = Value(collectionId),
+       categoryId = Value(categoryId),
+       hadithKey = Value(hadithKey);
+  static Insertable<HadithCategoryLinkRow> custom({
+    Expression<String>? collectionId,
+    Expression<int>? categoryId,
+    Expression<String>? hadithKey,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (collectionId != null) 'collection_id': collectionId,
+      if (categoryId != null) 'category_id': categoryId,
+      if (hadithKey != null) 'hadith_key': hadithKey,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  HadithCategoryLinksCompanion copyWith({
+    Value<String>? collectionId,
+    Value<int>? categoryId,
+    Value<String>? hadithKey,
+    Value<int>? rowid,
+  }) {
+    return HadithCategoryLinksCompanion(
+      collectionId: collectionId ?? this.collectionId,
+      categoryId: categoryId ?? this.categoryId,
+      hadithKey: hadithKey ?? this.hadithKey,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (collectionId.present) {
+      map['collection_id'] = Variable<String>(collectionId.value);
+    }
+    if (categoryId.present) {
+      map['category_id'] = Variable<int>(categoryId.value);
+    }
+    if (hadithKey.present) {
+      map['hadith_key'] = Variable<String>(hadithKey.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HadithCategoryLinksCompanion(')
+          ..write('collectionId: $collectionId, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('hadithKey: $hadithKey, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $QuranTranslationsTable extends QuranTranslations
+    with TableInfo<$QuranTranslationsTable, QuranTranslationRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $QuranTranslationsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _resourceIdMeta = const VerificationMeta(
+    'resourceId',
+  );
+  @override
+  late final GeneratedColumn<int> resourceId = GeneratedColumn<int>(
+    'resource_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _recordIdMeta = const VerificationMeta(
+    'recordId',
+  );
+  @override
+  late final GeneratedColumn<int> recordId = GeneratedColumn<int>(
+    'record_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _surahMeta = const VerificationMeta('surah');
+  @override
+  late final GeneratedColumn<int> surah = GeneratedColumn<int>(
+    'surah',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _ayahMeta = const VerificationMeta('ayah');
+  @override
+  late final GeneratedColumn<int> ayah = GeneratedColumn<int>(
+    'ayah',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _bodyMeta = const VerificationMeta('body');
+  @override
+  late final GeneratedColumn<String> body = GeneratedColumn<String>(
+    'body',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _footnotesJsonMeta = const VerificationMeta(
+    'footnotesJson',
+  );
+  @override
+  late final GeneratedColumn<String> footnotesJson = GeneratedColumn<String>(
+    'footnotes_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    resourceId,
+    recordId,
+    surah,
+    ayah,
+    body,
+    footnotesJson,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'quran_translations';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<QuranTranslationRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('resource_id')) {
+      context.handle(
+        _resourceIdMeta,
+        resourceId.isAcceptableOrUnknown(data['resource_id']!, _resourceIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_resourceIdMeta);
+    }
+    if (data.containsKey('record_id')) {
+      context.handle(
+        _recordIdMeta,
+        recordId.isAcceptableOrUnknown(data['record_id']!, _recordIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_recordIdMeta);
+    }
+    if (data.containsKey('surah')) {
+      context.handle(
+        _surahMeta,
+        surah.isAcceptableOrUnknown(data['surah']!, _surahMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_surahMeta);
+    }
+    if (data.containsKey('ayah')) {
+      context.handle(
+        _ayahMeta,
+        ayah.isAcceptableOrUnknown(data['ayah']!, _ayahMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_ayahMeta);
+    }
+    if (data.containsKey('body')) {
+      context.handle(
+        _bodyMeta,
+        body.isAcceptableOrUnknown(data['body']!, _bodyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bodyMeta);
+    }
+    if (data.containsKey('footnotes_json')) {
+      context.handle(
+        _footnotesJsonMeta,
+        footnotesJson.isAcceptableOrUnknown(
+          data['footnotes_json']!,
+          _footnotesJsonMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {resourceId, recordId};
+  @override
+  QuranTranslationRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return QuranTranslationRow(
+      resourceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}resource_id'],
+      )!,
+      recordId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}record_id'],
+      )!,
+      surah: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}surah'],
+      )!,
+      ayah: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}ayah'],
+      )!,
+      body: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}body'],
+      )!,
+      footnotesJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}footnotes_json'],
+      ),
+    );
+  }
+
+  @override
+  $QuranTranslationsTable createAlias(String alias) {
+    return $QuranTranslationsTable(attachedDatabase, alias);
+  }
+}
+
+class QuranTranslationRow extends DataClass
+    implements Insertable<QuranTranslationRow> {
+  final int resourceId;
+
+  /// The record's id at Quran Foundation (`record_key`).
+  final int recordId;
+  final int surah;
+  final int ayah;
+  final String body;
+
+  /// `foot_notes` as JSON, when there are any.
+  final String? footnotesJson;
+  const QuranTranslationRow({
+    required this.resourceId,
+    required this.recordId,
+    required this.surah,
+    required this.ayah,
+    required this.body,
+    this.footnotesJson,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['resource_id'] = Variable<int>(resourceId);
+    map['record_id'] = Variable<int>(recordId);
+    map['surah'] = Variable<int>(surah);
+    map['ayah'] = Variable<int>(ayah);
+    map['body'] = Variable<String>(body);
+    if (!nullToAbsent || footnotesJson != null) {
+      map['footnotes_json'] = Variable<String>(footnotesJson);
+    }
+    return map;
+  }
+
+  QuranTranslationsCompanion toCompanion(bool nullToAbsent) {
+    return QuranTranslationsCompanion(
+      resourceId: Value(resourceId),
+      recordId: Value(recordId),
+      surah: Value(surah),
+      ayah: Value(ayah),
+      body: Value(body),
+      footnotesJson: footnotesJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(footnotesJson),
+    );
+  }
+
+  factory QuranTranslationRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return QuranTranslationRow(
+      resourceId: serializer.fromJson<int>(json['resourceId']),
+      recordId: serializer.fromJson<int>(json['recordId']),
+      surah: serializer.fromJson<int>(json['surah']),
+      ayah: serializer.fromJson<int>(json['ayah']),
+      body: serializer.fromJson<String>(json['body']),
+      footnotesJson: serializer.fromJson<String?>(json['footnotesJson']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'resourceId': serializer.toJson<int>(resourceId),
+      'recordId': serializer.toJson<int>(recordId),
+      'surah': serializer.toJson<int>(surah),
+      'ayah': serializer.toJson<int>(ayah),
+      'body': serializer.toJson<String>(body),
+      'footnotesJson': serializer.toJson<String?>(footnotesJson),
+    };
+  }
+
+  QuranTranslationRow copyWith({
+    int? resourceId,
+    int? recordId,
+    int? surah,
+    int? ayah,
+    String? body,
+    Value<String?> footnotesJson = const Value.absent(),
+  }) => QuranTranslationRow(
+    resourceId: resourceId ?? this.resourceId,
+    recordId: recordId ?? this.recordId,
+    surah: surah ?? this.surah,
+    ayah: ayah ?? this.ayah,
+    body: body ?? this.body,
+    footnotesJson: footnotesJson.present
+        ? footnotesJson.value
+        : this.footnotesJson,
+  );
+  QuranTranslationRow copyWithCompanion(QuranTranslationsCompanion data) {
+    return QuranTranslationRow(
+      resourceId: data.resourceId.present
+          ? data.resourceId.value
+          : this.resourceId,
+      recordId: data.recordId.present ? data.recordId.value : this.recordId,
+      surah: data.surah.present ? data.surah.value : this.surah,
+      ayah: data.ayah.present ? data.ayah.value : this.ayah,
+      body: data.body.present ? data.body.value : this.body,
+      footnotesJson: data.footnotesJson.present
+          ? data.footnotesJson.value
+          : this.footnotesJson,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('QuranTranslationRow(')
+          ..write('resourceId: $resourceId, ')
+          ..write('recordId: $recordId, ')
+          ..write('surah: $surah, ')
+          ..write('ayah: $ayah, ')
+          ..write('body: $body, ')
+          ..write('footnotesJson: $footnotesJson')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(resourceId, recordId, surah, ayah, body, footnotesJson);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is QuranTranslationRow &&
+          other.resourceId == this.resourceId &&
+          other.recordId == this.recordId &&
+          other.surah == this.surah &&
+          other.ayah == this.ayah &&
+          other.body == this.body &&
+          other.footnotesJson == this.footnotesJson);
+}
+
+class QuranTranslationsCompanion extends UpdateCompanion<QuranTranslationRow> {
+  final Value<int> resourceId;
+  final Value<int> recordId;
+  final Value<int> surah;
+  final Value<int> ayah;
+  final Value<String> body;
+  final Value<String?> footnotesJson;
+  final Value<int> rowid;
+  const QuranTranslationsCompanion({
+    this.resourceId = const Value.absent(),
+    this.recordId = const Value.absent(),
+    this.surah = const Value.absent(),
+    this.ayah = const Value.absent(),
+    this.body = const Value.absent(),
+    this.footnotesJson = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  QuranTranslationsCompanion.insert({
+    required int resourceId,
+    required int recordId,
+    required int surah,
+    required int ayah,
+    required String body,
+    this.footnotesJson = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : resourceId = Value(resourceId),
+       recordId = Value(recordId),
+       surah = Value(surah),
+       ayah = Value(ayah),
+       body = Value(body);
+  static Insertable<QuranTranslationRow> custom({
+    Expression<int>? resourceId,
+    Expression<int>? recordId,
+    Expression<int>? surah,
+    Expression<int>? ayah,
+    Expression<String>? body,
+    Expression<String>? footnotesJson,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (resourceId != null) 'resource_id': resourceId,
+      if (recordId != null) 'record_id': recordId,
+      if (surah != null) 'surah': surah,
+      if (ayah != null) 'ayah': ayah,
+      if (body != null) 'body': body,
+      if (footnotesJson != null) 'footnotes_json': footnotesJson,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  QuranTranslationsCompanion copyWith({
+    Value<int>? resourceId,
+    Value<int>? recordId,
+    Value<int>? surah,
+    Value<int>? ayah,
+    Value<String>? body,
+    Value<String?>? footnotesJson,
+    Value<int>? rowid,
+  }) {
+    return QuranTranslationsCompanion(
+      resourceId: resourceId ?? this.resourceId,
+      recordId: recordId ?? this.recordId,
+      surah: surah ?? this.surah,
+      ayah: ayah ?? this.ayah,
+      body: body ?? this.body,
+      footnotesJson: footnotesJson ?? this.footnotesJson,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (resourceId.present) {
+      map['resource_id'] = Variable<int>(resourceId.value);
+    }
+    if (recordId.present) {
+      map['record_id'] = Variable<int>(recordId.value);
+    }
+    if (surah.present) {
+      map['surah'] = Variable<int>(surah.value);
+    }
+    if (ayah.present) {
+      map['ayah'] = Variable<int>(ayah.value);
+    }
+    if (body.present) {
+      map['body'] = Variable<String>(body.value);
+    }
+    if (footnotesJson.present) {
+      map['footnotes_json'] = Variable<String>(footnotesJson.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('QuranTranslationsCompanion(')
+          ..write('resourceId: $resourceId, ')
+          ..write('recordId: $recordId, ')
+          ..write('surah: $surah, ')
+          ..write('ayah: $ayah, ')
+          ..write('body: $body, ')
+          ..write('footnotesJson: $footnotesJson, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $TafsirEntriesTable extends TafsirEntries
+    with TableInfo<$TafsirEntriesTable, TafsirEntryRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TafsirEntriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _resourceIdMeta = const VerificationMeta(
+    'resourceId',
+  );
+  @override
+  late final GeneratedColumn<int> resourceId = GeneratedColumn<int>(
+    'resource_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _recordIdMeta = const VerificationMeta(
+    'recordId',
+  );
+  @override
+  late final GeneratedColumn<int> recordId = GeneratedColumn<int>(
+    'record_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _surahMeta = const VerificationMeta('surah');
+  @override
+  late final GeneratedColumn<int> surah = GeneratedColumn<int>(
+    'surah',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _ayahFromMeta = const VerificationMeta(
+    'ayahFrom',
+  );
+  @override
+  late final GeneratedColumn<int> ayahFrom = GeneratedColumn<int>(
+    'ayah_from',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _ayahToMeta = const VerificationMeta('ayahTo');
+  @override
+  late final GeneratedColumn<int> ayahTo = GeneratedColumn<int>(
+    'ayah_to',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _bodyMeta = const VerificationMeta('body');
+  @override
+  late final GeneratedColumn<String> body = GeneratedColumn<String>(
+    'body',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    resourceId,
+    recordId,
+    surah,
+    ayahFrom,
+    ayahTo,
+    body,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'tafsir_entries';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TafsirEntryRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('resource_id')) {
+      context.handle(
+        _resourceIdMeta,
+        resourceId.isAcceptableOrUnknown(data['resource_id']!, _resourceIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_resourceIdMeta);
+    }
+    if (data.containsKey('record_id')) {
+      context.handle(
+        _recordIdMeta,
+        recordId.isAcceptableOrUnknown(data['record_id']!, _recordIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_recordIdMeta);
+    }
+    if (data.containsKey('surah')) {
+      context.handle(
+        _surahMeta,
+        surah.isAcceptableOrUnknown(data['surah']!, _surahMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_surahMeta);
+    }
+    if (data.containsKey('ayah_from')) {
+      context.handle(
+        _ayahFromMeta,
+        ayahFrom.isAcceptableOrUnknown(data['ayah_from']!, _ayahFromMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_ayahFromMeta);
+    }
+    if (data.containsKey('ayah_to')) {
+      context.handle(
+        _ayahToMeta,
+        ayahTo.isAcceptableOrUnknown(data['ayah_to']!, _ayahToMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_ayahToMeta);
+    }
+    if (data.containsKey('body')) {
+      context.handle(
+        _bodyMeta,
+        body.isAcceptableOrUnknown(data['body']!, _bodyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bodyMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {resourceId, recordId};
+  @override
+  TafsirEntryRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TafsirEntryRow(
+      resourceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}resource_id'],
+      )!,
+      recordId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}record_id'],
+      )!,
+      surah: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}surah'],
+      )!,
+      ayahFrom: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}ayah_from'],
+      )!,
+      ayahTo: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}ayah_to'],
+      )!,
+      body: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}body'],
+      )!,
+    );
+  }
+
+  @override
+  $TafsirEntriesTable createAlias(String alias) {
+    return $TafsirEntriesTable(attachedDatabase, alias);
+  }
+}
+
+class TafsirEntryRow extends DataClass implements Insertable<TafsirEntryRow> {
+  final int resourceId;
+  final int recordId;
+  final int surah;
+  final int ayahFrom;
+  final int ayahTo;
+
+  /// HTML, as published.
+  final String body;
+  const TafsirEntryRow({
+    required this.resourceId,
+    required this.recordId,
+    required this.surah,
+    required this.ayahFrom,
+    required this.ayahTo,
+    required this.body,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['resource_id'] = Variable<int>(resourceId);
+    map['record_id'] = Variable<int>(recordId);
+    map['surah'] = Variable<int>(surah);
+    map['ayah_from'] = Variable<int>(ayahFrom);
+    map['ayah_to'] = Variable<int>(ayahTo);
+    map['body'] = Variable<String>(body);
+    return map;
+  }
+
+  TafsirEntriesCompanion toCompanion(bool nullToAbsent) {
+    return TafsirEntriesCompanion(
+      resourceId: Value(resourceId),
+      recordId: Value(recordId),
+      surah: Value(surah),
+      ayahFrom: Value(ayahFrom),
+      ayahTo: Value(ayahTo),
+      body: Value(body),
+    );
+  }
+
+  factory TafsirEntryRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TafsirEntryRow(
+      resourceId: serializer.fromJson<int>(json['resourceId']),
+      recordId: serializer.fromJson<int>(json['recordId']),
+      surah: serializer.fromJson<int>(json['surah']),
+      ayahFrom: serializer.fromJson<int>(json['ayahFrom']),
+      ayahTo: serializer.fromJson<int>(json['ayahTo']),
+      body: serializer.fromJson<String>(json['body']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'resourceId': serializer.toJson<int>(resourceId),
+      'recordId': serializer.toJson<int>(recordId),
+      'surah': serializer.toJson<int>(surah),
+      'ayahFrom': serializer.toJson<int>(ayahFrom),
+      'ayahTo': serializer.toJson<int>(ayahTo),
+      'body': serializer.toJson<String>(body),
+    };
+  }
+
+  TafsirEntryRow copyWith({
+    int? resourceId,
+    int? recordId,
+    int? surah,
+    int? ayahFrom,
+    int? ayahTo,
+    String? body,
+  }) => TafsirEntryRow(
+    resourceId: resourceId ?? this.resourceId,
+    recordId: recordId ?? this.recordId,
+    surah: surah ?? this.surah,
+    ayahFrom: ayahFrom ?? this.ayahFrom,
+    ayahTo: ayahTo ?? this.ayahTo,
+    body: body ?? this.body,
+  );
+  TafsirEntryRow copyWithCompanion(TafsirEntriesCompanion data) {
+    return TafsirEntryRow(
+      resourceId: data.resourceId.present
+          ? data.resourceId.value
+          : this.resourceId,
+      recordId: data.recordId.present ? data.recordId.value : this.recordId,
+      surah: data.surah.present ? data.surah.value : this.surah,
+      ayahFrom: data.ayahFrom.present ? data.ayahFrom.value : this.ayahFrom,
+      ayahTo: data.ayahTo.present ? data.ayahTo.value : this.ayahTo,
+      body: data.body.present ? data.body.value : this.body,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TafsirEntryRow(')
+          ..write('resourceId: $resourceId, ')
+          ..write('recordId: $recordId, ')
+          ..write('surah: $surah, ')
+          ..write('ayahFrom: $ayahFrom, ')
+          ..write('ayahTo: $ayahTo, ')
+          ..write('body: $body')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(resourceId, recordId, surah, ayahFrom, ayahTo, body);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TafsirEntryRow &&
+          other.resourceId == this.resourceId &&
+          other.recordId == this.recordId &&
+          other.surah == this.surah &&
+          other.ayahFrom == this.ayahFrom &&
+          other.ayahTo == this.ayahTo &&
+          other.body == this.body);
+}
+
+class TafsirEntriesCompanion extends UpdateCompanion<TafsirEntryRow> {
+  final Value<int> resourceId;
+  final Value<int> recordId;
+  final Value<int> surah;
+  final Value<int> ayahFrom;
+  final Value<int> ayahTo;
+  final Value<String> body;
+  final Value<int> rowid;
+  const TafsirEntriesCompanion({
+    this.resourceId = const Value.absent(),
+    this.recordId = const Value.absent(),
+    this.surah = const Value.absent(),
+    this.ayahFrom = const Value.absent(),
+    this.ayahTo = const Value.absent(),
+    this.body = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  TafsirEntriesCompanion.insert({
+    required int resourceId,
+    required int recordId,
+    required int surah,
+    required int ayahFrom,
+    required int ayahTo,
+    required String body,
+    this.rowid = const Value.absent(),
+  }) : resourceId = Value(resourceId),
+       recordId = Value(recordId),
+       surah = Value(surah),
+       ayahFrom = Value(ayahFrom),
+       ayahTo = Value(ayahTo),
+       body = Value(body);
+  static Insertable<TafsirEntryRow> custom({
+    Expression<int>? resourceId,
+    Expression<int>? recordId,
+    Expression<int>? surah,
+    Expression<int>? ayahFrom,
+    Expression<int>? ayahTo,
+    Expression<String>? body,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (resourceId != null) 'resource_id': resourceId,
+      if (recordId != null) 'record_id': recordId,
+      if (surah != null) 'surah': surah,
+      if (ayahFrom != null) 'ayah_from': ayahFrom,
+      if (ayahTo != null) 'ayah_to': ayahTo,
+      if (body != null) 'body': body,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  TafsirEntriesCompanion copyWith({
+    Value<int>? resourceId,
+    Value<int>? recordId,
+    Value<int>? surah,
+    Value<int>? ayahFrom,
+    Value<int>? ayahTo,
+    Value<String>? body,
+    Value<int>? rowid,
+  }) {
+    return TafsirEntriesCompanion(
+      resourceId: resourceId ?? this.resourceId,
+      recordId: recordId ?? this.recordId,
+      surah: surah ?? this.surah,
+      ayahFrom: ayahFrom ?? this.ayahFrom,
+      ayahTo: ayahTo ?? this.ayahTo,
+      body: body ?? this.body,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (resourceId.present) {
+      map['resource_id'] = Variable<int>(resourceId.value);
+    }
+    if (recordId.present) {
+      map['record_id'] = Variable<int>(recordId.value);
+    }
+    if (surah.present) {
+      map['surah'] = Variable<int>(surah.value);
+    }
+    if (ayahFrom.present) {
+      map['ayah_from'] = Variable<int>(ayahFrom.value);
+    }
+    if (ayahTo.present) {
+      map['ayah_to'] = Variable<int>(ayahTo.value);
+    }
+    if (body.present) {
+      map['body'] = Variable<String>(body.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TafsirEntriesCompanion(')
+          ..write('resourceId: $resourceId, ')
+          ..write('recordId: $recordId, ')
+          ..write('surah: $surah, ')
+          ..write('ayahFrom: $ayahFrom, ')
+          ..write('ayahTo: $ayahTo, ')
+          ..write('body: $body, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $WordTranslationsTable extends WordTranslations
+    with TableInfo<$WordTranslationsTable, WordTranslationRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $WordTranslationsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _resourceIdMeta = const VerificationMeta(
+    'resourceId',
+  );
+  @override
+  late final GeneratedColumn<int> resourceId = GeneratedColumn<int>(
+    'resource_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _recordIdMeta = const VerificationMeta(
+    'recordId',
+  );
+  @override
+  late final GeneratedColumn<int> recordId = GeneratedColumn<int>(
+    'record_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _wordIdMeta = const VerificationMeta('wordId');
+  @override
+  late final GeneratedColumn<int> wordId = GeneratedColumn<int>(
+    'word_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _bodyMeta = const VerificationMeta('body');
+  @override
+  late final GeneratedColumn<String> body = GeneratedColumn<String>(
+    'body',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [resourceId, recordId, wordId, body];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'word_translations';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<WordTranslationRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('resource_id')) {
+      context.handle(
+        _resourceIdMeta,
+        resourceId.isAcceptableOrUnknown(data['resource_id']!, _resourceIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_resourceIdMeta);
+    }
+    if (data.containsKey('record_id')) {
+      context.handle(
+        _recordIdMeta,
+        recordId.isAcceptableOrUnknown(data['record_id']!, _recordIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_recordIdMeta);
+    }
+    if (data.containsKey('word_id')) {
+      context.handle(
+        _wordIdMeta,
+        wordId.isAcceptableOrUnknown(data['word_id']!, _wordIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_wordIdMeta);
+    }
+    if (data.containsKey('body')) {
+      context.handle(
+        _bodyMeta,
+        body.isAcceptableOrUnknown(data['body']!, _bodyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bodyMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {resourceId, recordId};
+  @override
+  WordTranslationRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return WordTranslationRow(
+      resourceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}resource_id'],
+      )!,
+      recordId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}record_id'],
+      )!,
+      wordId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}word_id'],
+      )!,
+      body: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}body'],
+      )!,
+    );
+  }
+
+  @override
+  $WordTranslationsTable createAlias(String alias) {
+    return $WordTranslationsTable(attachedDatabase, alias);
+  }
+}
+
+class WordTranslationRow extends DataClass
+    implements Insertable<WordTranslationRow> {
+  final int resourceId;
+  final int recordId;
+  final int wordId;
+  final String body;
+  const WordTranslationRow({
+    required this.resourceId,
+    required this.recordId,
+    required this.wordId,
+    required this.body,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['resource_id'] = Variable<int>(resourceId);
+    map['record_id'] = Variable<int>(recordId);
+    map['word_id'] = Variable<int>(wordId);
+    map['body'] = Variable<String>(body);
+    return map;
+  }
+
+  WordTranslationsCompanion toCompanion(bool nullToAbsent) {
+    return WordTranslationsCompanion(
+      resourceId: Value(resourceId),
+      recordId: Value(recordId),
+      wordId: Value(wordId),
+      body: Value(body),
+    );
+  }
+
+  factory WordTranslationRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return WordTranslationRow(
+      resourceId: serializer.fromJson<int>(json['resourceId']),
+      recordId: serializer.fromJson<int>(json['recordId']),
+      wordId: serializer.fromJson<int>(json['wordId']),
+      body: serializer.fromJson<String>(json['body']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'resourceId': serializer.toJson<int>(resourceId),
+      'recordId': serializer.toJson<int>(recordId),
+      'wordId': serializer.toJson<int>(wordId),
+      'body': serializer.toJson<String>(body),
+    };
+  }
+
+  WordTranslationRow copyWith({
+    int? resourceId,
+    int? recordId,
+    int? wordId,
+    String? body,
+  }) => WordTranslationRow(
+    resourceId: resourceId ?? this.resourceId,
+    recordId: recordId ?? this.recordId,
+    wordId: wordId ?? this.wordId,
+    body: body ?? this.body,
+  );
+  WordTranslationRow copyWithCompanion(WordTranslationsCompanion data) {
+    return WordTranslationRow(
+      resourceId: data.resourceId.present
+          ? data.resourceId.value
+          : this.resourceId,
+      recordId: data.recordId.present ? data.recordId.value : this.recordId,
+      wordId: data.wordId.present ? data.wordId.value : this.wordId,
+      body: data.body.present ? data.body.value : this.body,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('WordTranslationRow(')
+          ..write('resourceId: $resourceId, ')
+          ..write('recordId: $recordId, ')
+          ..write('wordId: $wordId, ')
+          ..write('body: $body')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(resourceId, recordId, wordId, body);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is WordTranslationRow &&
+          other.resourceId == this.resourceId &&
+          other.recordId == this.recordId &&
+          other.wordId == this.wordId &&
+          other.body == this.body);
+}
+
+class WordTranslationsCompanion extends UpdateCompanion<WordTranslationRow> {
+  final Value<int> resourceId;
+  final Value<int> recordId;
+  final Value<int> wordId;
+  final Value<String> body;
+  final Value<int> rowid;
+  const WordTranslationsCompanion({
+    this.resourceId = const Value.absent(),
+    this.recordId = const Value.absent(),
+    this.wordId = const Value.absent(),
+    this.body = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  WordTranslationsCompanion.insert({
+    required int resourceId,
+    required int recordId,
+    required int wordId,
+    required String body,
+    this.rowid = const Value.absent(),
+  }) : resourceId = Value(resourceId),
+       recordId = Value(recordId),
+       wordId = Value(wordId),
+       body = Value(body);
+  static Insertable<WordTranslationRow> custom({
+    Expression<int>? resourceId,
+    Expression<int>? recordId,
+    Expression<int>? wordId,
+    Expression<String>? body,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (resourceId != null) 'resource_id': resourceId,
+      if (recordId != null) 'record_id': recordId,
+      if (wordId != null) 'word_id': wordId,
+      if (body != null) 'body': body,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  WordTranslationsCompanion copyWith({
+    Value<int>? resourceId,
+    Value<int>? recordId,
+    Value<int>? wordId,
+    Value<String>? body,
+    Value<int>? rowid,
+  }) {
+    return WordTranslationsCompanion(
+      resourceId: resourceId ?? this.resourceId,
+      recordId: recordId ?? this.recordId,
+      wordId: wordId ?? this.wordId,
+      body: body ?? this.body,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (resourceId.present) {
+      map['resource_id'] = Variable<int>(resourceId.value);
+    }
+    if (recordId.present) {
+      map['record_id'] = Variable<int>(recordId.value);
+    }
+    if (wordId.present) {
+      map['word_id'] = Variable<int>(wordId.value);
+    }
+    if (body.present) {
+      map['body'] = Variable<String>(body.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('WordTranslationsCompanion(')
+          ..write('resourceId: $resourceId, ')
+          ..write('recordId: $recordId, ')
+          ..write('wordId: $wordId, ')
+          ..write('body: $body, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $QuranWordsTable extends QuranWords
+    with TableInfo<$QuranWordsTable, QuranWordRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $QuranWordsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _wordIdMeta = const VerificationMeta('wordId');
+  @override
+  late final GeneratedColumn<int> wordId = GeneratedColumn<int>(
+    'word_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _surahMeta = const VerificationMeta('surah');
+  @override
+  late final GeneratedColumn<int> surah = GeneratedColumn<int>(
+    'surah',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _ayahMeta = const VerificationMeta('ayah');
+  @override
+  late final GeneratedColumn<int> ayah = GeneratedColumn<int>(
+    'ayah',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [wordId, surah, ayah, position];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'quran_words';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<QuranWordRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('word_id')) {
+      context.handle(
+        _wordIdMeta,
+        wordId.isAcceptableOrUnknown(data['word_id']!, _wordIdMeta),
+      );
+    }
+    if (data.containsKey('surah')) {
+      context.handle(
+        _surahMeta,
+        surah.isAcceptableOrUnknown(data['surah']!, _surahMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_surahMeta);
+    }
+    if (data.containsKey('ayah')) {
+      context.handle(
+        _ayahMeta,
+        ayah.isAcceptableOrUnknown(data['ayah']!, _ayahMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_ayahMeta);
+    }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_positionMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {wordId};
+  @override
+  QuranWordRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return QuranWordRow(
+      wordId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}word_id'],
+      )!,
+      surah: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}surah'],
+      )!,
+      ayah: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}ayah'],
+      )!,
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      )!,
+    );
+  }
+
+  @override
+  $QuranWordsTable createAlias(String alias) {
+    return $QuranWordsTable(attachedDatabase, alias);
+  }
+}
+
+class QuranWordRow extends DataClass implements Insertable<QuranWordRow> {
+  final int wordId;
+  final int surah;
+  final int ayah;
+  final int position;
+  const QuranWordRow({
+    required this.wordId,
+    required this.surah,
+    required this.ayah,
+    required this.position,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['word_id'] = Variable<int>(wordId);
+    map['surah'] = Variable<int>(surah);
+    map['ayah'] = Variable<int>(ayah);
+    map['position'] = Variable<int>(position);
+    return map;
+  }
+
+  QuranWordsCompanion toCompanion(bool nullToAbsent) {
+    return QuranWordsCompanion(
+      wordId: Value(wordId),
+      surah: Value(surah),
+      ayah: Value(ayah),
+      position: Value(position),
+    );
+  }
+
+  factory QuranWordRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return QuranWordRow(
+      wordId: serializer.fromJson<int>(json['wordId']),
+      surah: serializer.fromJson<int>(json['surah']),
+      ayah: serializer.fromJson<int>(json['ayah']),
+      position: serializer.fromJson<int>(json['position']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'wordId': serializer.toJson<int>(wordId),
+      'surah': serializer.toJson<int>(surah),
+      'ayah': serializer.toJson<int>(ayah),
+      'position': serializer.toJson<int>(position),
+    };
+  }
+
+  QuranWordRow copyWith({int? wordId, int? surah, int? ayah, int? position}) =>
+      QuranWordRow(
+        wordId: wordId ?? this.wordId,
+        surah: surah ?? this.surah,
+        ayah: ayah ?? this.ayah,
+        position: position ?? this.position,
+      );
+  QuranWordRow copyWithCompanion(QuranWordsCompanion data) {
+    return QuranWordRow(
+      wordId: data.wordId.present ? data.wordId.value : this.wordId,
+      surah: data.surah.present ? data.surah.value : this.surah,
+      ayah: data.ayah.present ? data.ayah.value : this.ayah,
+      position: data.position.present ? data.position.value : this.position,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('QuranWordRow(')
+          ..write('wordId: $wordId, ')
+          ..write('surah: $surah, ')
+          ..write('ayah: $ayah, ')
+          ..write('position: $position')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(wordId, surah, ayah, position);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is QuranWordRow &&
+          other.wordId == this.wordId &&
+          other.surah == this.surah &&
+          other.ayah == this.ayah &&
+          other.position == this.position);
+}
+
+class QuranWordsCompanion extends UpdateCompanion<QuranWordRow> {
+  final Value<int> wordId;
+  final Value<int> surah;
+  final Value<int> ayah;
+  final Value<int> position;
+  const QuranWordsCompanion({
+    this.wordId = const Value.absent(),
+    this.surah = const Value.absent(),
+    this.ayah = const Value.absent(),
+    this.position = const Value.absent(),
+  });
+  QuranWordsCompanion.insert({
+    this.wordId = const Value.absent(),
+    required int surah,
+    required int ayah,
+    required int position,
+  }) : surah = Value(surah),
+       ayah = Value(ayah),
+       position = Value(position);
+  static Insertable<QuranWordRow> custom({
+    Expression<int>? wordId,
+    Expression<int>? surah,
+    Expression<int>? ayah,
+    Expression<int>? position,
+  }) {
+    return RawValuesInsertable({
+      if (wordId != null) 'word_id': wordId,
+      if (surah != null) 'surah': surah,
+      if (ayah != null) 'ayah': ayah,
+      if (position != null) 'position': position,
+    });
+  }
+
+  QuranWordsCompanion copyWith({
+    Value<int>? wordId,
+    Value<int>? surah,
+    Value<int>? ayah,
+    Value<int>? position,
+  }) {
+    return QuranWordsCompanion(
+      wordId: wordId ?? this.wordId,
+      surah: surah ?? this.surah,
+      ayah: ayah ?? this.ayah,
+      position: position ?? this.position,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (wordId.present) {
+      map['word_id'] = Variable<int>(wordId.value);
+    }
+    if (surah.present) {
+      map['surah'] = Variable<int>(surah.value);
+    }
+    if (ayah.present) {
+      map['ayah'] = Variable<int>(ayah.value);
+    }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('QuranWordsCompanion(')
+          ..write('wordId: $wordId, ')
+          ..write('surah: $surah, ')
+          ..write('ayah: $ayah, ')
+          ..write('position: $position')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class AyahSearch extends Table
     with
         TableInfo<AyahSearch, AyahSearchData>,
@@ -4110,6 +8682,433 @@ class ReadingSessionsCompanion extends UpdateCompanion<ReadingSessionRow> {
   }
 }
 
+class $HadithBookmarksTable extends HadithBookmarks
+    with TableInfo<$HadithBookmarksTable, HadithBookmarkRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $HadithBookmarksTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> updatedAt =
+      GeneratedColumn<int>(
+        'updated_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($HadithBookmarksTable.$converterupdatedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime?, int> deletedAt =
+      GeneratedColumn<int>(
+        'deleted_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<DateTime?>($HadithBookmarksTable.$converterdeletedAtn);
+  static const VerificationMeta _deviceIdMeta = const VerificationMeta(
+    'deviceId',
+  );
+  @override
+  late final GeneratedColumn<String> deviceId = GeneratedColumn<String>(
+    'device_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _hadithKeyMeta = const VerificationMeta(
+    'hadithKey',
+  );
+  @override
+  late final GeneratedColumn<String> hadithKey = GeneratedColumn<String>(
+    'hadith_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    updatedAt,
+    deletedAt,
+    deviceId,
+    userId,
+    hadithKey,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'hadith_bookmarks';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<HadithBookmarkRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('device_id')) {
+      context.handle(
+        _deviceIdMeta,
+        deviceId.isAcceptableOrUnknown(data['device_id']!, _deviceIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_deviceIdMeta);
+    }
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
+    }
+    if (data.containsKey('hadith_key')) {
+      context.handle(
+        _hadithKeyMeta,
+        hadithKey.isAcceptableOrUnknown(data['hadith_key']!, _hadithKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_hadithKeyMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {hadithKey},
+  ];
+  @override
+  HadithBookmarkRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return HadithBookmarkRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      updatedAt: $HadithBookmarksTable.$converterupdatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}updated_at'],
+        )!,
+      ),
+      deletedAt: $HadithBookmarksTable.$converterdeletedAtn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}deleted_at'],
+        ),
+      ),
+      deviceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}device_id'],
+      )!,
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_id'],
+      ),
+      hadithKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}hadith_key'],
+      )!,
+    );
+  }
+
+  @override
+  $HadithBookmarksTable createAlias(String alias) {
+    return $HadithBookmarksTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $converterupdatedAt =
+      const UtcDateTimeConverter();
+  static TypeConverter<DateTime, int> $converterdeletedAt =
+      const UtcDateTimeConverter();
+  static TypeConverter<DateTime?, int?> $converterdeletedAtn =
+      NullAwareTypeConverter.wrap($converterdeletedAt);
+}
+
+class HadithBookmarkRow extends DataClass
+    implements Insertable<HadithBookmarkRow> {
+  /// UUID generated on the device.
+  final String id;
+
+  /// Set on every write (UTC).
+  final DateTime updatedAt;
+
+  /// Null while the row is live; the deletion time once soft-deleted.
+  final DateTime? deletedAt;
+
+  /// Installation that last wrote the row.
+  final String deviceId;
+
+  /// Null while the app runs as the local user.
+  final String? userId;
+  final String hadithKey;
+  const HadithBookmarkRow({
+    required this.id,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.deviceId,
+    this.userId,
+    required this.hadithKey,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    {
+      map['updated_at'] = Variable<int>(
+        $HadithBookmarksTable.$converterupdatedAt.toSql(updatedAt),
+      );
+    }
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<int>(
+        $HadithBookmarksTable.$converterdeletedAtn.toSql(deletedAt),
+      );
+    }
+    map['device_id'] = Variable<String>(deviceId);
+    if (!nullToAbsent || userId != null) {
+      map['user_id'] = Variable<String>(userId);
+    }
+    map['hadith_key'] = Variable<String>(hadithKey);
+    return map;
+  }
+
+  HadithBookmarksCompanion toCompanion(bool nullToAbsent) {
+    return HadithBookmarksCompanion(
+      id: Value(id),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      deviceId: Value(deviceId),
+      userId: userId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(userId),
+      hadithKey: Value(hadithKey),
+    );
+  }
+
+  factory HadithBookmarkRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return HadithBookmarkRow(
+      id: serializer.fromJson<String>(json['id']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      deviceId: serializer.fromJson<String>(json['deviceId']),
+      userId: serializer.fromJson<String?>(json['userId']),
+      hadithKey: serializer.fromJson<String>(json['hadithKey']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'deviceId': serializer.toJson<String>(deviceId),
+      'userId': serializer.toJson<String?>(userId),
+      'hadithKey': serializer.toJson<String>(hadithKey),
+    };
+  }
+
+  HadithBookmarkRow copyWith({
+    String? id,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? deviceId,
+    Value<String?> userId = const Value.absent(),
+    String? hadithKey,
+  }) => HadithBookmarkRow(
+    id: id ?? this.id,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    deviceId: deviceId ?? this.deviceId,
+    userId: userId.present ? userId.value : this.userId,
+    hadithKey: hadithKey ?? this.hadithKey,
+  );
+  HadithBookmarkRow copyWithCompanion(HadithBookmarksCompanion data) {
+    return HadithBookmarkRow(
+      id: data.id.present ? data.id.value : this.id,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      deviceId: data.deviceId.present ? data.deviceId.value : this.deviceId,
+      userId: data.userId.present ? data.userId.value : this.userId,
+      hadithKey: data.hadithKey.present ? data.hadithKey.value : this.hadithKey,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HadithBookmarkRow(')
+          ..write('id: $id, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('deviceId: $deviceId, ')
+          ..write('userId: $userId, ')
+          ..write('hadithKey: $hadithKey')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, updatedAt, deletedAt, deviceId, userId, hadithKey);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is HadithBookmarkRow &&
+          other.id == this.id &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.deviceId == this.deviceId &&
+          other.userId == this.userId &&
+          other.hadithKey == this.hadithKey);
+}
+
+class HadithBookmarksCompanion extends UpdateCompanion<HadithBookmarkRow> {
+  final Value<String> id;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> deviceId;
+  final Value<String?> userId;
+  final Value<String> hadithKey;
+  final Value<int> rowid;
+  const HadithBookmarksCompanion({
+    this.id = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.deviceId = const Value.absent(),
+    this.userId = const Value.absent(),
+    this.hadithKey = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  HadithBookmarksCompanion.insert({
+    required String id,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String deviceId,
+    this.userId = const Value.absent(),
+    required String hadithKey,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       updatedAt = Value(updatedAt),
+       deviceId = Value(deviceId),
+       hadithKey = Value(hadithKey);
+  static Insertable<HadithBookmarkRow> custom({
+    Expression<String>? id,
+    Expression<int>? updatedAt,
+    Expression<int>? deletedAt,
+    Expression<String>? deviceId,
+    Expression<String>? userId,
+    Expression<String>? hadithKey,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (deviceId != null) 'device_id': deviceId,
+      if (userId != null) 'user_id': userId,
+      if (hadithKey != null) 'hadith_key': hadithKey,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  HadithBookmarksCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? deviceId,
+    Value<String?>? userId,
+    Value<String>? hadithKey,
+    Value<int>? rowid,
+  }) {
+    return HadithBookmarksCompanion(
+      id: id ?? this.id,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      deviceId: deviceId ?? this.deviceId,
+      userId: userId ?? this.userId,
+      hadithKey: hadithKey ?? this.hadithKey,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(
+        $HadithBookmarksTable.$converterupdatedAt.toSql(updatedAt.value),
+      );
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<int>(
+        $HadithBookmarksTable.$converterdeletedAtn.toSql(deletedAt.value),
+      );
+    }
+    if (deviceId.present) {
+      map['device_id'] = Variable<String>(deviceId.value);
+    }
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
+    }
+    if (hadithKey.present) {
+      map['hadith_key'] = Variable<String>(hadithKey.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HadithBookmarksCompanion(')
+          ..write('id: $id, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('deviceId: $deviceId, ')
+          ..write('userId: $userId, ')
+          ..write('hadithKey: $hadithKey, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $TracksTable extends Tracks with TableInfo<$TracksTable, TrackRow> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -5447,6 +10446,43 @@ class DeviceSettingsCompanion extends UpdateCompanion<DeviceSettingRow> {
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
+  late final HadithSearch hadithSearch = HadithSearch(this);
+  late final $HadithsTable hadiths = $HadithsTable(this);
+  late final $HadithCollectionsTable hadithCollections =
+      $HadithCollectionsTable(this);
+  late final $ContentPacksTable contentPacks = $ContentPacksTable(this);
+  late final $HadithCategoriesTable hadithCategories = $HadithCategoriesTable(
+    this,
+  );
+  late final $HadithCategoryLinksTable hadithCategoryLinks =
+      $HadithCategoryLinksTable(this);
+  late final $QuranTranslationsTable quranTranslations =
+      $QuranTranslationsTable(this);
+  late final $TafsirEntriesTable tafsirEntries = $TafsirEntriesTable(this);
+  late final $WordTranslationsTable wordTranslations = $WordTranslationsTable(
+    this,
+  );
+  late final $QuranWordsTable quranWords = $QuranWordsTable(this);
+  late final Index hadithsOrder = Index(
+    'hadiths_order',
+    'CREATE INDEX hadiths_order ON hadiths (collection_id, sort_order)',
+  );
+  late final Index quranTranslationsAyah = Index(
+    'quran_translations_ayah',
+    'CREATE INDEX quran_translations_ayah ON quran_translations (resource_id, surah, ayah)',
+  );
+  late final Index tafsirEntriesAyah = Index(
+    'tafsir_entries_ayah',
+    'CREATE INDEX tafsir_entries_ayah ON tafsir_entries (resource_id, surah, ayah_from)',
+  );
+  late final Index wordTranslationsWord = Index(
+    'word_translations_word',
+    'CREATE INDEX word_translations_word ON word_translations (resource_id, word_id)',
+  );
+  late final Index quranWordsAyah = Index(
+    'quran_words_ayah',
+    'CREATE INDEX quran_words_ayah ON quran_words (surah, ayah)',
+  );
   late final AyahSearch ayahSearch = AyahSearch(this);
   late final $AyahsTable ayahs = $AyahsTable(this);
   late final $SurahsTable surahs = $SurahsTable(this);
@@ -5458,6 +10494,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ReadingSessionsTable readingSessions = $ReadingSessionsTable(
     this,
   );
+  late final $HadithBookmarksTable hadithBookmarks = $HadithBookmarksTable(
+    this,
+  );
   late final $TracksTable tracks = $TracksTable(this);
   late final $DownloadItemsTable downloadItems = $DownloadItemsTable(this);
   late final $DeviceSettingsTable deviceSettings = $DeviceSettingsTable(this);
@@ -5465,6 +10504,26 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'playlist_items_order',
     'CREATE INDEX playlist_items_order ON playlist_items (playlist_id, position)',
   );
+  Selectable<SearchHadithsResult> searchHadiths(String query, int limit) {
+    return customSelect(
+      'SELECT h.id, h.collection_id, h.hadith_key, h.number, h.title, h.title_arabic, h.text_arabic, h.text_english, c.title AS collection_title FROM hadith_search AS f INNER JOIN hadiths AS h ON h.id = f."rowid" INNER JOIN hadith_collections AS c ON c.id = h.collection_id WHERE hadith_search MATCH ?1 ORDER BY bm25(hadith_search), h.collection_id, h.sort_order LIMIT ?2',
+      variables: [Variable<String>(query), Variable<int>(limit)],
+      readsFrom: {hadiths, hadithCollections, hadithSearch},
+    ).map(
+      (QueryRow row) => SearchHadithsResult(
+        id: row.read<int>('id'),
+        collectionId: row.read<String>('collection_id'),
+        hadithKey: row.read<String>('hadith_key'),
+        number: row.read<String>('number'),
+        title: row.readNullable<String>('title'),
+        titleArabic: row.readNullable<String>('title_arabic'),
+        textArabic: row.readNullable<String>('text_arabic'),
+        textEnglish: row.readNullable<String>('text_english'),
+        collectionTitle: row.read<String>('collection_title'),
+      ),
+    );
+  }
+
   Selectable<SearchAyahsResult> searchAyahs(String query, int limit) {
     return customSelect(
       'SELECT a.surah_number, a.ayah_number, a.arabic_text, a.translation, s.english_name, s.name AS surah_name FROM ayah_search AS f INNER JOIN ayahs AS a ON a.surah_number = f."rowid" / 1000 AND a.ayah_number = f."rowid" % 1000 INNER JOIN surahs AS s ON s.number = a.surah_number WHERE ayah_search MATCH ?1 ORDER BY bm25(ayah_search), a.surah_number, a.ayah_number LIMIT ?2',
@@ -5487,6 +10546,21 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
+    hadithSearch,
+    hadiths,
+    hadithCollections,
+    contentPacks,
+    hadithCategories,
+    hadithCategoryLinks,
+    quranTranslations,
+    tafsirEntries,
+    wordTranslations,
+    quranWords,
+    hadithsOrder,
+    quranTranslationsAyah,
+    tafsirEntriesAyah,
+    wordTranslationsWord,
+    quranWordsAyah,
     ayahSearch,
     ayahs,
     surahs,
@@ -5496,6 +10570,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     playlistItems,
     trackStates,
     readingSessions,
+    hadithBookmarks,
     tracks,
     downloadItems,
     deviceSettings,
@@ -5503,6 +10578,2422 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   ];
 }
 
+typedef $HadithSearchCreateCompanionBuilder =
+    HadithSearchCompanion Function({
+      required String arabic,
+      required String english,
+      Value<int> rowid,
+    });
+typedef $HadithSearchUpdateCompanionBuilder =
+    HadithSearchCompanion Function({
+      Value<String> arabic,
+      Value<String> english,
+      Value<int> rowid,
+    });
+
+class $HadithSearchFilterComposer
+    extends Composer<_$AppDatabase, HadithSearch> {
+  $HadithSearchFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get arabic => $composableBuilder(
+    column: $table.arabic,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get english => $composableBuilder(
+    column: $table.english,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $HadithSearchOrderingComposer
+    extends Composer<_$AppDatabase, HadithSearch> {
+  $HadithSearchOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get arabic => $composableBuilder(
+    column: $table.arabic,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get english => $composableBuilder(
+    column: $table.english,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $HadithSearchAnnotationComposer
+    extends Composer<_$AppDatabase, HadithSearch> {
+  $HadithSearchAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get arabic =>
+      $composableBuilder(column: $table.arabic, builder: (column) => column);
+
+  GeneratedColumn<String> get english =>
+      $composableBuilder(column: $table.english, builder: (column) => column);
+}
+
+class $HadithSearchTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          HadithSearch,
+          HadithSearchData,
+          $HadithSearchFilterComposer,
+          $HadithSearchOrderingComposer,
+          $HadithSearchAnnotationComposer,
+          $HadithSearchCreateCompanionBuilder,
+          $HadithSearchUpdateCompanionBuilder,
+          (
+            HadithSearchData,
+            BaseReferences<_$AppDatabase, HadithSearch, HadithSearchData>,
+          ),
+          HadithSearchData,
+          PrefetchHooks Function()
+        > {
+  $HadithSearchTableManager(_$AppDatabase db, HadithSearch table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $HadithSearchFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $HadithSearchOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $HadithSearchAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> arabic = const Value.absent(),
+                Value<String> english = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => HadithSearchCompanion(
+                arabic: arabic,
+                english: english,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String arabic,
+                required String english,
+                Value<int> rowid = const Value.absent(),
+              }) => HadithSearchCompanion.insert(
+                arabic: arabic,
+                english: english,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $HadithSearchProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      HadithSearch,
+      HadithSearchData,
+      $HadithSearchFilterComposer,
+      $HadithSearchOrderingComposer,
+      $HadithSearchAnnotationComposer,
+      $HadithSearchCreateCompanionBuilder,
+      $HadithSearchUpdateCompanionBuilder,
+      (
+        HadithSearchData,
+        BaseReferences<_$AppDatabase, HadithSearch, HadithSearchData>,
+      ),
+      HadithSearchData,
+      PrefetchHooks Function()
+    >;
+typedef $$HadithsTableCreateCompanionBuilder =
+    HadithsCompanion Function({
+      Value<int> id,
+      required String collectionId,
+      required String hadithKey,
+      required String number,
+      required int sortOrder,
+      Value<int?> sectionId,
+      Value<String?> title,
+      Value<String?> titleArabic,
+      Value<String?> textArabic,
+      Value<String?> textEnglish,
+      Value<String?> explanation,
+      Value<String?> explanationArabic,
+      Value<String?> benefits,
+      Value<String?> benefitsArabic,
+      Value<String?> grade,
+      Value<String?> gradeArabic,
+      Value<String?> gradesJson,
+      Value<String?> takhrij,
+      Value<String?> takhrijArabic,
+      Value<String?> link,
+    });
+typedef $$HadithsTableUpdateCompanionBuilder =
+    HadithsCompanion Function({
+      Value<int> id,
+      Value<String> collectionId,
+      Value<String> hadithKey,
+      Value<String> number,
+      Value<int> sortOrder,
+      Value<int?> sectionId,
+      Value<String?> title,
+      Value<String?> titleArabic,
+      Value<String?> textArabic,
+      Value<String?> textEnglish,
+      Value<String?> explanation,
+      Value<String?> explanationArabic,
+      Value<String?> benefits,
+      Value<String?> benefitsArabic,
+      Value<String?> grade,
+      Value<String?> gradeArabic,
+      Value<String?> gradesJson,
+      Value<String?> takhrij,
+      Value<String?> takhrijArabic,
+      Value<String?> link,
+    });
+
+class $$HadithsTableFilterComposer
+    extends Composer<_$AppDatabase, $HadithsTable> {
+  $$HadithsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get collectionId => $composableBuilder(
+    column: $table.collectionId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get hadithKey => $composableBuilder(
+    column: $table.hadithKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get number => $composableBuilder(
+    column: $table.number,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sectionId => $composableBuilder(
+    column: $table.sectionId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get titleArabic => $composableBuilder(
+    column: $table.titleArabic,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get textArabic => $composableBuilder(
+    column: $table.textArabic,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get textEnglish => $composableBuilder(
+    column: $table.textEnglish,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get explanation => $composableBuilder(
+    column: $table.explanation,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get explanationArabic => $composableBuilder(
+    column: $table.explanationArabic,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get benefits => $composableBuilder(
+    column: $table.benefits,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get benefitsArabic => $composableBuilder(
+    column: $table.benefitsArabic,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get grade => $composableBuilder(
+    column: $table.grade,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get gradeArabic => $composableBuilder(
+    column: $table.gradeArabic,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get gradesJson => $composableBuilder(
+    column: $table.gradesJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get takhrij => $composableBuilder(
+    column: $table.takhrij,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get takhrijArabic => $composableBuilder(
+    column: $table.takhrijArabic,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get link => $composableBuilder(
+    column: $table.link,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$HadithsTableOrderingComposer
+    extends Composer<_$AppDatabase, $HadithsTable> {
+  $$HadithsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get collectionId => $composableBuilder(
+    column: $table.collectionId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get hadithKey => $composableBuilder(
+    column: $table.hadithKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get number => $composableBuilder(
+    column: $table.number,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sectionId => $composableBuilder(
+    column: $table.sectionId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get titleArabic => $composableBuilder(
+    column: $table.titleArabic,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get textArabic => $composableBuilder(
+    column: $table.textArabic,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get textEnglish => $composableBuilder(
+    column: $table.textEnglish,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get explanation => $composableBuilder(
+    column: $table.explanation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get explanationArabic => $composableBuilder(
+    column: $table.explanationArabic,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get benefits => $composableBuilder(
+    column: $table.benefits,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get benefitsArabic => $composableBuilder(
+    column: $table.benefitsArabic,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get grade => $composableBuilder(
+    column: $table.grade,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get gradeArabic => $composableBuilder(
+    column: $table.gradeArabic,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get gradesJson => $composableBuilder(
+    column: $table.gradesJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get takhrij => $composableBuilder(
+    column: $table.takhrij,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get takhrijArabic => $composableBuilder(
+    column: $table.takhrijArabic,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get link => $composableBuilder(
+    column: $table.link,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$HadithsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $HadithsTable> {
+  $$HadithsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get collectionId => $composableBuilder(
+    column: $table.collectionId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get hadithKey =>
+      $composableBuilder(column: $table.hadithKey, builder: (column) => column);
+
+  GeneratedColumn<String> get number =>
+      $composableBuilder(column: $table.number, builder: (column) => column);
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  GeneratedColumn<int> get sectionId =>
+      $composableBuilder(column: $table.sectionId, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get titleArabic => $composableBuilder(
+    column: $table.titleArabic,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get textArabic => $composableBuilder(
+    column: $table.textArabic,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get textEnglish => $composableBuilder(
+    column: $table.textEnglish,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get explanation => $composableBuilder(
+    column: $table.explanation,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get explanationArabic => $composableBuilder(
+    column: $table.explanationArabic,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get benefits =>
+      $composableBuilder(column: $table.benefits, builder: (column) => column);
+
+  GeneratedColumn<String> get benefitsArabic => $composableBuilder(
+    column: $table.benefitsArabic,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get grade =>
+      $composableBuilder(column: $table.grade, builder: (column) => column);
+
+  GeneratedColumn<String> get gradeArabic => $composableBuilder(
+    column: $table.gradeArabic,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get gradesJson => $composableBuilder(
+    column: $table.gradesJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get takhrij =>
+      $composableBuilder(column: $table.takhrij, builder: (column) => column);
+
+  GeneratedColumn<String> get takhrijArabic => $composableBuilder(
+    column: $table.takhrijArabic,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get link =>
+      $composableBuilder(column: $table.link, builder: (column) => column);
+}
+
+class $$HadithsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $HadithsTable,
+          HadithRow,
+          $$HadithsTableFilterComposer,
+          $$HadithsTableOrderingComposer,
+          $$HadithsTableAnnotationComposer,
+          $$HadithsTableCreateCompanionBuilder,
+          $$HadithsTableUpdateCompanionBuilder,
+          (HadithRow, BaseReferences<_$AppDatabase, $HadithsTable, HadithRow>),
+          HadithRow,
+          PrefetchHooks Function()
+        > {
+  $$HadithsTableTableManager(_$AppDatabase db, $HadithsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$HadithsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$HadithsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$HadithsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> collectionId = const Value.absent(),
+                Value<String> hadithKey = const Value.absent(),
+                Value<String> number = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                Value<int?> sectionId = const Value.absent(),
+                Value<String?> title = const Value.absent(),
+                Value<String?> titleArabic = const Value.absent(),
+                Value<String?> textArabic = const Value.absent(),
+                Value<String?> textEnglish = const Value.absent(),
+                Value<String?> explanation = const Value.absent(),
+                Value<String?> explanationArabic = const Value.absent(),
+                Value<String?> benefits = const Value.absent(),
+                Value<String?> benefitsArabic = const Value.absent(),
+                Value<String?> grade = const Value.absent(),
+                Value<String?> gradeArabic = const Value.absent(),
+                Value<String?> gradesJson = const Value.absent(),
+                Value<String?> takhrij = const Value.absent(),
+                Value<String?> takhrijArabic = const Value.absent(),
+                Value<String?> link = const Value.absent(),
+              }) => HadithsCompanion(
+                id: id,
+                collectionId: collectionId,
+                hadithKey: hadithKey,
+                number: number,
+                sortOrder: sortOrder,
+                sectionId: sectionId,
+                title: title,
+                titleArabic: titleArabic,
+                textArabic: textArabic,
+                textEnglish: textEnglish,
+                explanation: explanation,
+                explanationArabic: explanationArabic,
+                benefits: benefits,
+                benefitsArabic: benefitsArabic,
+                grade: grade,
+                gradeArabic: gradeArabic,
+                gradesJson: gradesJson,
+                takhrij: takhrij,
+                takhrijArabic: takhrijArabic,
+                link: link,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String collectionId,
+                required String hadithKey,
+                required String number,
+                required int sortOrder,
+                Value<int?> sectionId = const Value.absent(),
+                Value<String?> title = const Value.absent(),
+                Value<String?> titleArabic = const Value.absent(),
+                Value<String?> textArabic = const Value.absent(),
+                Value<String?> textEnglish = const Value.absent(),
+                Value<String?> explanation = const Value.absent(),
+                Value<String?> explanationArabic = const Value.absent(),
+                Value<String?> benefits = const Value.absent(),
+                Value<String?> benefitsArabic = const Value.absent(),
+                Value<String?> grade = const Value.absent(),
+                Value<String?> gradeArabic = const Value.absent(),
+                Value<String?> gradesJson = const Value.absent(),
+                Value<String?> takhrij = const Value.absent(),
+                Value<String?> takhrijArabic = const Value.absent(),
+                Value<String?> link = const Value.absent(),
+              }) => HadithsCompanion.insert(
+                id: id,
+                collectionId: collectionId,
+                hadithKey: hadithKey,
+                number: number,
+                sortOrder: sortOrder,
+                sectionId: sectionId,
+                title: title,
+                titleArabic: titleArabic,
+                textArabic: textArabic,
+                textEnglish: textEnglish,
+                explanation: explanation,
+                explanationArabic: explanationArabic,
+                benefits: benefits,
+                benefitsArabic: benefitsArabic,
+                grade: grade,
+                gradeArabic: gradeArabic,
+                gradesJson: gradesJson,
+                takhrij: takhrij,
+                takhrijArabic: takhrijArabic,
+                link: link,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$HadithsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $HadithsTable,
+      HadithRow,
+      $$HadithsTableFilterComposer,
+      $$HadithsTableOrderingComposer,
+      $$HadithsTableAnnotationComposer,
+      $$HadithsTableCreateCompanionBuilder,
+      $$HadithsTableUpdateCompanionBuilder,
+      (HadithRow, BaseReferences<_$AppDatabase, $HadithsTable, HadithRow>),
+      HadithRow,
+      PrefetchHooks Function()
+    >;
+typedef $$HadithCollectionsTableCreateCompanionBuilder =
+    HadithCollectionsCompanion Function({
+      required String id,
+      required String title,
+      Value<String?> titleArabic,
+      required String language,
+      Value<int> rowid,
+    });
+typedef $$HadithCollectionsTableUpdateCompanionBuilder =
+    HadithCollectionsCompanion Function({
+      Value<String> id,
+      Value<String> title,
+      Value<String?> titleArabic,
+      Value<String> language,
+      Value<int> rowid,
+    });
+
+class $$HadithCollectionsTableFilterComposer
+    extends Composer<_$AppDatabase, $HadithCollectionsTable> {
+  $$HadithCollectionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get titleArabic => $composableBuilder(
+    column: $table.titleArabic,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get language => $composableBuilder(
+    column: $table.language,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$HadithCollectionsTableOrderingComposer
+    extends Composer<_$AppDatabase, $HadithCollectionsTable> {
+  $$HadithCollectionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get titleArabic => $composableBuilder(
+    column: $table.titleArabic,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get language => $composableBuilder(
+    column: $table.language,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$HadithCollectionsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $HadithCollectionsTable> {
+  $$HadithCollectionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get titleArabic => $composableBuilder(
+    column: $table.titleArabic,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get language =>
+      $composableBuilder(column: $table.language, builder: (column) => column);
+}
+
+class $$HadithCollectionsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $HadithCollectionsTable,
+          HadithCollectionRow,
+          $$HadithCollectionsTableFilterComposer,
+          $$HadithCollectionsTableOrderingComposer,
+          $$HadithCollectionsTableAnnotationComposer,
+          $$HadithCollectionsTableCreateCompanionBuilder,
+          $$HadithCollectionsTableUpdateCompanionBuilder,
+          (
+            HadithCollectionRow,
+            BaseReferences<
+              _$AppDatabase,
+              $HadithCollectionsTable,
+              HadithCollectionRow
+            >,
+          ),
+          HadithCollectionRow,
+          PrefetchHooks Function()
+        > {
+  $$HadithCollectionsTableTableManager(
+    _$AppDatabase db,
+    $HadithCollectionsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$HadithCollectionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$HadithCollectionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$HadithCollectionsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String?> titleArabic = const Value.absent(),
+                Value<String> language = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => HadithCollectionsCompanion(
+                id: id,
+                title: title,
+                titleArabic: titleArabic,
+                language: language,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String title,
+                Value<String?> titleArabic = const Value.absent(),
+                required String language,
+                Value<int> rowid = const Value.absent(),
+              }) => HadithCollectionsCompanion.insert(
+                id: id,
+                title: title,
+                titleArabic: titleArabic,
+                language: language,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$HadithCollectionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $HadithCollectionsTable,
+      HadithCollectionRow,
+      $$HadithCollectionsTableFilterComposer,
+      $$HadithCollectionsTableOrderingComposer,
+      $$HadithCollectionsTableAnnotationComposer,
+      $$HadithCollectionsTableCreateCompanionBuilder,
+      $$HadithCollectionsTableUpdateCompanionBuilder,
+      (
+        HadithCollectionRow,
+        BaseReferences<
+          _$AppDatabase,
+          $HadithCollectionsTable,
+          HadithCollectionRow
+        >,
+      ),
+      HadithCollectionRow,
+      PrefetchHooks Function()
+    >;
+typedef $$ContentPacksTableCreateCompanionBuilder =
+    ContentPacksCompanion Function({
+      required String id,
+      required String kind,
+      required String title,
+      Value<String?> language,
+      required String version,
+      required String attribution,
+      required String sourceUrl,
+      Value<String?> updateCheckUrl,
+      required DateTime installedAt,
+      Value<DateTime?> checkedAt,
+      Value<String?> latestVersion,
+      Value<String?> syncToken,
+      Value<int> rowid,
+    });
+typedef $$ContentPacksTableUpdateCompanionBuilder =
+    ContentPacksCompanion Function({
+      Value<String> id,
+      Value<String> kind,
+      Value<String> title,
+      Value<String?> language,
+      Value<String> version,
+      Value<String> attribution,
+      Value<String> sourceUrl,
+      Value<String?> updateCheckUrl,
+      Value<DateTime> installedAt,
+      Value<DateTime?> checkedAt,
+      Value<String?> latestVersion,
+      Value<String?> syncToken,
+      Value<int> rowid,
+    });
+
+class $$ContentPacksTableFilterComposer
+    extends Composer<_$AppDatabase, $ContentPacksTable> {
+  $$ContentPacksTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get language => $composableBuilder(
+    column: $table.language,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get attribution => $composableBuilder(
+    column: $table.attribution,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceUrl => $composableBuilder(
+    column: $table.sourceUrl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get updateCheckUrl => $composableBuilder(
+    column: $table.updateCheckUrl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get installedAt =>
+      $composableBuilder(
+        column: $table.installedAt,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnWithTypeConverterFilters<DateTime?, DateTime, int> get checkedAt =>
+      $composableBuilder(
+        column: $table.checkedAt,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<String> get latestVersion => $composableBuilder(
+    column: $table.latestVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get syncToken => $composableBuilder(
+    column: $table.syncToken,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ContentPacksTableOrderingComposer
+    extends Composer<_$AppDatabase, $ContentPacksTable> {
+  $$ContentPacksTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get language => $composableBuilder(
+    column: $table.language,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get attribution => $composableBuilder(
+    column: $table.attribution,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceUrl => $composableBuilder(
+    column: $table.sourceUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get updateCheckUrl => $composableBuilder(
+    column: $table.updateCheckUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get installedAt => $composableBuilder(
+    column: $table.installedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get checkedAt => $composableBuilder(
+    column: $table.checkedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get latestVersion => $composableBuilder(
+    column: $table.latestVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get syncToken => $composableBuilder(
+    column: $table.syncToken,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ContentPacksTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ContentPacksTable> {
+  $$ContentPacksTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get language =>
+      $composableBuilder(column: $table.language, builder: (column) => column);
+
+  GeneratedColumn<String> get version =>
+      $composableBuilder(column: $table.version, builder: (column) => column);
+
+  GeneratedColumn<String> get attribution => $composableBuilder(
+    column: $table.attribution,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get sourceUrl =>
+      $composableBuilder(column: $table.sourceUrl, builder: (column) => column);
+
+  GeneratedColumn<String> get updateCheckUrl => $composableBuilder(
+    column: $table.updateCheckUrl,
+    builder: (column) => column,
+  );
+
+  GeneratedColumnWithTypeConverter<DateTime, int> get installedAt =>
+      $composableBuilder(
+        column: $table.installedAt,
+        builder: (column) => column,
+      );
+
+  GeneratedColumnWithTypeConverter<DateTime?, int> get checkedAt =>
+      $composableBuilder(column: $table.checkedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get latestVersion => $composableBuilder(
+    column: $table.latestVersion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get syncToken =>
+      $composableBuilder(column: $table.syncToken, builder: (column) => column);
+}
+
+class $$ContentPacksTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ContentPacksTable,
+          ContentPackRow,
+          $$ContentPacksTableFilterComposer,
+          $$ContentPacksTableOrderingComposer,
+          $$ContentPacksTableAnnotationComposer,
+          $$ContentPacksTableCreateCompanionBuilder,
+          $$ContentPacksTableUpdateCompanionBuilder,
+          (
+            ContentPackRow,
+            BaseReferences<_$AppDatabase, $ContentPacksTable, ContentPackRow>,
+          ),
+          ContentPackRow,
+          PrefetchHooks Function()
+        > {
+  $$ContentPacksTableTableManager(_$AppDatabase db, $ContentPacksTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ContentPacksTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ContentPacksTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ContentPacksTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String?> language = const Value.absent(),
+                Value<String> version = const Value.absent(),
+                Value<String> attribution = const Value.absent(),
+                Value<String> sourceUrl = const Value.absent(),
+                Value<String?> updateCheckUrl = const Value.absent(),
+                Value<DateTime> installedAt = const Value.absent(),
+                Value<DateTime?> checkedAt = const Value.absent(),
+                Value<String?> latestVersion = const Value.absent(),
+                Value<String?> syncToken = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ContentPacksCompanion(
+                id: id,
+                kind: kind,
+                title: title,
+                language: language,
+                version: version,
+                attribution: attribution,
+                sourceUrl: sourceUrl,
+                updateCheckUrl: updateCheckUrl,
+                installedAt: installedAt,
+                checkedAt: checkedAt,
+                latestVersion: latestVersion,
+                syncToken: syncToken,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String kind,
+                required String title,
+                Value<String?> language = const Value.absent(),
+                required String version,
+                required String attribution,
+                required String sourceUrl,
+                Value<String?> updateCheckUrl = const Value.absent(),
+                required DateTime installedAt,
+                Value<DateTime?> checkedAt = const Value.absent(),
+                Value<String?> latestVersion = const Value.absent(),
+                Value<String?> syncToken = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ContentPacksCompanion.insert(
+                id: id,
+                kind: kind,
+                title: title,
+                language: language,
+                version: version,
+                attribution: attribution,
+                sourceUrl: sourceUrl,
+                updateCheckUrl: updateCheckUrl,
+                installedAt: installedAt,
+                checkedAt: checkedAt,
+                latestVersion: latestVersion,
+                syncToken: syncToken,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ContentPacksTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ContentPacksTable,
+      ContentPackRow,
+      $$ContentPacksTableFilterComposer,
+      $$ContentPacksTableOrderingComposer,
+      $$ContentPacksTableAnnotationComposer,
+      $$ContentPacksTableCreateCompanionBuilder,
+      $$ContentPacksTableUpdateCompanionBuilder,
+      (
+        ContentPackRow,
+        BaseReferences<_$AppDatabase, $ContentPacksTable, ContentPackRow>,
+      ),
+      ContentPackRow,
+      PrefetchHooks Function()
+    >;
+typedef $$HadithCategoriesTableCreateCompanionBuilder =
+    HadithCategoriesCompanion Function({
+      required String collectionId,
+      required int id,
+      Value<int?> parentId,
+      required String title,
+      Value<int> hadithCount,
+      Value<int> sortOrder,
+      Value<int> rowid,
+    });
+typedef $$HadithCategoriesTableUpdateCompanionBuilder =
+    HadithCategoriesCompanion Function({
+      Value<String> collectionId,
+      Value<int> id,
+      Value<int?> parentId,
+      Value<String> title,
+      Value<int> hadithCount,
+      Value<int> sortOrder,
+      Value<int> rowid,
+    });
+
+class $$HadithCategoriesTableFilterComposer
+    extends Composer<_$AppDatabase, $HadithCategoriesTable> {
+  $$HadithCategoriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get collectionId => $composableBuilder(
+    column: $table.collectionId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get parentId => $composableBuilder(
+    column: $table.parentId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get hadithCount => $composableBuilder(
+    column: $table.hadithCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$HadithCategoriesTableOrderingComposer
+    extends Composer<_$AppDatabase, $HadithCategoriesTable> {
+  $$HadithCategoriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get collectionId => $composableBuilder(
+    column: $table.collectionId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get parentId => $composableBuilder(
+    column: $table.parentId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get hadithCount => $composableBuilder(
+    column: $table.hadithCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$HadithCategoriesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $HadithCategoriesTable> {
+  $$HadithCategoriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get collectionId => $composableBuilder(
+    column: $table.collectionId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get parentId =>
+      $composableBuilder(column: $table.parentId, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<int> get hadithCount => $composableBuilder(
+    column: $table.hadithCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+}
+
+class $$HadithCategoriesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $HadithCategoriesTable,
+          HadithCategoryRow,
+          $$HadithCategoriesTableFilterComposer,
+          $$HadithCategoriesTableOrderingComposer,
+          $$HadithCategoriesTableAnnotationComposer,
+          $$HadithCategoriesTableCreateCompanionBuilder,
+          $$HadithCategoriesTableUpdateCompanionBuilder,
+          (
+            HadithCategoryRow,
+            BaseReferences<
+              _$AppDatabase,
+              $HadithCategoriesTable,
+              HadithCategoryRow
+            >,
+          ),
+          HadithCategoryRow,
+          PrefetchHooks Function()
+        > {
+  $$HadithCategoriesTableTableManager(
+    _$AppDatabase db,
+    $HadithCategoriesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$HadithCategoriesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$HadithCategoriesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$HadithCategoriesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> collectionId = const Value.absent(),
+                Value<int> id = const Value.absent(),
+                Value<int?> parentId = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<int> hadithCount = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => HadithCategoriesCompanion(
+                collectionId: collectionId,
+                id: id,
+                parentId: parentId,
+                title: title,
+                hadithCount: hadithCount,
+                sortOrder: sortOrder,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String collectionId,
+                required int id,
+                Value<int?> parentId = const Value.absent(),
+                required String title,
+                Value<int> hadithCount = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => HadithCategoriesCompanion.insert(
+                collectionId: collectionId,
+                id: id,
+                parentId: parentId,
+                title: title,
+                hadithCount: hadithCount,
+                sortOrder: sortOrder,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$HadithCategoriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $HadithCategoriesTable,
+      HadithCategoryRow,
+      $$HadithCategoriesTableFilterComposer,
+      $$HadithCategoriesTableOrderingComposer,
+      $$HadithCategoriesTableAnnotationComposer,
+      $$HadithCategoriesTableCreateCompanionBuilder,
+      $$HadithCategoriesTableUpdateCompanionBuilder,
+      (
+        HadithCategoryRow,
+        BaseReferences<
+          _$AppDatabase,
+          $HadithCategoriesTable,
+          HadithCategoryRow
+        >,
+      ),
+      HadithCategoryRow,
+      PrefetchHooks Function()
+    >;
+typedef $$HadithCategoryLinksTableCreateCompanionBuilder =
+    HadithCategoryLinksCompanion Function({
+      required String collectionId,
+      required int categoryId,
+      required String hadithKey,
+      Value<int> rowid,
+    });
+typedef $$HadithCategoryLinksTableUpdateCompanionBuilder =
+    HadithCategoryLinksCompanion Function({
+      Value<String> collectionId,
+      Value<int> categoryId,
+      Value<String> hadithKey,
+      Value<int> rowid,
+    });
+
+class $$HadithCategoryLinksTableFilterComposer
+    extends Composer<_$AppDatabase, $HadithCategoryLinksTable> {
+  $$HadithCategoryLinksTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get collectionId => $composableBuilder(
+    column: $table.collectionId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get hadithKey => $composableBuilder(
+    column: $table.hadithKey,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$HadithCategoryLinksTableOrderingComposer
+    extends Composer<_$AppDatabase, $HadithCategoryLinksTable> {
+  $$HadithCategoryLinksTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get collectionId => $composableBuilder(
+    column: $table.collectionId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get hadithKey => $composableBuilder(
+    column: $table.hadithKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$HadithCategoryLinksTableAnnotationComposer
+    extends Composer<_$AppDatabase, $HadithCategoryLinksTable> {
+  $$HadithCategoryLinksTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get collectionId => $composableBuilder(
+    column: $table.collectionId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get hadithKey =>
+      $composableBuilder(column: $table.hadithKey, builder: (column) => column);
+}
+
+class $$HadithCategoryLinksTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $HadithCategoryLinksTable,
+          HadithCategoryLinkRow,
+          $$HadithCategoryLinksTableFilterComposer,
+          $$HadithCategoryLinksTableOrderingComposer,
+          $$HadithCategoryLinksTableAnnotationComposer,
+          $$HadithCategoryLinksTableCreateCompanionBuilder,
+          $$HadithCategoryLinksTableUpdateCompanionBuilder,
+          (
+            HadithCategoryLinkRow,
+            BaseReferences<
+              _$AppDatabase,
+              $HadithCategoryLinksTable,
+              HadithCategoryLinkRow
+            >,
+          ),
+          HadithCategoryLinkRow,
+          PrefetchHooks Function()
+        > {
+  $$HadithCategoryLinksTableTableManager(
+    _$AppDatabase db,
+    $HadithCategoryLinksTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$HadithCategoryLinksTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$HadithCategoryLinksTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$HadithCategoryLinksTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> collectionId = const Value.absent(),
+                Value<int> categoryId = const Value.absent(),
+                Value<String> hadithKey = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => HadithCategoryLinksCompanion(
+                collectionId: collectionId,
+                categoryId: categoryId,
+                hadithKey: hadithKey,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String collectionId,
+                required int categoryId,
+                required String hadithKey,
+                Value<int> rowid = const Value.absent(),
+              }) => HadithCategoryLinksCompanion.insert(
+                collectionId: collectionId,
+                categoryId: categoryId,
+                hadithKey: hadithKey,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$HadithCategoryLinksTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $HadithCategoryLinksTable,
+      HadithCategoryLinkRow,
+      $$HadithCategoryLinksTableFilterComposer,
+      $$HadithCategoryLinksTableOrderingComposer,
+      $$HadithCategoryLinksTableAnnotationComposer,
+      $$HadithCategoryLinksTableCreateCompanionBuilder,
+      $$HadithCategoryLinksTableUpdateCompanionBuilder,
+      (
+        HadithCategoryLinkRow,
+        BaseReferences<
+          _$AppDatabase,
+          $HadithCategoryLinksTable,
+          HadithCategoryLinkRow
+        >,
+      ),
+      HadithCategoryLinkRow,
+      PrefetchHooks Function()
+    >;
+typedef $$QuranTranslationsTableCreateCompanionBuilder =
+    QuranTranslationsCompanion Function({
+      required int resourceId,
+      required int recordId,
+      required int surah,
+      required int ayah,
+      required String body,
+      Value<String?> footnotesJson,
+      Value<int> rowid,
+    });
+typedef $$QuranTranslationsTableUpdateCompanionBuilder =
+    QuranTranslationsCompanion Function({
+      Value<int> resourceId,
+      Value<int> recordId,
+      Value<int> surah,
+      Value<int> ayah,
+      Value<String> body,
+      Value<String?> footnotesJson,
+      Value<int> rowid,
+    });
+
+class $$QuranTranslationsTableFilterComposer
+    extends Composer<_$AppDatabase, $QuranTranslationsTable> {
+  $$QuranTranslationsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get resourceId => $composableBuilder(
+    column: $table.resourceId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get recordId => $composableBuilder(
+    column: $table.recordId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get surah => $composableBuilder(
+    column: $table.surah,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get ayah => $composableBuilder(
+    column: $table.ayah,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get body => $composableBuilder(
+    column: $table.body,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get footnotesJson => $composableBuilder(
+    column: $table.footnotesJson,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$QuranTranslationsTableOrderingComposer
+    extends Composer<_$AppDatabase, $QuranTranslationsTable> {
+  $$QuranTranslationsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get resourceId => $composableBuilder(
+    column: $table.resourceId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get recordId => $composableBuilder(
+    column: $table.recordId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get surah => $composableBuilder(
+    column: $table.surah,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get ayah => $composableBuilder(
+    column: $table.ayah,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get body => $composableBuilder(
+    column: $table.body,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get footnotesJson => $composableBuilder(
+    column: $table.footnotesJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$QuranTranslationsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $QuranTranslationsTable> {
+  $$QuranTranslationsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get resourceId => $composableBuilder(
+    column: $table.resourceId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get recordId =>
+      $composableBuilder(column: $table.recordId, builder: (column) => column);
+
+  GeneratedColumn<int> get surah =>
+      $composableBuilder(column: $table.surah, builder: (column) => column);
+
+  GeneratedColumn<int> get ayah =>
+      $composableBuilder(column: $table.ayah, builder: (column) => column);
+
+  GeneratedColumn<String> get body =>
+      $composableBuilder(column: $table.body, builder: (column) => column);
+
+  GeneratedColumn<String> get footnotesJson => $composableBuilder(
+    column: $table.footnotesJson,
+    builder: (column) => column,
+  );
+}
+
+class $$QuranTranslationsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $QuranTranslationsTable,
+          QuranTranslationRow,
+          $$QuranTranslationsTableFilterComposer,
+          $$QuranTranslationsTableOrderingComposer,
+          $$QuranTranslationsTableAnnotationComposer,
+          $$QuranTranslationsTableCreateCompanionBuilder,
+          $$QuranTranslationsTableUpdateCompanionBuilder,
+          (
+            QuranTranslationRow,
+            BaseReferences<
+              _$AppDatabase,
+              $QuranTranslationsTable,
+              QuranTranslationRow
+            >,
+          ),
+          QuranTranslationRow,
+          PrefetchHooks Function()
+        > {
+  $$QuranTranslationsTableTableManager(
+    _$AppDatabase db,
+    $QuranTranslationsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$QuranTranslationsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$QuranTranslationsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$QuranTranslationsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> resourceId = const Value.absent(),
+                Value<int> recordId = const Value.absent(),
+                Value<int> surah = const Value.absent(),
+                Value<int> ayah = const Value.absent(),
+                Value<String> body = const Value.absent(),
+                Value<String?> footnotesJson = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => QuranTranslationsCompanion(
+                resourceId: resourceId,
+                recordId: recordId,
+                surah: surah,
+                ayah: ayah,
+                body: body,
+                footnotesJson: footnotesJson,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required int resourceId,
+                required int recordId,
+                required int surah,
+                required int ayah,
+                required String body,
+                Value<String?> footnotesJson = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => QuranTranslationsCompanion.insert(
+                resourceId: resourceId,
+                recordId: recordId,
+                surah: surah,
+                ayah: ayah,
+                body: body,
+                footnotesJson: footnotesJson,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$QuranTranslationsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $QuranTranslationsTable,
+      QuranTranslationRow,
+      $$QuranTranslationsTableFilterComposer,
+      $$QuranTranslationsTableOrderingComposer,
+      $$QuranTranslationsTableAnnotationComposer,
+      $$QuranTranslationsTableCreateCompanionBuilder,
+      $$QuranTranslationsTableUpdateCompanionBuilder,
+      (
+        QuranTranslationRow,
+        BaseReferences<
+          _$AppDatabase,
+          $QuranTranslationsTable,
+          QuranTranslationRow
+        >,
+      ),
+      QuranTranslationRow,
+      PrefetchHooks Function()
+    >;
+typedef $$TafsirEntriesTableCreateCompanionBuilder =
+    TafsirEntriesCompanion Function({
+      required int resourceId,
+      required int recordId,
+      required int surah,
+      required int ayahFrom,
+      required int ayahTo,
+      required String body,
+      Value<int> rowid,
+    });
+typedef $$TafsirEntriesTableUpdateCompanionBuilder =
+    TafsirEntriesCompanion Function({
+      Value<int> resourceId,
+      Value<int> recordId,
+      Value<int> surah,
+      Value<int> ayahFrom,
+      Value<int> ayahTo,
+      Value<String> body,
+      Value<int> rowid,
+    });
+
+class $$TafsirEntriesTableFilterComposer
+    extends Composer<_$AppDatabase, $TafsirEntriesTable> {
+  $$TafsirEntriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get resourceId => $composableBuilder(
+    column: $table.resourceId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get recordId => $composableBuilder(
+    column: $table.recordId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get surah => $composableBuilder(
+    column: $table.surah,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get ayahFrom => $composableBuilder(
+    column: $table.ayahFrom,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get ayahTo => $composableBuilder(
+    column: $table.ayahTo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get body => $composableBuilder(
+    column: $table.body,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$TafsirEntriesTableOrderingComposer
+    extends Composer<_$AppDatabase, $TafsirEntriesTable> {
+  $$TafsirEntriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get resourceId => $composableBuilder(
+    column: $table.resourceId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get recordId => $composableBuilder(
+    column: $table.recordId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get surah => $composableBuilder(
+    column: $table.surah,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get ayahFrom => $composableBuilder(
+    column: $table.ayahFrom,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get ayahTo => $composableBuilder(
+    column: $table.ayahTo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get body => $composableBuilder(
+    column: $table.body,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TafsirEntriesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TafsirEntriesTable> {
+  $$TafsirEntriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get resourceId => $composableBuilder(
+    column: $table.resourceId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get recordId =>
+      $composableBuilder(column: $table.recordId, builder: (column) => column);
+
+  GeneratedColumn<int> get surah =>
+      $composableBuilder(column: $table.surah, builder: (column) => column);
+
+  GeneratedColumn<int> get ayahFrom =>
+      $composableBuilder(column: $table.ayahFrom, builder: (column) => column);
+
+  GeneratedColumn<int> get ayahTo =>
+      $composableBuilder(column: $table.ayahTo, builder: (column) => column);
+
+  GeneratedColumn<String> get body =>
+      $composableBuilder(column: $table.body, builder: (column) => column);
+}
+
+class $$TafsirEntriesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $TafsirEntriesTable,
+          TafsirEntryRow,
+          $$TafsirEntriesTableFilterComposer,
+          $$TafsirEntriesTableOrderingComposer,
+          $$TafsirEntriesTableAnnotationComposer,
+          $$TafsirEntriesTableCreateCompanionBuilder,
+          $$TafsirEntriesTableUpdateCompanionBuilder,
+          (
+            TafsirEntryRow,
+            BaseReferences<_$AppDatabase, $TafsirEntriesTable, TafsirEntryRow>,
+          ),
+          TafsirEntryRow,
+          PrefetchHooks Function()
+        > {
+  $$TafsirEntriesTableTableManager(_$AppDatabase db, $TafsirEntriesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TafsirEntriesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TafsirEntriesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TafsirEntriesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> resourceId = const Value.absent(),
+                Value<int> recordId = const Value.absent(),
+                Value<int> surah = const Value.absent(),
+                Value<int> ayahFrom = const Value.absent(),
+                Value<int> ayahTo = const Value.absent(),
+                Value<String> body = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TafsirEntriesCompanion(
+                resourceId: resourceId,
+                recordId: recordId,
+                surah: surah,
+                ayahFrom: ayahFrom,
+                ayahTo: ayahTo,
+                body: body,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required int resourceId,
+                required int recordId,
+                required int surah,
+                required int ayahFrom,
+                required int ayahTo,
+                required String body,
+                Value<int> rowid = const Value.absent(),
+              }) => TafsirEntriesCompanion.insert(
+                resourceId: resourceId,
+                recordId: recordId,
+                surah: surah,
+                ayahFrom: ayahFrom,
+                ayahTo: ayahTo,
+                body: body,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TafsirEntriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $TafsirEntriesTable,
+      TafsirEntryRow,
+      $$TafsirEntriesTableFilterComposer,
+      $$TafsirEntriesTableOrderingComposer,
+      $$TafsirEntriesTableAnnotationComposer,
+      $$TafsirEntriesTableCreateCompanionBuilder,
+      $$TafsirEntriesTableUpdateCompanionBuilder,
+      (
+        TafsirEntryRow,
+        BaseReferences<_$AppDatabase, $TafsirEntriesTable, TafsirEntryRow>,
+      ),
+      TafsirEntryRow,
+      PrefetchHooks Function()
+    >;
+typedef $$WordTranslationsTableCreateCompanionBuilder =
+    WordTranslationsCompanion Function({
+      required int resourceId,
+      required int recordId,
+      required int wordId,
+      required String body,
+      Value<int> rowid,
+    });
+typedef $$WordTranslationsTableUpdateCompanionBuilder =
+    WordTranslationsCompanion Function({
+      Value<int> resourceId,
+      Value<int> recordId,
+      Value<int> wordId,
+      Value<String> body,
+      Value<int> rowid,
+    });
+
+class $$WordTranslationsTableFilterComposer
+    extends Composer<_$AppDatabase, $WordTranslationsTable> {
+  $$WordTranslationsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get resourceId => $composableBuilder(
+    column: $table.resourceId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get recordId => $composableBuilder(
+    column: $table.recordId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get wordId => $composableBuilder(
+    column: $table.wordId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get body => $composableBuilder(
+    column: $table.body,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$WordTranslationsTableOrderingComposer
+    extends Composer<_$AppDatabase, $WordTranslationsTable> {
+  $$WordTranslationsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get resourceId => $composableBuilder(
+    column: $table.resourceId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get recordId => $composableBuilder(
+    column: $table.recordId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get wordId => $composableBuilder(
+    column: $table.wordId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get body => $composableBuilder(
+    column: $table.body,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$WordTranslationsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $WordTranslationsTable> {
+  $$WordTranslationsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get resourceId => $composableBuilder(
+    column: $table.resourceId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get recordId =>
+      $composableBuilder(column: $table.recordId, builder: (column) => column);
+
+  GeneratedColumn<int> get wordId =>
+      $composableBuilder(column: $table.wordId, builder: (column) => column);
+
+  GeneratedColumn<String> get body =>
+      $composableBuilder(column: $table.body, builder: (column) => column);
+}
+
+class $$WordTranslationsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $WordTranslationsTable,
+          WordTranslationRow,
+          $$WordTranslationsTableFilterComposer,
+          $$WordTranslationsTableOrderingComposer,
+          $$WordTranslationsTableAnnotationComposer,
+          $$WordTranslationsTableCreateCompanionBuilder,
+          $$WordTranslationsTableUpdateCompanionBuilder,
+          (
+            WordTranslationRow,
+            BaseReferences<
+              _$AppDatabase,
+              $WordTranslationsTable,
+              WordTranslationRow
+            >,
+          ),
+          WordTranslationRow,
+          PrefetchHooks Function()
+        > {
+  $$WordTranslationsTableTableManager(
+    _$AppDatabase db,
+    $WordTranslationsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$WordTranslationsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$WordTranslationsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$WordTranslationsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> resourceId = const Value.absent(),
+                Value<int> recordId = const Value.absent(),
+                Value<int> wordId = const Value.absent(),
+                Value<String> body = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => WordTranslationsCompanion(
+                resourceId: resourceId,
+                recordId: recordId,
+                wordId: wordId,
+                body: body,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required int resourceId,
+                required int recordId,
+                required int wordId,
+                required String body,
+                Value<int> rowid = const Value.absent(),
+              }) => WordTranslationsCompanion.insert(
+                resourceId: resourceId,
+                recordId: recordId,
+                wordId: wordId,
+                body: body,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$WordTranslationsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $WordTranslationsTable,
+      WordTranslationRow,
+      $$WordTranslationsTableFilterComposer,
+      $$WordTranslationsTableOrderingComposer,
+      $$WordTranslationsTableAnnotationComposer,
+      $$WordTranslationsTableCreateCompanionBuilder,
+      $$WordTranslationsTableUpdateCompanionBuilder,
+      (
+        WordTranslationRow,
+        BaseReferences<
+          _$AppDatabase,
+          $WordTranslationsTable,
+          WordTranslationRow
+        >,
+      ),
+      WordTranslationRow,
+      PrefetchHooks Function()
+    >;
+typedef $$QuranWordsTableCreateCompanionBuilder =
+    QuranWordsCompanion Function({
+      Value<int> wordId,
+      required int surah,
+      required int ayah,
+      required int position,
+    });
+typedef $$QuranWordsTableUpdateCompanionBuilder =
+    QuranWordsCompanion Function({
+      Value<int> wordId,
+      Value<int> surah,
+      Value<int> ayah,
+      Value<int> position,
+    });
+
+class $$QuranWordsTableFilterComposer
+    extends Composer<_$AppDatabase, $QuranWordsTable> {
+  $$QuranWordsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get wordId => $composableBuilder(
+    column: $table.wordId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get surah => $composableBuilder(
+    column: $table.surah,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get ayah => $composableBuilder(
+    column: $table.ayah,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$QuranWordsTableOrderingComposer
+    extends Composer<_$AppDatabase, $QuranWordsTable> {
+  $$QuranWordsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get wordId => $composableBuilder(
+    column: $table.wordId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get surah => $composableBuilder(
+    column: $table.surah,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get ayah => $composableBuilder(
+    column: $table.ayah,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$QuranWordsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $QuranWordsTable> {
+  $$QuranWordsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get wordId =>
+      $composableBuilder(column: $table.wordId, builder: (column) => column);
+
+  GeneratedColumn<int> get surah =>
+      $composableBuilder(column: $table.surah, builder: (column) => column);
+
+  GeneratedColumn<int> get ayah =>
+      $composableBuilder(column: $table.ayah, builder: (column) => column);
+
+  GeneratedColumn<int> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
+}
+
+class $$QuranWordsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $QuranWordsTable,
+          QuranWordRow,
+          $$QuranWordsTableFilterComposer,
+          $$QuranWordsTableOrderingComposer,
+          $$QuranWordsTableAnnotationComposer,
+          $$QuranWordsTableCreateCompanionBuilder,
+          $$QuranWordsTableUpdateCompanionBuilder,
+          (
+            QuranWordRow,
+            BaseReferences<_$AppDatabase, $QuranWordsTable, QuranWordRow>,
+          ),
+          QuranWordRow,
+          PrefetchHooks Function()
+        > {
+  $$QuranWordsTableTableManager(_$AppDatabase db, $QuranWordsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$QuranWordsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$QuranWordsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$QuranWordsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> wordId = const Value.absent(),
+                Value<int> surah = const Value.absent(),
+                Value<int> ayah = const Value.absent(),
+                Value<int> position = const Value.absent(),
+              }) => QuranWordsCompanion(
+                wordId: wordId,
+                surah: surah,
+                ayah: ayah,
+                position: position,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> wordId = const Value.absent(),
+                required int surah,
+                required int ayah,
+                required int position,
+              }) => QuranWordsCompanion.insert(
+                wordId: wordId,
+                surah: surah,
+                ayah: ayah,
+                position: position,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$QuranWordsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $QuranWordsTable,
+      QuranWordRow,
+      $$QuranWordsTableFilterComposer,
+      $$QuranWordsTableOrderingComposer,
+      $$QuranWordsTableAnnotationComposer,
+      $$QuranWordsTableCreateCompanionBuilder,
+      $$QuranWordsTableUpdateCompanionBuilder,
+      (
+        QuranWordRow,
+        BaseReferences<_$AppDatabase, $QuranWordsTable, QuranWordRow>,
+      ),
+      QuranWordRow,
+      PrefetchHooks Function()
+    >;
 typedef $AyahSearchCreateCompanionBuilder =
     AyahSearchCompanion Function({
       required String arabic,
@@ -7598,6 +15089,233 @@ typedef $$ReadingSessionsTableProcessedTableManager =
       ReadingSessionRow,
       PrefetchHooks Function()
     >;
+typedef $$HadithBookmarksTableCreateCompanionBuilder =
+    HadithBookmarksCompanion Function({
+      required String id,
+      required DateTime updatedAt,
+      Value<DateTime?> deletedAt,
+      required String deviceId,
+      Value<String?> userId,
+      required String hadithKey,
+      Value<int> rowid,
+    });
+typedef $$HadithBookmarksTableUpdateCompanionBuilder =
+    HadithBookmarksCompanion Function({
+      Value<String> id,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<String> deviceId,
+      Value<String?> userId,
+      Value<String> hadithKey,
+      Value<int> rowid,
+    });
+
+class $$HadithBookmarksTableFilterComposer
+    extends Composer<_$AppDatabase, $HadithBookmarksTable> {
+  $$HadithBookmarksTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get updatedAt =>
+      $composableBuilder(
+        column: $table.updatedAt,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnWithTypeConverterFilters<DateTime?, DateTime, int> get deletedAt =>
+      $composableBuilder(
+        column: $table.deletedAt,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<String> get deviceId => $composableBuilder(
+    column: $table.deviceId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get hadithKey => $composableBuilder(
+    column: $table.hadithKey,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$HadithBookmarksTableOrderingComposer
+    extends Composer<_$AppDatabase, $HadithBookmarksTable> {
+  $$HadithBookmarksTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get deviceId => $composableBuilder(
+    column: $table.deviceId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get hadithKey => $composableBuilder(
+    column: $table.hadithKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$HadithBookmarksTableAnnotationComposer
+    extends Composer<_$AppDatabase, $HadithBookmarksTable> {
+  $$HadithBookmarksTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime, int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime?, int> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get deviceId =>
+      $composableBuilder(column: $table.deviceId, builder: (column) => column);
+
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
+
+  GeneratedColumn<String> get hadithKey =>
+      $composableBuilder(column: $table.hadithKey, builder: (column) => column);
+}
+
+class $$HadithBookmarksTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $HadithBookmarksTable,
+          HadithBookmarkRow,
+          $$HadithBookmarksTableFilterComposer,
+          $$HadithBookmarksTableOrderingComposer,
+          $$HadithBookmarksTableAnnotationComposer,
+          $$HadithBookmarksTableCreateCompanionBuilder,
+          $$HadithBookmarksTableUpdateCompanionBuilder,
+          (
+            HadithBookmarkRow,
+            BaseReferences<
+              _$AppDatabase,
+              $HadithBookmarksTable,
+              HadithBookmarkRow
+            >,
+          ),
+          HadithBookmarkRow,
+          PrefetchHooks Function()
+        > {
+  $$HadithBookmarksTableTableManager(
+    _$AppDatabase db,
+    $HadithBookmarksTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$HadithBookmarksTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$HadithBookmarksTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$HadithBookmarksTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<String> deviceId = const Value.absent(),
+                Value<String?> userId = const Value.absent(),
+                Value<String> hadithKey = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => HadithBookmarksCompanion(
+                id: id,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                deviceId: deviceId,
+                userId: userId,
+                hadithKey: hadithKey,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required DateTime updatedAt,
+                Value<DateTime?> deletedAt = const Value.absent(),
+                required String deviceId,
+                Value<String?> userId = const Value.absent(),
+                required String hadithKey,
+                Value<int> rowid = const Value.absent(),
+              }) => HadithBookmarksCompanion.insert(
+                id: id,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                deviceId: deviceId,
+                userId: userId,
+                hadithKey: hadithKey,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$HadithBookmarksTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $HadithBookmarksTable,
+      HadithBookmarkRow,
+      $$HadithBookmarksTableFilterComposer,
+      $$HadithBookmarksTableOrderingComposer,
+      $$HadithBookmarksTableAnnotationComposer,
+      $$HadithBookmarksTableCreateCompanionBuilder,
+      $$HadithBookmarksTableUpdateCompanionBuilder,
+      (
+        HadithBookmarkRow,
+        BaseReferences<_$AppDatabase, $HadithBookmarksTable, HadithBookmarkRow>,
+      ),
+      HadithBookmarkRow,
+      PrefetchHooks Function()
+    >;
 typedef $$TracksTableCreateCompanionBuilder =
     TracksCompanion Function({
       Value<int> id,
@@ -8296,6 +16014,26 @@ typedef $$DeviceSettingsTableProcessedTableManager =
 class $AppDatabaseManager {
   final _$AppDatabase _db;
   $AppDatabaseManager(this._db);
+  $HadithSearchTableManager get hadithSearch =>
+      $HadithSearchTableManager(_db, _db.hadithSearch);
+  $$HadithsTableTableManager get hadiths =>
+      $$HadithsTableTableManager(_db, _db.hadiths);
+  $$HadithCollectionsTableTableManager get hadithCollections =>
+      $$HadithCollectionsTableTableManager(_db, _db.hadithCollections);
+  $$ContentPacksTableTableManager get contentPacks =>
+      $$ContentPacksTableTableManager(_db, _db.contentPacks);
+  $$HadithCategoriesTableTableManager get hadithCategories =>
+      $$HadithCategoriesTableTableManager(_db, _db.hadithCategories);
+  $$HadithCategoryLinksTableTableManager get hadithCategoryLinks =>
+      $$HadithCategoryLinksTableTableManager(_db, _db.hadithCategoryLinks);
+  $$QuranTranslationsTableTableManager get quranTranslations =>
+      $$QuranTranslationsTableTableManager(_db, _db.quranTranslations);
+  $$TafsirEntriesTableTableManager get tafsirEntries =>
+      $$TafsirEntriesTableTableManager(_db, _db.tafsirEntries);
+  $$WordTranslationsTableTableManager get wordTranslations =>
+      $$WordTranslationsTableTableManager(_db, _db.wordTranslations);
+  $$QuranWordsTableTableManager get quranWords =>
+      $$QuranWordsTableTableManager(_db, _db.quranWords);
   $AyahSearchTableManager get ayahSearch =>
       $AyahSearchTableManager(_db, _db.ayahSearch);
   $$AyahsTableTableManager get ayahs =>
@@ -8314,12 +16052,37 @@ class $AppDatabaseManager {
       $$TrackStatesTableTableManager(_db, _db.trackStates);
   $$ReadingSessionsTableTableManager get readingSessions =>
       $$ReadingSessionsTableTableManager(_db, _db.readingSessions);
+  $$HadithBookmarksTableTableManager get hadithBookmarks =>
+      $$HadithBookmarksTableTableManager(_db, _db.hadithBookmarks);
   $$TracksTableTableManager get tracks =>
       $$TracksTableTableManager(_db, _db.tracks);
   $$DownloadItemsTableTableManager get downloadItems =>
       $$DownloadItemsTableTableManager(_db, _db.downloadItems);
   $$DeviceSettingsTableTableManager get deviceSettings =>
       $$DeviceSettingsTableTableManager(_db, _db.deviceSettings);
+}
+
+class SearchHadithsResult {
+  final int id;
+  final String collectionId;
+  final String hadithKey;
+  final String number;
+  final String? title;
+  final String? titleArabic;
+  final String? textArabic;
+  final String? textEnglish;
+  final String collectionTitle;
+  SearchHadithsResult({
+    required this.id,
+    required this.collectionId,
+    required this.hadithKey,
+    required this.number,
+    this.title,
+    this.titleArabic,
+    this.textArabic,
+    this.textEnglish,
+    required this.collectionTitle,
+  });
 }
 
 class SearchAyahsResult {

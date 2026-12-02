@@ -8,6 +8,7 @@ import '../../recitation/providers/recitation_providers.dart';
 import '../../recitation/ui/hifz_controls.dart';
 import '../../recitation/ui/recitation_controls.dart';
 import '../providers/quran_providers.dart';
+import 'qf/quran_resource_menu.dart';
 
 /// Reader header: surah name and details, the ayah being recited, the
 /// recitation controls and the translation toggle.
@@ -98,6 +99,7 @@ class AyahReaderHeader extends ConsumerWidget {
           const SizedBox(width: SakinaShape.space2),
           const RecitationControls(),
           const SizedBox(width: SakinaShape.space2),
+          const QuranResourceMenu(),
           Tooltip(
             message: showTranslation ? 'Hide translation' : 'Show translation',
             child: IconButton(

@@ -7,6 +7,7 @@ import '../../../shared/widgets/shimmer_box.dart';
 import '../data/catalog.dart';
 import '../providers/download_providers.dart';
 import 'downloads_empty_shelf.dart';
+import 'qf_shelf.dart';
 import 'pack_card.dart';
 
 /// Downloads screen: the catalog's packs on two shelves (Reciters, Adhkar)
@@ -19,7 +20,7 @@ class DownloadsScreen extends ConsumerWidget {
     final catalog = ref.watch(catalogProvider);
 
     return DefaultTabController(
-      length: 2,
+      length: 4,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -28,6 +29,8 @@ class DownloadsScreen extends ConsumerWidget {
             tabs: [
               Tab(text: 'Reciters'),
               Tab(text: 'Adhkar'),
+              Tab(text: 'Hadith'),
+              Tab(text: 'Quran.com'),
             ],
             indicatorColor: context.sk.accentText,
             labelColor: context.sk.accentText,
@@ -48,6 +51,8 @@ class DownloadsScreen extends ConsumerWidget {
                         'Adhkar scans will appear here once a source is '
                         'available.',
                   ),
+                  _Shelf(packs: _ofKind(c, PackKind.hadithCollection)),
+                  const QfShelf(),
                 ],
               ),
               loading: () => const _ShelfSkeleton(),

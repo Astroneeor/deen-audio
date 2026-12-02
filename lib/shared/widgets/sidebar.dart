@@ -51,6 +51,12 @@ const _navItems = [
     route: AppRoutes.quran,
   ),
   _NavItem(
+    label: 'Hadith',
+    icon: Icons.auto_stories_outlined,
+    activeIcon: Icons.auto_stories,
+    route: AppRoutes.hadith,
+  ),
+  _NavItem(
     label: 'Adhkar',
     icon: Icons.auto_awesome_outlined,
     activeIcon: Icons.auto_awesome,

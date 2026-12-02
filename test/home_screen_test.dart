@@ -80,8 +80,19 @@ Future<(ProviderContainer, _Svc, GoRouter)> _pump(
       ),
       lastReadProvider.overrideWith((ref) async => (surah: 18, ayah: 23)),
       surahsProvider.overrideWith((ref) => [_surah(18, 'Al-Kahf')]),
-      morningAdhkarProvider.overrideWith((ref) => <Dhikr>[]),
-      eveningAdhkarProvider.overrideWith((ref) => <Dhikr>[]),
+      hisnBookProvider.overrideWith(
+        (ref) => const HisnBook([
+          AdhkarChapter(id: 1, title: 'Waking', items: []),
+          AdhkarChapter(
+            id: HisnBook.morningEveningId,
+            title: 'Morning and evening',
+            items: [
+              Dhikr(id: 1, arabic: 'a', count: 1),
+              Dhikr(id: 2, arabic: 'b', count: 3),
+            ],
+          ),
+        ]),
+      ),
     ],
   );
   addTearDown(container.dispose);
@@ -133,10 +144,13 @@ void main() {
   testWidgets("today's adhkar follows the time of day", (tester) async {
     final (c, _, _) = await _pump(tester);
     expect(find.text('Evening adhkar'), findsOneWidget);
+    expect(find.textContaining('2 adhkar'), findsOneWidget);
+    c.read(selectedChapterIdProvider.notifier).state = 1;
     await tester.tap(find.text('Begin'));
     await tester.pumpAndSettle();
     expect(find.text('page ${AppRoutes.adhkar}'), findsOneWidget);
-    expect(c.read(adhkarTabProvider), 1);
+    // Morning and evening share Hisn al-Muslim's chapter 27.
+    expect(c.read(selectedChapterIdProvider), HisnBook.morningEveningId);
   });
 
   testWidgets('with nothing played, Home points to the Library', (

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/audio/audio_player_service.dart';
 import '../../../core/models/surah.dart';
 import '../../../core/models/track.dart';
+import '../../adhkar/data/adhkar_repository.dart';
 import '../../adhkar/providers/adhkar_providers.dart';
 import '../../library/providers/favourite_providers.dart';
 import '../../prayer/providers/prayer_providers.dart';
@@ -60,11 +61,10 @@ class HomeActions {
     _ref.read(quranPaneProvider.notifier).showReader();
   }
 
-  /// Selects the Adhkar tab for [time].
-  void openAdhkar(AdhkarTime time) =>
-      _ref.read(adhkarTabProvider.notifier).state = time == AdhkarTime.morning
-      ? 0
-      : 1;
+  /// Opens Hisn al-Muslim's morning and evening chapter (one chapter holds
+  /// both; the card's wording follows the time of day).
+  void openAdhkar() => _ref.read(selectedChapterIdProvider.notifier).state =
+      HisnBook.morningEveningId;
 }
 
 /// Provides [HomeActions].

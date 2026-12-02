@@ -1,4 +1,6 @@
-// Schema migration v1 → v2 (adds the ayah_search FTS5 index).
+// Schema migration v1 → v2 (adds the ayah_search FTS5 index), and on to the
+// current version (v2 → v3 is tested from its own fixture in
+// core_database_migration_v3_test.dart).
 //
 // drift_dev's schema tooling (`schema dump` / SchemaVerifier) does not build
 // against drift 2.34.1 with the newest drift_dev Flutter 3.41 resolves
@@ -96,23 +98,21 @@ void main() {
   test(
     'the v1 fixture is the v1 schema: every v2 table but the index',
     () async {
-      final fresh = testDatabase();
-      addTearDown(fresh.close);
-      final v2 = await _schema(fresh);
+      final v2 = File('test/fixtures/schema_v2.sql').readAsStringSync();
       final ddl = File('test/fixtures/schema_v1.sql').readAsStringSync();
-      for (final entry in v2.entries) {
-        if (entry.key.startsWith('ayah_search')) continue;
-        expect(ddl, contains(entry.value), reason: entry.key);
+      for (final stmt in v2.split(';\n').where((s) => s.trim().isNotEmpty)) {
+        if (stmt.contains('ayah_search')) continue;
+        expect(ddl, contains(stmt), reason: stmt);
       }
     },
   );
 
-  test('upgrading v1 → v2 creates and fills the search index', () async {
+  test('upgrading v1 creates and fills the search index', () async {
     final db = _openV1Install();
     addTearDown(db.close);
 
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.read<int>('user_version'), 2);
+    expect(version.read<int>('user_version'), db.schemaVersion);
     expect((await db.select(db.ayahSearch).get()).length, 6236);
 
     final hits = await QuranSearchRepository(
@@ -124,7 +124,7 @@ void main() {
     );
   });
 
-  test('after the upgrade the schema equals a fresh v2 install', () async {
+  test('after the upgrade the schema equals a fresh install', () async {
     final upgraded = _openV1Install();
     final fresh = testDatabase();
     addTearDown(upgraded.close);
@@ -151,10 +151,9 @@ void main() {
     expect(await repo.isSeeded(), isTrue);
   });
 
-  test('a fresh install starts at v2 with an empty index', () async {
+  test('a fresh install starts with an empty index', () async {
     final db = testDatabase();
     addTearDown(db.close);
-    expect(db.schemaVersion, 2);
     expect(await db.select(db.ayahSearch).get(), isEmpty);
   });
 }

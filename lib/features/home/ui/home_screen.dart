@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/router.dart';
 import '../../../core/theme/sakina_ornament.dart';
 import '../../../core/theme/sakina_tokens.dart';
+import '../../adhkar/data/adhkar_repository.dart';
 import '../../adhkar/providers/adhkar_providers.dart';
 import '../../library/providers/favourite_providers.dart';
 import '../../library/ui/track_list_tile.dart';
@@ -102,9 +103,11 @@ class _ContinueCards extends ConsumerWidget {
     final now = ref.watch(clockProvider)();
     final morning = time == AdhkarTime.morning;
     final count = ref
-        .watch(morning ? morningAdhkarProvider : eveningAdhkarProvider)
+        .watch(hisnBookProvider)
         .valueOrNull
-        ?.length;
+        ?.chapter(HisnBook.morningEveningId)
+        ?.items
+        .length;
 
     final cards = [
       played == null
@@ -151,7 +154,7 @@ class _ContinueCards extends ConsumerWidget {
         ].join(' · '),
         action: 'Begin',
         onTap: () {
-          actions.openAdhkar(time);
+          actions.openAdhkar();
           context.go(AppRoutes.adhkar);
         },
       ),
