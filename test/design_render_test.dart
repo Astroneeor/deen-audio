@@ -1,4 +1,5 @@
-// Renders the app shell and each screen in both Sakina themes.
+// Renders the app shell and each screen in every Sakina theme (night,
+// manuscript, layl), plus the now-playing view.
 //
 // With DESIGN_RENDER=1 (and run from the repo root) the frames are written to
 // docs/design/*.png so the design can be looked at without a desktop build.
@@ -209,7 +210,29 @@ List<Override> _recitation(_Rec rec) => [
   recitingAyahProvider.overrideWithValue(rec == _Rec.reciting ? 3 : null),
 ];
 
-List<Override> _overrides({bool empty = false, _Rec rec = _Rec.ready}) => [
+/// What the now-playing frames play: nothing special, the recited
+/// Al-Faatiha, or a nasheed.
+enum _Np { none, quran, nasheed }
+
+MediaItem _media(_Rec rec, _Np np) => switch (np) {
+  _Np.nasheed => MediaItem(
+    id: '4',
+    title: 'Tala al-Badru Alayna',
+    artist: 'Maher Zain',
+  ),
+  _ when rec == _Rec.reciting || np == _Np.quran => MediaItem(
+    id: '9',
+    title: '1. Al-Faatiha',
+    artist: _afasy,
+  ),
+  _ => MediaItem(id: '2', title: '36. Yaseen', artist: 'Mishary Alafasy'),
+};
+
+List<Override> _overrides({
+  bool empty = false,
+  _Rec rec = _Rec.ready,
+  _Np np = _Np.none,
+}) => [
   ..._recitation(rec),
   readingTrackerProvider.overrideWithValue(
     ReadingSessionTracker(
@@ -232,13 +255,7 @@ List<Override> _overrides({bool empty = false, _Rec rec = _Rec.ready}) => [
       PlaybackState(playing: true, processingState: AudioProcessingState.ready),
     ),
   ),
-  currentTrackProvider.overrideWith(
-    (ref) => Stream.value(
-      rec == _Rec.reciting
-          ? MediaItem(id: '9', title: '1. Al-Faatiha', artist: _afasy)
-          : MediaItem(id: '2', title: '36. Yaseen', artist: 'Mishary Alafasy'),
-    ),
-  ),
+  currentTrackProvider.overrideWith((ref) => Stream.value(_media(rec, np))),
   positionProvider.overrideWith(
     (ref) => Stream.value(const Duration(seconds: 94)),
   ),
@@ -247,7 +264,16 @@ List<Override> _overrides({bool empty = false, _Rec rec = _Rec.ready}) => [
   ),
   volumeProvider.overrideWith((ref) => Stream.value(0.7)),
   queueStateProvider.overrideWith(
-    (ref) => Stream.value(const QueueState(shuffleEnabled: true)),
+    (ref) => Stream.value(
+      QueueState(
+        shuffleEnabled: true,
+        queue: switch (np) {
+          _Np.none => const [],
+          _Np.quran => [_fatihaTrack],
+          _Np.nasheed => [_tracks[3]],
+        },
+      ),
+    ),
   ),
   settingsRepositoryProvider.overrideWithValue(EmptySettingsRepository()),
   quranRepositoryProvider.overrideWithValue(_QuranRepo()),
@@ -290,13 +316,20 @@ List<Override> _overrides({bool empty = false, _Rec rec = _Rec.ready}) => [
 
 final _shot = GlobalKey();
 
+final _themes = {
+  'night': AppTheme.night,
+  'manuscript': AppTheme.manuscript,
+  'layl': AppTheme.layl,
+};
+
 Future<void> _render(
   WidgetTester tester,
   String name,
   String route, {
-  required bool dark,
+  required String theme,
   bool empty = false,
   _Rec rec = _Rec.ready,
+  _Np np = _Np.none,
   Future<void> Function()? after,
 }) async {
   tester.view.physicalSize = const Size(1200, 760);
@@ -328,10 +361,10 @@ Future<void> _render(
     RepaintBoundary(
       key: _shot,
       child: ProviderScope(
-        overrides: _overrides(empty: empty, rec: rec),
+        overrides: _overrides(empty: empty, rec: rec, np: np),
         child: MaterialApp.router(
           routerConfig: r,
-          theme: dark ? AppTheme.night : AppTheme.manuscript,
+          theme: _themes[theme],
           debugShowCheckedModeBanner: false,
         ),
       ),
@@ -347,10 +380,10 @@ Future<void> _render(
     }
   }
   expect(tester.takeException(), isNull, reason: name);
-  await _capture(tester, name, dark);
+  await _capture(tester, name, theme);
 }
 
-Future<void> _capture(WidgetTester tester, String name, bool dark) async {
+Future<void> _capture(WidgetTester tester, String name, String theme) async {
   expect(tester.takeException(), isNull, reason: name);
   if (!_write) return;
   await tester.runAsync(() async {
@@ -359,7 +392,7 @@ Future<void> _capture(WidgetTester tester, String name, bool dark) async {
     final img = await b.toImage(pixelRatio: 1);
     final bytes = await img.toByteData(format: ui.ImageByteFormat.png);
     File(
-      'docs/design/$name-${dark ? 'night' : 'manuscript'}.png',
+      'docs/design/$name-$theme.png',
     ).writeAsBytesSync(bytes!.buffer.asUint8List());
   });
 }
@@ -396,13 +429,12 @@ void main() {
     if (_write) await _loadFonts();
   });
 
-  for (final dark in [true, false]) {
-    final t = dark ? 'night' : 'manuscript';
+  for (final t in _themes.keys) {
     group('renders in $t', () {
       testWidgets(
         'library',
         (tester) async =>
-            _render(tester, 'library', AppRoutes.library, dark: dark),
+            _render(tester, 'library', AppRoutes.library, theme: t),
       );
       testWidgets(
         'library empty',
@@ -410,13 +442,13 @@ void main() {
           tester,
           'library-empty',
           AppRoutes.library,
-          dark: dark,
+          theme: t,
           empty: true,
         ),
       );
       testWidgets(
         'quran',
-        (tester) async => _render(tester, 'quran', AppRoutes.quran, dark: dark),
+        (tester) async => _render(tester, 'quran', AppRoutes.quran, theme: t),
       );
       for (final empty in [false, true])
         testWidgets(
@@ -425,7 +457,7 @@ void main() {
             tester,
             'quran-progress${empty ? '-empty' : ''}',
             AppRoutes.quran,
-            dark: dark,
+            theme: t,
             empty: empty,
             after: () async => tester.tap(find.text('Your reading')),
           ),
@@ -436,7 +468,7 @@ void main() {
           tester,
           'quran-reciting',
           AppRoutes.quran,
-          dark: dark,
+          theme: t,
           rec: _Rec.reciting,
         ),
       );
@@ -446,31 +478,29 @@ void main() {
           tester,
           'quran-not-downloaded',
           AppRoutes.quran,
-          dark: dark,
+          theme: t,
           rec: _Rec.notDownloaded,
         ),
       );
       testWidgets(
         'adhkar',
-        (tester) async =>
-            _render(tester, 'adhkar', AppRoutes.adhkar, dark: dark),
+        (tester) async => _render(tester, 'adhkar', AppRoutes.adhkar, theme: t),
       );
       testWidgets(
         'prayer',
-        (tester) async =>
-            _render(tester, 'prayer', AppRoutes.prayer, dark: dark),
+        (tester) async => _render(tester, 'prayer', AppRoutes.prayer, theme: t),
       );
       testWidgets(
         'downloads',
         (tester) async =>
-            _render(tester, 'downloads', AppRoutes.downloads, dark: dark),
+            _render(tester, 'downloads', AppRoutes.downloads, theme: t),
       );
       testWidgets('menu and dialogs', (tester) async {
         await _render(
           tester,
           'downloads-menu',
           AppRoutes.downloads,
-          dark: dark,
+          theme: t,
           after: () async {
             await tester.tap(find.byIcon(Icons.more_horiz));
           },
@@ -479,12 +509,12 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 400));
         expect(find.text('Delete downloads?'), findsOneWidget);
-        await _capture(tester, 'downloads-confirm', dark);
+        await _capture(tester, 'downloads-confirm', t);
         await tester.tap(find.text('Cancel'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Choose surahs'));
         await tester.pumpAndSettle();
-        await _capture(tester, 'downloads-surahs', dark);
+        await _capture(tester, 'downloads-surahs', t);
       });
       testWidgets('quran search', (tester) async {
         Future<void> settle() async {
@@ -497,7 +527,7 @@ void main() {
           tester,
           'search-empty',
           AppRoutes.quran,
-          dark: dark,
+          theme: t,
           after: () async {
             await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
             await tester.sendKeyEvent(LogicalKeyboardKey.keyK);
@@ -506,21 +536,44 @@ void main() {
         );
         await tester.enterText(find.byType(TextField), 'merc');
         await settle();
-        await _capture(tester, 'search-results', dark);
+        await _capture(tester, 'search-results', t);
         await tester.enterText(find.byType(TextField), 'zzqq');
         await settle();
-        await _capture(tester, 'search-none', dark);
+        await _capture(tester, 'search-none', t);
         await tester.enterText(find.byType(TextField), 'merciful');
         await settle();
         await tester.sendKeyEvent(LogicalKeyboardKey.enter);
         await settle();
-        await _capture(tester, 'search-jump', dark);
+        await _capture(tester, 'search-jump', t);
         await tester.pump(const Duration(seconds: 4)); // highlight fades
       });
       testWidgets(
+        'now playing while reciting',
+        (tester) async => _render(
+          tester,
+          'now-playing',
+          AppRoutes.quran,
+          theme: t,
+          rec: _Rec.reciting,
+          np: _Np.quran,
+          after: () async => tester.tap(find.text('1. Al-Faatiha').last),
+        ),
+      );
+      testWidgets(
+        'now playing a nasheed',
+        (tester) async => _render(
+          tester,
+          'now-playing-nasheed',
+          AppRoutes.library,
+          theme: t,
+          np: _Np.nasheed,
+          after: () async => tester.tap(find.text('Tala al-Badru Alayna').last),
+        ),
+      );
+      testWidgets(
         'settings',
         (tester) async =>
-            _render(tester, 'settings', AppRoutes.settings, dark: dark),
+            _render(tester, 'settings', AppRoutes.settings, theme: t),
       );
     });
   }
