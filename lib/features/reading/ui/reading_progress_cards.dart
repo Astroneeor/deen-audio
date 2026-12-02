@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/sakina_ornament.dart';
 import '../../../core/theme/sakina_tokens.dart';
+import '../../../shared/widgets/sakina_label.dart';
 import '../data/reading_format.dart';
 import '../data/reading_stats.dart';
 
@@ -42,15 +43,8 @@ class ReadingCaption extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Text(
-    text.toUpperCase(),
-    style: TextStyle(
-      fontSize: SakinaType.xs - 1,
-      letterSpacing: 1.2,
-      fontWeight: FontWeight.w600,
-      color: context.sk.textMuted,
-    ),
-  );
+  Widget build(BuildContext context) =>
+      SakinaLabel(text, color: context.sk.textMuted);
 }
 
 // ── Khatm ────────────────────────────────────────────────────────────────────

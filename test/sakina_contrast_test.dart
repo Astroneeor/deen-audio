@@ -17,7 +17,12 @@ void main() {
     ('layl', SakinaTokens.layl),
   ]) {
     group('$name meets WCAG AA', () {
-      final grounds = {'bg': t.bg, 'surface': t.surface, 'raised': t.raised};
+      final grounds = {
+        'bg': t.bg,
+        'surface': t.surface,
+        'raised': t.raised,
+        'markWash': Color.alphaBlend(t.markWash, t.bg),
+      };
       final texts = {
         'text': t.text,
         'textMuted': t.textMuted,

@@ -31,6 +31,7 @@ class SakinaTokens extends ThemeExtension<SakinaTokens> {
     required this.ruleSoft,
     required this.glow,
     required this.speck,
+    required this.markWash,
   });
 
   final Brightness brightness;
@@ -80,6 +81,9 @@ class SakinaTokens extends ThemeExtension<SakinaTokens> {
   /// Star specks in the sky texture (alpha applied by the painter).
   final Color speck;
 
+  /// Wash behind a marked row (the ayah being recited); text keeps AA on it.
+  final Color markWash;
+
   bool get isDark => brightness == Brightness.dark;
 
   static const night = SakinaTokens(
@@ -101,6 +105,7 @@ class SakinaTokens extends ThemeExtension<SakinaTokens> {
     ruleSoft: Color(0xFF2C5156),
     glow: Color(0x73E9D3A0),
     speck: Color(0xFFDDC48E),
+    markWash: Color(0x3828675B),
   );
 
   static const manuscript = SakinaTokens(
@@ -122,6 +127,7 @@ class SakinaTokens extends ThemeExtension<SakinaTokens> {
     ruleSoft: Color(0xFFC4B690),
     glow: Color(0x66C9A35A),
     speck: Color(0xFF8C7440),
+    markWash: Color(0xFFF6F1E4),
   );
 
   /// Layl: a slate-navy night sky. One saffron accent used sparingly but
@@ -146,6 +152,7 @@ class SakinaTokens extends ThemeExtension<SakinaTokens> {
     ruleSoft: Color(0xFF2E394A),
     glow: Color(0x80F7CF6E),
     speck: Color(0xFFD6BA72),
+    markWash: Color(0x14EDA92C),
   );
 
   @override
@@ -168,6 +175,7 @@ class SakinaTokens extends ThemeExtension<SakinaTokens> {
     ruleSoft: ruleSoft,
     glow: glow,
     speck: speck,
+    markWash: markWash,
   );
 
   @override
@@ -193,6 +201,7 @@ class SakinaTokens extends ThemeExtension<SakinaTokens> {
       ruleSoft: l(ruleSoft, other.ruleSoft),
       glow: l(glow, other.glow),
       speck: l(speck, other.speck),
+      markWash: l(markWash, other.markWash),
     );
   }
 }

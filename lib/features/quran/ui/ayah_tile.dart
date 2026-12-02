@@ -43,12 +43,8 @@ class AyahTile extends StatelessWidget {
           curve: SakinaShape.ease,
           padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
           decoration: BoxDecoration(
-            // Night: a malachite wash; manuscript: the lifted paper tone.
-            color: isReciting
-                ? (sk.isDark
-                      ? sk.accentFill.withValues(alpha: 0.22)
-                      : sk.raised)
-                : sk.raised.withValues(alpha: 0),
+            // The theme's mark wash (malachite / lifted paper / saffron).
+            color: isReciting ? sk.markWash : sk.markWash.withValues(alpha: 0),
             border: Border(
               left: BorderSide(
                 color: isReciting ? sk.brass : sk.brass.withValues(alpha: 0),
