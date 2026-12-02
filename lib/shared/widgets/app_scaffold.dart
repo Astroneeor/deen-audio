@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/audio/audio_player_service.dart';
 import '../../core/theme/sakina_tokens.dart';
 import '../../features/library/ui/player_bar.dart';
+import '../../features/quran/ui/search/open_quran_search.dart';
 import 'playback_shortcut_scope.dart';
 import 'sidebar.dart';
 
@@ -18,6 +19,7 @@ import 'sidebar.dart';
 ///   ← / →      → seek ±10 s
 ///   N           → next track
 ///   S           → toggle shuffle
+///   Ctrl+F / K  → Quran search (see [QuranSearchShortcuts])
 class AppScaffold extends ConsumerWidget {
   final Widget child;
 
@@ -48,7 +50,7 @@ class AppScaffold extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return PlaybackShortcutScope(
+    return QuranSearchShortcuts(child: PlaybackShortcutScope(
       onShortcut: (shortcut) => _onShortcut(ref, shortcut),
       child: Scaffold(
         backgroundColor: context.sk.bg,
@@ -67,6 +69,6 @@ class AppScaffold extends ConsumerWidget {
           ],
         ),
       ),
-    );
+    ));
   }
 }

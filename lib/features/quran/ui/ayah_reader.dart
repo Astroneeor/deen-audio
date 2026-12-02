@@ -10,6 +10,7 @@ import '../../../core/theme/app_fonts.dart';
 import '../../../features/settings/providers/settings_providers.dart';
 import '../data/quran_repository.dart';
 import '../providers/quran_providers.dart';
+import 'ayah_jump.dart';
 import 'ayah_tile.dart';
 
 /// Right panel: displays all ayahs for the selected surah.
@@ -219,7 +220,9 @@ class _AyahList extends ConsumerWidget {
         }
         return false;
       },
-      child: ListView.separated(
+      // AyahJumpScope/Target: search scrolls to and highlights an ayah.
+      child: AyahJumpScope(ayahs: ayahs, controller: controller, child:
+          ListView.separated(
         controller: controller,
         padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
         itemCount: ayahs.length,
@@ -227,7 +230,7 @@ class _AyahList extends ConsumerWidget {
             Divider(height: 32, color: context.sk.rule),
         itemBuilder: (_, i) {
           final ayah = ayahs[i];
-          return AyahTile(
+          return AyahJumpTarget(ayah: ayah, child: AyahTile(
             ayah: ayah,
             showTranslation: showTranslation,
             fontSize: fontSize,
@@ -235,9 +238,9 @@ class _AyahList extends ConsumerWidget {
             onBookmarkTap: () => ref
                 .read(quranRepositoryProvider)
                 .toggleBookmark(ayah.surahNumber, ayah.ayahNumber),
-          );
+          ));
         },
-      ),
+      )),
     );
   }
 }

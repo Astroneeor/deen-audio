@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/sakina_tokens.dart';
 import '../providers/quran_providers.dart';
+import '../providers/quran_search_providers.dart';
 import 'ayah_reader.dart';
 import 'surah_list.dart';
 
@@ -22,8 +23,9 @@ class QuranScreen extends ConsumerWidget {
     ref.listen(lastReadProvider, (_, next) {
       next.whenData((pos) {
         final current = ref.read(selectedSurahNumberProvider);
-        if (current == 1) {
-          // Only restore if user hasn't already navigated away from default.
+        if (current == 1 && ref.read(ayahFocusRequestProvider) == null) {
+          // Only restore if user hasn't already navigated away from default
+          // (or opened an ayah from search).
           ref.read(selectedSurahNumberProvider.notifier).state = pos.surah;
         }
       });
