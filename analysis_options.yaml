@@ -11,6 +11,9 @@ analyzer:
   exclude:
     - '**/*.g.dart'
     - '**/*.freezed.dart'
+    # Separate Dart package with its own pubspec (analyse with `dart analyze`
+    # inside it).
+    - 'server/**'
 
 linter:
   rules:
