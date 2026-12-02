@@ -98,14 +98,16 @@ class _Header extends ConsumerWidget {
           ),
           if (isScanning)
             Padding(
-              padding: EdgeInsets.all(12),
-              child: SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: context.sk.accentText,
-                ),
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                children: [
+                  const ShimmerBox(width: 16, height: 16),
+                  const SizedBox(width: SakinaShape.space2),
+                  Text(
+                    'Scanning…',
+                    style: TextStyle(color: context.sk.textMuted, fontSize: 13),
+                  ),
+                ],
               ),
             )
           else
