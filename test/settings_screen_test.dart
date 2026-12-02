@@ -81,6 +81,10 @@ void main() {
     // Saving writes in the fake-async zone, which a real database cannot
     // complete, so a recording fake stands in for the repository.
     final repo = RecordingSettingsRepository();
+    // Tall enough that the Prayer section is on screen without scrolling.
+    tester.view.physicalSize = const Size(1000, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     final container = await _pumpSettings(tester, db, repo: repo);
 
     await tester.enterText(find.widgetWithText(TextField, 'Latitude'), '95');

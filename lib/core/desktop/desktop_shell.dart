@@ -105,6 +105,8 @@ class DesktopShell {
   }
 
   Future<void> _toggleWindow() async {
+    // Ask the window: it may have been shown or hidden some other way.
+    _visible = await _window.isVisible();
     if (_visible) {
       await _saveWindow?.call();
       await _window.hide();

@@ -96,6 +96,9 @@ final desktopShellProvider = Provider<DesktopShell?>((ref) {
   shell.start(keepInTray: ref.read(keepInTrayProvider)).then((_) {
     ref.read(trayAvailableProvider.notifier).state = shell.trayAvailable;
     syncPlayback();
+  }).catchError((Object e) {
+    debugPrint('Desktop shell did not start: $e');
+    ref.read(trayAvailableProvider.notifier).state = false;
   });
   ref.listen<bool>(keepInTrayProvider, (_, keep) => shell.setKeepInTray(keep));
   ref.listen(playbackStateProvider, (_, __) => syncPlayback());
