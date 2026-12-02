@@ -25,6 +25,9 @@ class DeviceSettingsRepository {
       _db.into(_db.deviceSettings).insertOnConflictUpdate(
           DeviceSettingsCompanion.insert(key: key, value: value));
 
+  Future<void> remove(String key) =>
+      (_db.delete(_db.deviceSettings)..where((t) => t.key.equals(key))).go();
+
   /// This installation's UUID, generated and stored on first call.
   Future<String> deviceId() => _db.transaction(() async {
         final existing = await read(deviceIdKey);

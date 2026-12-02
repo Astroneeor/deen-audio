@@ -33,7 +33,8 @@ declare
 begin
   new.server_updated_at := server_now;
   if new.updated_at > server_now + interval '5 minutes' then
-    new.updated_at := server_now;
+    -- Milliseconds, the precision the app stores.
+    new.updated_at := date_trunc('milliseconds', server_now);
   end if;
   if new.deleted_at is not null and new.deleted_at > new.updated_at then
     new.deleted_at := new.updated_at;

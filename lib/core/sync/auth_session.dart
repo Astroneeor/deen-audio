@@ -18,3 +18,17 @@ class LocalAuthSession implements AuthSession {
   @override
   String? get userId => null;
 }
+
+/// The session once accounts exist: the device id is fixed, the user id is
+/// the signed-in account (null while signed out). The account controller
+/// sets [userId]; `SyncStamper` reads it on every write, so new rows are
+/// stamped with the account without rebuilding any repository.
+class AccountAuthSession implements AuthSession {
+  AccountAuthSession({required this.deviceId, this.userId});
+
+  @override
+  final String deviceId;
+
+  @override
+  String? userId;
+}
