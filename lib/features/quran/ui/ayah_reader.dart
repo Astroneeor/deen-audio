@@ -44,7 +44,7 @@ class _AyahReaderState extends ConsumerState<AyahReader> {
   int? _selectedSurah; // mirrors the provider; ref is unusable in dispose()
 
   // Following the recitation.
-  static const _followScroll = Duration(milliseconds: 260);
+  static const _followScroll = SakinaShape.settle;
   static const _userScrollGrace = Duration(seconds: 4);
   final Map<int, GlobalKey> _ayahKeys = {};
   DateTime? _userScrolledAt;

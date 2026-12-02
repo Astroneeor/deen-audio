@@ -9,7 +9,7 @@ void showTasbihCounter(BuildContext context) {
     context: context,
     barrierColor: context.sk.bg.withValues(alpha: 0.95),
     barrierDismissible: false,
-    transitionDuration: const Duration(milliseconds: 200),
+    transitionDuration: SakinaShape.fade,
     transitionBuilder: (_, anim, __, child) =>
         FadeTransition(opacity: anim, child: child),
     pageBuilder: (ctx, _, __) => const _TasbihPage(),
@@ -41,12 +41,12 @@ class _TasbihPageState extends State<_TasbihPage>
     super.initState();
     _pulseCtrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 300),
+      duration: SakinaShape.settle,
     );
     _pulseAnim = Tween<double>(
       begin: 1.0,
       end: 1.12,
-    ).animate(CurvedAnimation(parent: _pulseCtrl, curve: Curves.easeOut));
+    ).animate(CurvedAnimation(parent: _pulseCtrl, curve: SakinaShape.ease));
   }
 
   @override
@@ -220,7 +220,8 @@ class _TargetChip extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
+        duration: SakinaShape.fade,
+        curve: SakinaShape.ease,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         decoration: BoxDecoration(
           color: selected

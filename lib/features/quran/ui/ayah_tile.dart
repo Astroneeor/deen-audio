@@ -37,7 +37,7 @@ class AyahTile extends StatelessWidget {
         borderRadius: SakinaShape.radius,
         hoverColor: sk.raised.withValues(alpha: 0.5),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 250),
+          duration: SakinaShape.settle,
           curve: SakinaShape.ease,
           padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
           decoration: BoxDecoration(
@@ -73,7 +73,8 @@ class AyahTile extends StatelessWidget {
                 _AyahBadge(number: ayah.ayahNumber),
                 AnimatedOpacity(
                   opacity: isReciting ? 1 : 0,
-                  duration: const Duration(milliseconds: 250),
+                  duration: SakinaShape.fade,
+                  curve: SakinaShape.ease,
                   child: Padding(
                     padding: const EdgeInsets.only(left: SakinaShape.space2),
                     child: Icon(
