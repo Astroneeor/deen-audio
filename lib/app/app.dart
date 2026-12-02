@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/theme/app_theme.dart';
 import '../features/downloads/providers/download_providers.dart';
 import '../features/settings/providers/settings_providers.dart';
+import '../shared/widgets/desktop_shell_host.dart';
 import 'router.dart';
 
 /// Root application widget. Uses [MaterialApp.router] with go_router.
@@ -22,6 +23,7 @@ class DeenAudioApp extends ConsumerWidget {
       darkTheme: AppTheme.night,
       themeMode: ref.watch(themeChoiceProvider).mode,
       routerConfig: router,
+      builder: (_, child) => DesktopShellHost(child: child!),
       debugShowCheckedModeBanner: false,
     );
   }
