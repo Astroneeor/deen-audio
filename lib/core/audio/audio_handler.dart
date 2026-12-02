@@ -83,6 +83,39 @@ class DeenAudioHandler extends BaseAudioHandler with SeekHandler {
   Future<void> setVolume(double volume) =>
       _player.setVolume(volume.clamp(0.0, 1.0));
 
+  /// Called once a track has loaded, with its measured duration. Set by
+  /// [AudioPlayerService.onTrackStarted] (play history, durations).
+  void Function(Track track, Duration? duration)? onTrackStarted;
+
+  // ── Queue editing (queue panel, "Play next", "Add to queue") ─────────────
+  // With nothing queued, the track simply starts playing.
+
+  Future<void> playNext(Track track) => _queue.state.queue.isEmpty
+      ? playTrack(track)
+      : _edit(() => _queue.insertNext(track));
+
+  Future<void> addToQueue(Track track) => _queue.state.queue.isEmpty
+      ? playTrack(track)
+      : _edit(() => _queue.addTrack(track));
+
+  Future<void> removeFromQueue(int index) =>
+      _edit(() => _queue.removeAt(index));
+
+  Future<void> moveInQueue(int from, int to) =>
+      _edit(() => _queue.move(from, to));
+
+  Future<void> _edit(void Function() change) async {
+    change();
+    queue.add(_queue.state.queue.map(_toMediaItem).toList());
+  }
+
+  @override
+  Future<void> skipToQueueItem(int index) async {
+    if (index < 0 || index >= _queue.state.queue.length) return;
+    _queue.jumpTo(index);
+    await _loadAndPlay();
+  }
+
   // ── BaseAudioHandler overrides for shuffle / repeat ───────────────────────
   // These are also called by the OS (Linux MPRIS, Windows SMTC, etc.)
   // so we keep the audio_service signatures and convert to our own enums.
@@ -170,7 +203,8 @@ class DeenAudioHandler extends BaseAudioHandler with SeekHandler {
     queue.add(_queue.state.queue.map(_toMediaItem).toList());
     try {
       final src = await LocalTrackSource(track.filePath).toAudioSource();
-      await _player.setAudioSource(src);
+      final duration = await _player.setAudioSource(src);
+      onTrackStarted?.call(track, duration);
       return true;
     } on PlayerInterruptedException {
       return false;

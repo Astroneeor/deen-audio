@@ -94,6 +94,47 @@ class QueueManager {
     _setState(state.copyWith(queue: [...state.queue, track]));
   }
 
+  /// Puts [track] right after the current one ("Play next").
+  void insertNext(Track track) {
+    if (state.queue.isEmpty) return setQueue([track]);
+    final current = state.currentTrack;
+    final o = _originalQueue.indexWhere((t) => identical(t, current));
+    _originalQueue.insert(o < 0 ? _originalQueue.length : o + 1, track);
+    _setState(state.copyWith(
+      queue: [...state.queue]..insert(state.currentIndex + 1, track),
+    ));
+  }
+
+  /// Removes the track at [index]; the current track is never removed.
+  void removeAt(int index) {
+    final q = state.queue;
+    if (index < 0 || index >= q.length || index == state.currentIndex) return;
+    final gone = q[index];
+    _originalQueue.removeAt(
+      _originalQueue.indexWhere((t) => identical(t, gone)),
+    );
+    _setState(state.copyWith(
+      queue: [...q]..removeAt(index),
+      currentIndex: index < state.currentIndex
+          ? state.currentIndex - 1
+          : state.currentIndex,
+    ));
+  }
+
+  /// Moves the track at [from] so it ends up at [to]; the current track
+  /// stays current. Unshuffled, this is also the new original order.
+  void move(int from, int to) {
+    final q = [...state.queue];
+    if (from < 0 || from >= q.length || to < 0 || to >= q.length) return;
+    final current = state.currentTrack;
+    q.insert(to, q.removeAt(from));
+    if (!state.shuffleEnabled) _originalQueue = List.from(q);
+    _setState(state.copyWith(
+      queue: q,
+      currentIndex: q.indexWhere((t) => identical(t, current)),
+    ));
+  }
+
   /// Manual skip to the next track. Returns new index or null at the end.
   int? next() => _moveTo(state._nextIndex);
 

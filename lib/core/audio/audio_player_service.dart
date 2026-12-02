@@ -64,6 +64,28 @@ class AudioPlayerService {
       );
 
   Future<void> setVolume(double volume) => _handler.setVolume(volume);
+
+  // ── Queue editing ─────────────────────────────────────────────────────────
+
+  /// Plays [track] after the current one (starts it if nothing is queued).
+  Future<void> playNext(Track track) => _handler.playNext(track);
+
+  /// Appends [track] to the queue (starts it if nothing is queued).
+  Future<void> addToQueue(Track track) => _handler.addToQueue(track);
+
+  /// Removes the queue entry at [index] (never the current track).
+  Future<void> removeFromQueue(int index) => _handler.removeFromQueue(index);
+
+  /// Moves the queue entry at [from] to [to].
+  Future<void> moveInQueue(int from, int to) => _handler.moveInQueue(from, to);
+
+  /// Jumps to and plays the queue entry at [index].
+  Future<void> skipToIndex(int index) => _handler.skipToQueueItem(index);
+
+  /// Called once each track has loaded, with its measured duration; feature
+  /// code uses it for play history (set by `playbackHistoryProvider`).
+  set onTrackStarted(void Function(Track track, Duration? duration)? f) =>
+      _handler.onTrackStarted = f;
 }
 
 // ── Riverpod providers ────────────────────────────────────────────────────────
