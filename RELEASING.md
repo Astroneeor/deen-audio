@@ -45,9 +45,12 @@ packaging/linux/package.sh          # writes dist/ (gitignored)
 `PATH` (or `APPIMAGETOOL=/path/to/appimagetool`). See README.md for the build
 packages (`clang cmake ninja-build pkg-config libgtk-3-dev lld ...`).
 
-The Linux packages use the system GTK 3 and `libmpv2`. The `.deb` declares
-both as dependencies; tar.gz and AppImage users must install `libmpv2`
-themselves, otherwise the app opens but plays no audio.
+The Linux packages use the system GTK 3, `libmpv2` and
+`libayatana-appindicator3-1` (system tray). The `.deb` declares all three as
+dependencies; tar.gz and AppImage users must install them themselves:
+without `libmpv2` the app opens but plays no audio, and without
+`libayatana-appindicator3-1` it does not start (the tray plugin links it).
+Building needs `libayatana-appindicator3-dev`.
 
 ## Not done yet (TODO)
 

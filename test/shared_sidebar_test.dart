@@ -2,6 +2,7 @@ import 'package:deen_audio/app/router.dart';
 import 'package:deen_audio/core/theme/sakina_tokens.dart';
 import 'package:deen_audio/shared/widgets/sidebar.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -38,7 +39,8 @@ Color? _labelColor(WidgetTester tester, String label) =>
 void main() {
   testWidgets('highlights the active tab and follows navigation',
       (tester) async {
-    await tester.pumpWidget(MaterialApp.router(routerConfig: _router()));
+    await tester.pumpWidget(
+        ProviderScope(child: MaterialApp.router(routerConfig: _router())));
     await tester.pumpAndSettle();
 
     expect(_labelColor(tester, 'Library'), SakinaTokens.night.brassText);
@@ -68,7 +70,8 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(MaterialApp.router(routerConfig: _router()));
+    await tester.pumpWidget(
+        ProviderScope(child: MaterialApp.router(routerConfig: _router())));
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);

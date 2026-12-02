@@ -8,6 +8,7 @@ import '../../features/now_playing/ui/now_playing_layer.dart';
 import '../../features/quran/ui/search/open_quran_search.dart';
 import 'playback_shortcut_scope.dart';
 import 'sidebar.dart';
+import 'sidebar_shortcuts.dart';
 
 /// Shell widget wrapping every screen:
 ///   Sidebar | main content
@@ -21,6 +22,7 @@ import 'sidebar.dart';
 ///   N           → next track
 ///   S           → toggle shuffle
 ///   Ctrl+F / K  → Quran search (see [QuranSearchShortcuts])
+///   Ctrl+B      → collapse / expand the sidebar (see [SidebarShortcuts])
 class AppScaffold extends ConsumerWidget {
   final Widget child;
 
@@ -51,7 +53,7 @@ class AppScaffold extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return QuranSearchShortcuts(child: PlaybackShortcutScope(
+    return SidebarShortcuts(child: QuranSearchShortcuts(child: PlaybackShortcutScope(
       onShortcut: (shortcut) => _onShortcut(ref, shortcut),
       child: Scaffold(
         backgroundColor: context.sk.bg,
@@ -70,6 +72,6 @@ class AppScaffold extends ConsumerWidget {
           ],
         ),
       ),
-    ));
+    )));
   }
 }

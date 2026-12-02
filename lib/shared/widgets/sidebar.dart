@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router.dart';
+import '../../core/desktop/desktop_providers.dart';
 import '../../core/theme/sakina_tokens.dart';
 import '../../core/theme/sakina_ornament.dart';
 import '../../features/quran/ui/search/open_quran_search.dart';
 import 'star_specks.dart';
+import 'sidebar_mini_player.dart';
+import 'sidebar_parts.dart';
 
 class _NavItem {
   final String label;
@@ -54,22 +58,43 @@ const _navItems = [
   ),
 ];
 
-/// Left navigation sidebar — 220px wide, on the Sakina surface tone.
-class Sidebar extends StatelessWidget {
+/// Left navigation sidebar on the Sakina surface tone: 220 px with labels,
+/// or a 72 px icon rail (with tooltips and the mini player) when collapsed
+/// (Ctrl+B or the header button). The width change is animated and the
+/// choice persisted.
+class Sidebar extends ConsumerWidget {
   const Sidebar({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final collapsed = ref.watch(sidebarCollapsedProvider);
+    return AnimatedContainer(
+      duration: SakinaShape.settle,
+      curve: SakinaShape.ease,
+      width: collapsed ? sidebarRailWidth : sidebarExpandedWidth,
+      color: context.sk.surface,
+      child: LayoutBuilder(
+        builder: (context, box) =>
+            _SidebarBody(rail: box.maxWidth < sidebarRailBreakpoint),
+      ),
+    );
+  }
+}
+
+class _SidebarBody extends StatelessWidget {
+  const _SidebarBody({required this.rail});
+
+  final bool rail;
 
   @override
   Widget build(BuildContext context) {
     final location = GoRouterState.of(context).uri.path;
-
-    return Container(
-      width: 220,
-      color: context.sk.surface,
+    return ClipRect(
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // A few star specks over the wordmark (Appearance can turn off).
-          StarSpecks(seed: 11, density: 3, child: _buildHeader(context)),
+          StarSpecks(seed: 11, density: 3, child: SidebarHeader(rail: rail)),
           const SakinaBand(),
           const SizedBox(height: SakinaShape.space2),
           // Scrolls instead of overflowing when the window is very short.
@@ -77,80 +102,25 @@ class Sidebar extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.only(top: 8),
               children: [
-                const QuranSearchButton(),
+                if (rail) ...[
+                  const Center(child: SidebarToggleButton()),
+                  const SizedBox(height: SakinaShape.space1),
+                  const RailSearchButton(),
+                ] else
+                  const QuranSearchButton(),
                 for (final item in _navItems)
                   _SidebarItem(
                     item: item,
                     isActive: location.startsWith(item.route),
+                    rail: rail,
                   ),
               ],
             ),
           ),
+          if (rail) const SidebarMiniPlayer(),
           Divider(height: 1, color: context.sk.rule),
-          _buildSettingsButton(context),
+          SidebarSettingsButton(rail: rail),
         ],
-      ),
-    );
-  }
-
-  Widget _buildHeader(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
-      child: Row(
-        children: [
-          const SakinaStar(size: 26),
-          const SizedBox(width: 12),
-          Flexible(
-            child: Text(
-              'Deen Audio',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.display(
-                SakinaType.lg - 2,
-                weight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSettingsButton(BuildContext context) {
-    final location = GoRouterState.of(context).uri.path;
-    final isActive = location.startsWith(AppRoutes.settings);
-    final color = isActive ? context.sk.brassText : context.sk.textMuted;
-    return InkWell(
-      onTap: () => context.go(AppRoutes.settings),
-      child: AnimatedContainer(
-        duration: SakinaShape.fade,
-        curve: SakinaShape.ease,
-        decoration: BoxDecoration(
-          color: isActive ? context.sk.raised : Colors.transparent,
-          border: Border(
-            left: BorderSide(
-              color: isActive ? context.sk.brass : Colors.transparent,
-              width: 4,
-            ),
-          ),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          child: Row(
-            children: [
-              Icon(Icons.settings_outlined, size: 18, color: color),
-              const SizedBox(width: 12),
-              Text(
-                'Settings',
-                style: TextStyle(
-                  color: color,
-                  fontSize: 13,
-                  fontWeight: isActive ? FontWeight.w700 : FontWeight.normal,
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
@@ -159,12 +129,26 @@ class Sidebar extends StatelessWidget {
 class _SidebarItem extends StatelessWidget {
   final _NavItem item;
   final bool isActive;
+  final bool rail;
 
-  const _SidebarItem({required this.item, required this.isActive});
+  const _SidebarItem({
+    required this.item,
+    required this.isActive,
+    this.rail = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     final color = isActive ? context.sk.brassText : context.sk.textMuted;
+    if (rail) {
+      return RailIconButton(
+        tooltip: item.label,
+        icon: isActive ? item.activeIcon : item.icon,
+        color: color,
+        active: isActive,
+        onTap: () => context.go(item.route),
+      );
+    }
     return InkWell(
       onTap: () => context.go(item.route),
       borderRadius: SakinaShape.radius,
@@ -193,12 +177,16 @@ class _SidebarItem extends StatelessWidget {
               color: color,
             ),
             const SizedBox(width: 12),
-            Text(
-              item.label,
-              style: TextStyle(
-                color: color,
-                fontSize: 14,
-                fontWeight: isActive ? FontWeight.w700 : FontWeight.normal,
+            Flexible(
+              child: Text(
+                item.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: color,
+                  fontSize: 14,
+                  fontWeight: isActive ? FontWeight.w700 : FontWeight.normal,
+                ),
               ),
             ),
           ],

@@ -5,6 +5,7 @@ import '../../../core/theme/sakina_tokens.dart';
 import '../../../shared/widgets/sakina_label.dart';
 import 'credit_tiles.dart';
 import 'font_size_tile.dart';
+import 'keep_in_tray_tile.dart';
 import 'theme_tile.dart';
 import 'library_folder_tile.dart';
 import 'location_tile.dart';
@@ -27,6 +28,8 @@ class SettingsScreen extends ConsumerWidget {
 
           // ── Library ─────────────────────────────────────────────────────────
           _section(context, 'Appearance', [const ThemeChoiceTile()]),
+          const SizedBox(height: 24),
+          _section(context, 'Desktop', [const KeepInTrayTile()]),
           const SizedBox(height: 24),
           _section(context, 'Library', [const LibraryFolderTile()]),
           const SizedBox(height: 24),

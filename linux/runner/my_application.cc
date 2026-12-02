@@ -45,11 +45,11 @@ static void my_application_activate(GApplication* application) {
   if (use_header_bar) {
     GtkHeaderBar* header_bar = GTK_HEADER_BAR(gtk_header_bar_new());
     gtk_widget_show(GTK_WIDGET(header_bar));
-    gtk_header_bar_set_title(header_bar, "deen_audio");
+    gtk_header_bar_set_title(header_bar, "Deen Audio");
     gtk_header_bar_set_show_close_button(header_bar, TRUE);
     gtk_window_set_titlebar(window, GTK_WIDGET(header_bar));
   } else {
-    gtk_window_set_title(window, "deen_audio");
+    gtk_window_set_title(window, "Deen Audio");
   }
 
   gtk_window_set_default_size(window, 1280, 720);
@@ -60,9 +60,11 @@ static void my_application_activate(GApplication* application) {
 
   FlView* view = fl_view_new(project);
   GdkRGBA background_color;
-  // Background defaults to black, override it here if necessary, e.g. #00000000
-  // for transparent.
-  gdk_rgba_parse(&background_color, "#000000");
+  // Sakina night page colour (SakinaTokens.night.bg), so the frames before
+  // Flutter paints and the edges while resizing match the app instead of
+  // flashing black. The Dart side then sets the window background to the
+  // active theme's page colour (DesktopShellHost).
+  gdk_rgba_parse(&background_color, "#142D32");
   fl_view_set_background_color(view, &background_color);
   gtk_widget_show(GTK_WIDGET(view));
   gtk_container_add(GTK_CONTAINER(window), GTK_WIDGET(view));

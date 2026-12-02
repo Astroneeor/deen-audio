@@ -447,6 +447,20 @@ void main() {
         ),
       );
       testWidgets(
+        'library with the sidebar collapsed to its rail',
+        (tester) async => _render(
+          tester,
+          'library-rail',
+          AppRoutes.library,
+          dark: dark,
+          after: () async {
+            await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+            await tester.sendKeyEvent(LogicalKeyboardKey.keyB);
+            await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+          },
+        ),
+      );
+      testWidgets(
         'quran',
         (tester) async => _render(tester, 'quran', AppRoutes.quran, theme: t),
       );

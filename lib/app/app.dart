@@ -6,6 +6,7 @@ import '../features/downloads/providers/download_providers.dart';
 import '../features/settings/providers/appearance_providers.dart';
 import '../features/settings/providers/settings_providers.dart';
 import '../shared/widgets/star_specks.dart';
+import '../shared/widgets/desktop_shell_host.dart';
 import 'router.dart';
 
 /// Root application widget. Uses [MaterialApp.router] with go_router.
@@ -26,9 +27,11 @@ class DeenAudioApp extends ConsumerWidget {
       darkTheme: choice == ThemeChoice.layl ? AppTheme.layl : AppTheme.night,
       themeMode: choice.mode,
       routerConfig: router,
-      builder: (context, child) => SakinaTexture(
-        specks: ref.watch(starSpecksProvider),
-        child: child ?? const SizedBox.shrink(),
+      builder: (context, child) => DesktopShellHost(
+        child: SakinaTexture(
+          specks: ref.watch(starSpecksProvider),
+          child: child ?? const SizedBox.shrink(),
+        ),
       ),
       debugShowCheckedModeBanner: false,
     );

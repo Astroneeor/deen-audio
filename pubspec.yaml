@@ -57,6 +57,14 @@ dependencies:
   # Prayer times
   adhan: ^2.0.0+1
 
+  # Desktop shell (owner approved): window size/position memory, close to
+  # tray, tray menu. screen_retriever is window_manager's own dependency for
+  # the screen list, declared because window_geometry reads it directly.
+  # Linux: tray_manager needs libayatana-appindicator3 (see README).
+  window_manager: ^0.5.2
+  screen_retriever: ^0.2.2
+  tray_manager: ^0.5.3
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -71,6 +79,7 @@ flutter:
     - assets/quran/
     - assets/adhkar/
     - assets/catalog/
+    - assets/tray/
     - assets/fonts/
     - assets/fonts/noto/
   fonts:

@@ -136,3 +136,6 @@ the name, the track kind the label.
 - `search-*`: search panel states; `search-jump-*` shows the ayah reached.
 - `now-playing-*`: now playing during a recitation with follow-along;
   `now-playing-nasheed-*`: the same view for a nasheed.
+- `library-rail-*`: the sidebar collapsed to its 72 px icon rail (Ctrl+B),
+  with the mini player above Settings; `settings-*` includes the Desktop
+  section ("Keep running in tray").

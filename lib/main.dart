@@ -14,6 +14,8 @@ import 'core/database/app_database.dart';
 import 'core/database/connection/native_connection.dart';
 import 'core/database/device_settings_repository.dart';
 import 'core/database/legacy_cleanup.dart';
+import 'core/desktop/desktop_providers.dart';
+import 'core/desktop/desktop_startup.dart';
 import 'core/providers/foundation_providers.dart';
 import 'core/storage/io_file_store.dart';
 import 'core/sync/auth_session.dart';
@@ -53,6 +55,10 @@ Future<void> main() async {
   //    double as the MPRIS bus-name suffix and player identity.
   final audioHandler = await _initAudioHandler();
 
+  // 4. Put the window back where it was and read the sidebar / tray
+  //    preferences, before the first frame (the window is shown on it).
+  final desktop = await prepareDesktop(DeviceSettingsRepository(foundation.db));
+
   runApp(
     ProviderScope(
       overrides: [
@@ -60,6 +66,7 @@ Future<void> main() async {
         appDatabaseProvider.overrideWithValue(foundation.db),
         authSessionProvider.overrideWithValue(foundation.session),
         fileStoreProvider.overrideWithValue(foundation.files),
+        desktopStartupProvider.overrideWithValue(desktop),
       ],
       child: const DeenAudioApp(),
     ),
