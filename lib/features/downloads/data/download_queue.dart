@@ -16,8 +16,9 @@ class DownloadQueue {
   final int maxConcurrent;
   final DownloadTransfer Function(String fileId) createTransfer;
 
-  /// Called after a transfer ends (before its slot is reused).
-  final void Function(String fileId, TransferOutcome outcome) onFinished;
+  /// Called after a transfer ends; its slot is reused once this completes.
+  final FutureOr<void> Function(String fileId, TransferOutcome outcome)
+  onFinished;
 
   final List<String> _waiting = [];
   final Map<String, DownloadTransfer> _active = {};
@@ -83,7 +84,7 @@ class DownloadQueue {
     _active[fileId] = transfer;
     _finished[fileId] = () async {
       try {
-        onFinished(fileId, await transfer.run());
+        await onFinished(fileId, await transfer.run());
       } catch (e, st) {
         developer.log(
           'Transfer of $fileId ended with an error',

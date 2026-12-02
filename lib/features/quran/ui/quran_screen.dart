@@ -6,6 +6,7 @@ import '../../reading/providers/reading_providers.dart';
 import '../../reading/ui/reading_entry_tile.dart';
 import '../../reading/ui/reading_progress_view.dart';
 import '../../reading/ui/reading_tracker_scope.dart';
+import '../../recitation/providers/recitation_providers.dart';
 import '../providers/quran_providers.dart';
 import '../providers/quran_search_providers.dart';
 import 'ayah_reader.dart';
@@ -25,6 +26,9 @@ class QuranScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Open the next surah when the recitation moves on to it.
+    ref.watch(recitationFollowProvider);
+
     // Restore last-read surah on first load.
     ref.listen(lastReadProvider, (_, next) {
       next.whenData((pos) {

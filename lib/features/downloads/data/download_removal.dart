@@ -3,6 +3,7 @@ import 'catalog.dart';
 import 'download_callbacks.dart';
 import 'download_models.dart';
 import 'download_repository.dart';
+import 'timings_fetcher.dart';
 
 /// Deletes downloads (files, `.part`s, rows) for the download service and
 /// remembers the deletes in progress, so an enqueue of the same file can
@@ -60,6 +61,7 @@ class DownloadRemover {
       final item = await repo.get(id);
       await files.delete('$path.part');
       await files.delete(path);
+      await files.delete(TimingsFetcher.pathFor(path));
       await repo.delete(id);
       if (hadFile || item?.status == DownloadStatus.done) {
         runLogged(() => onRemoved?.call(file));

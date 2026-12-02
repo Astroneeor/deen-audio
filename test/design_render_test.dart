@@ -11,6 +11,7 @@ import 'package:deen_audio/app/router.dart';
 import 'package:deen_audio/core/audio/audio_player_service.dart';
 import 'package:deen_audio/core/audio/queue_manager.dart';
 import 'package:deen_audio/core/models/ayah.dart';
+import 'package:deen_audio/core/models/ayah_timings.dart';
 import 'package:deen_audio/core/models/surah.dart';
 import 'package:deen_audio/core/models/track.dart';
 import 'package:deen_audio/core/providers/foundation_providers.dart';
@@ -32,6 +33,9 @@ import 'package:deen_audio/features/quran/providers/quran_search_providers.dart'
 import 'package:deen_audio/features/quran/ui/quran_screen.dart';
 import 'package:deen_audio/features/reading/data/reading_session_tracker.dart';
 import 'package:deen_audio/features/reading/providers/reading_providers.dart';
+import 'package:deen_audio/features/recitation/data/recitation_finder.dart';
+import 'package:deen_audio/features/recitation/providers/recitation_providers.dart';
+import 'package:deen_audio/features/recitation/providers/reciter_providers.dart';
 import 'package:deen_audio/features/settings/providers/settings_providers.dart';
 import 'package:deen_audio/features/settings/ui/settings_screen.dart';
 import 'package:deen_audio/shared/widgets/app_scaffold.dart';
@@ -151,7 +155,62 @@ const _dhikr = Dhikr(
 
 final _clock = DateTime(2026, 11, 13, 16, 17);
 
-List<Override> _overrides({bool empty = false}) => [
+/// The reader's recitation state in a frame.
+enum _Rec { ready, reciting, notDownloaded }
+
+const _afasy = 'Mishari Rashid al-Afasy';
+
+final _fatihaTrack = Track()
+  ..id = 9
+  ..title = '1. Al-Faatiha'
+  ..artist = _afasy
+  ..type = TrackType.quran
+  ..surahNumber = '1'
+  ..source = TrackSourceKind.downloaded
+  ..trackKey = 'dl:qa-alafasy-001'
+  ..filePath = '/store/audio/qa-alafasy/001.mp3';
+
+List<Override> _recitation(_Rec rec) => [
+  reciterChoicesProvider.overrideWithValue([
+    'AbdulBaset AbdulSamad',
+    _afasy,
+    'Mahmoud Khaleel Al-Husary',
+  ]),
+  reciterAvailabilityProvider.overrideWithValue({
+    _afasy: {1, 36},
+  }),
+  surahRecitationProvider.overrideWithValue(
+    AsyncData(
+      rec == _Rec.notDownloaded
+          ? const SurahRecitation(
+              reciter: 'AbdulBaset AbdulSamad',
+              surahNumber: 1,
+            )
+          : SurahRecitation(
+              reciter: _afasy,
+              surahNumber: 1,
+              queue: [_fatihaTrack],
+              timingsPath: 'audio/qa-alafasy/001.mp3.timings.json',
+              catalogFileId: 'qa-alafasy-001',
+              offersTimings: true,
+            ),
+    ),
+  ),
+  surahTimingsProvider.overrideWith(
+    (ref) => AyahTimings(
+      surahNumber: 1,
+      spans: [for (var a = 1; a <= 5; a++) AyahSpan(a, a * 5000, a * 5000)],
+    ),
+  ),
+  recitationPlaybackProvider.overrideWithValue((
+    loaded: rec == _Rec.reciting,
+    playing: rec == _Rec.reciting,
+  )),
+  recitingAyahProvider.overrideWithValue(rec == _Rec.reciting ? 3 : null),
+];
+
+List<Override> _overrides({bool empty = false, _Rec rec = _Rec.ready}) => [
+  ..._recitation(rec),
   readingTrackerProvider.overrideWithValue(
     ReadingSessionTracker(
       sink: NoReadingSink(),
@@ -175,7 +234,9 @@ List<Override> _overrides({bool empty = false}) => [
   ),
   currentTrackProvider.overrideWith(
     (ref) => Stream.value(
-      MediaItem(id: '2', title: '36. Yaseen', artist: 'Mishary Alafasy'),
+      rec == _Rec.reciting
+          ? MediaItem(id: '9', title: '1. Al-Faatiha', artist: _afasy)
+          : MediaItem(id: '2', title: '36. Yaseen', artist: 'Mishary Alafasy'),
     ),
   ),
   positionProvider.overrideWith(
@@ -235,6 +296,7 @@ Future<void> _render(
   String route, {
   required bool dark,
   bool empty = false,
+  _Rec rec = _Rec.ready,
   Future<void> Function()? after,
 }) async {
   tester.view.physicalSize = const Size(1200, 760);
@@ -266,7 +328,7 @@ Future<void> _render(
     RepaintBoundary(
       key: _shot,
       child: ProviderScope(
-        overrides: _overrides(empty: empty),
+        overrides: _overrides(empty: empty, rec: rec),
         child: MaterialApp.router(
           routerConfig: r,
           theme: dark ? AppTheme.night : AppTheme.manuscript,
@@ -368,6 +430,26 @@ void main() {
             after: () async => tester.tap(find.text('Your reading')),
           ),
         );
+      testWidgets(
+        'quran while reciting',
+        (tester) async => _render(
+          tester,
+          'quran-reciting',
+          AppRoutes.quran,
+          dark: dark,
+          rec: _Rec.reciting,
+        ),
+      );
+      testWidgets(
+        'quran not downloaded',
+        (tester) async => _render(
+          tester,
+          'quran-not-downloaded',
+          AppRoutes.quran,
+          dark: dark,
+          rec: _Rec.notDownloaded,
+        ),
+      );
       testWidgets(
         'adhkar',
         (tester) async =>

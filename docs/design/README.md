@@ -13,3 +13,8 @@ Tokens: `lib/core/theme/sakina_tokens.dart`.
 `quran-progress-*` and `quran-progress-empty-*` show the reading progress
 pane ("Your reading", opened from the top of the Quran screen's surah panel)
 with fixture statistics and before any reading has been recorded.
+
+`quran-reciting-*` shows the reader while a surah is recited with
+follow-along (the recited ayah marked, the reciter picker and pause in the
+header, the same recitation in the player bar); `quran-not-downloaded-*`
+shows the inline prompt when the chosen reciter's surah is not downloaded.

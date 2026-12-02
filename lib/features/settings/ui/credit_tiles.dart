@@ -37,6 +37,11 @@ const appCredits = [
     'QuranicAudio.com · personal use only',
     'https://quranicaudio.com',
   ),
+  Credit(
+    'Ayah timings',
+    'Quran.com (Quran Foundation) · personal, non-commercial use',
+    'https://quran.com',
+  ),
 ];
 
 /// A credit row: label, detail and URL as text. Tap copies the URL.

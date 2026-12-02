@@ -89,6 +89,13 @@ Future<void> showPackLicence(BuildContext context, CatalogPack pack) =>
                 pack.licenceNote ?? 'The source has not stated its terms.',
                 style: TextStyle(color: context.sk.textMuted),
               ),
+              if (pack.timingsNote != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  pack.timingsNote!,
+                  style: TextStyle(color: context.sk.textMuted),
+                ),
+              ],
             ],
           ),
         ),

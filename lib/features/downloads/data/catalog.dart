@@ -1,74 +1,8 @@
 import 'dart:convert';
 
-/// What a catalog pack contains.
-enum PackKind {
-  /// Full-surah recitation MP3s by one reciter (registered as Quran tracks).
-  quranReciter,
+import 'catalog_models.dart';
 
-  /// Scanned adhkar pages (images or PDF); not registered as tracks.
-  adhkarScans,
-}
-
-/// One downloadable file of a [CatalogPack].
-class CatalogFile {
-  const CatalogFile({
-    required this.id,
-    required this.title,
-    required this.url,
-    required this.fileName,
-    this.sizeBytes,
-    this.checksum,
-    this.checksumAlgo,
-    this.surahNumber,
-  });
-
-  /// Globally unique; the `download_items` primary key.
-  final String id;
-  final String title;
-  final Uri url;
-  final int? sizeBytes;
-
-  /// Hex digest of the whole file, checked when present.
-  final String? checksum;
-
-  /// One of [Catalog.checksumAlgos].
-  final String? checksumAlgo;
-
-  /// 1–114; required for [PackKind.quranReciter] files.
-  final int? surahNumber;
-
-  /// Plain file name (no directories) the file is saved under.
-  final String fileName;
-}
-
-/// A downloadable set of files from one source, with its attribution.
-class CatalogPack {
-  const CatalogPack({
-    required this.id,
-    required this.kind,
-    required this.title,
-    required this.sourceName,
-    required this.sourceUrl,
-    required this.files,
-    this.subtitle,
-    this.licenceNote,
-  });
-
-  final String id;
-  final PackKind kind;
-  final String title;
-
-  /// Style or riwayah, e.g. "Murattal".
-  final String? subtitle;
-  final String sourceName;
-
-  /// The source's page for this pack, shown for attribution.
-  final String sourceUrl;
-
-  /// The source's stated terms, quoted or summarised.
-  final String? licenceNote;
-  final List<CatalogFile> files;
-}
+export 'catalog_models.dart';
 
 /// The download catalog: packs → files. Parsed from the bundled
 /// `assets/catalog/catalog.json` (see [Catalog.parse] for the format).
@@ -106,13 +40,14 @@ class Catalog {
       (throw ArgumentError.value(packId, 'packId', 'not in the catalog'));
 
   /// Parses `{"packs": [{id, kind, title, subtitle?, sourceName, sourceUrl,
-  /// licenceNote?, files: [{id, title, url, sizeBytes?, checksum?,
-  /// checksumAlgo?, surahNumber?, fileName}]}]}`.
+  /// licenceNote?, timingsNote?, files: [{id, title, url, sizeBytes?,
+  /// checksum?, checksumAlgo?, surahNumber?, fileName, timingsUrl?}]}]}`.
   ///
   /// Throws [FormatException] on a missing field, a duplicate pack or file
   /// id, a pack or file id that is not a safe path segment, a non-http(s) URL, a file name containing a path, an unknown kind or
-  /// checksum algorithm, or a `quranReciter` file whose surah number is
-  /// missing or outside 1–114.
+  /// checksum algorithm, a `quranReciter` file whose surah number is
+  /// missing or outside 1–114, or a `timingsUrl` that is not http(s) or is
+  /// on a file that is not a reciter file.
   static Catalog parse(String json) {
     final root = jsonDecode(json);
     if (root is! Map<String, dynamic>) {
@@ -145,6 +80,7 @@ class Catalog {
           sourceName: _str(p, 'sourceName', id),
           sourceUrl: _httpUrl(_str(p, 'sourceUrl', id), id).toString(),
           licenceNote: _optStr(p, 'licenceNote', id),
+          timingsNote: _optStr(p, 'timingsNote', id),
           files: List.unmodifiable(files),
         ),
       );
@@ -183,6 +119,10 @@ class Catalog {
         (algo != null && !checksumAlgos.contains(algo))) {
       throw FormatException('File $id: checksum needs a known checksumAlgo');
     }
+    final timings = _optStr(f, 'timingsUrl', id);
+    if (timings != null && kind != PackKind.quranReciter) {
+      throw FormatException('File $id: only reciter files have timings');
+    }
     return CatalogFile(
       id: id,
       title: _str(f, 'title', id),
@@ -192,6 +132,7 @@ class Catalog {
       checksum: checksum?.toLowerCase(),
       checksumAlgo: algo,
       surahNumber: surah as int?,
+      timingsUrl: timings == null ? null : _httpUrl(timings, id),
     );
   }
 

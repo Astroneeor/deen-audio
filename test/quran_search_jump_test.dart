@@ -65,7 +65,10 @@ double _opacity(WidgetTester tester, int ayah) => tester
     .widget<AnimatedOpacity>(find.descendant(
         of: find.byWidgetPredicate(
             (w) => w is AyahJumpTarget && w.ayah.ayahNumber == ayah),
-        matching: find.byType(AnimatedOpacity)))
+        // The jump highlight layer (the tile has its own reciting mark).
+        matching: find.descendant(
+            of: find.byType(IgnorePointer),
+            matching: find.byType(AnimatedOpacity))).first)
     .opacity;
 
 void _expectInView(WidgetTester tester, int ayah) {

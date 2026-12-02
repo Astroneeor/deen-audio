@@ -5,12 +5,16 @@ import '../../../core/theme/sakina_tokens.dart';
 import '../../../core/theme/app_fonts.dart';
 
 /// A single ayah row: number badge, bookmark toggle, Arabic text, translation.
+/// While it is being recited it is marked (brass edge, soft malachite wash);
+/// with [onTap] set (recitation loaded) a tap seeks to it.
 class AyahTile extends StatelessWidget {
   final Ayah ayah;
   final bool showTranslation;
   final double fontSize;
   final bool isBookmarked;
   final VoidCallback onBookmarkTap;
+  final bool isReciting;
+  final VoidCallback? onTap;
 
   const AyahTile({
     super.key,
@@ -19,10 +23,44 @@ class AyahTile extends StatelessWidget {
     required this.fontSize,
     required this.isBookmarked,
     required this.onBookmarkTap,
+    this.isReciting = false,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    final sk = context.sk;
+    return Semantics(
+      selected: isReciting,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: SakinaShape.radius,
+        hoverColor: sk.raised.withValues(alpha: 0.5),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 250),
+          curve: SakinaShape.ease,
+          padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
+          decoration: BoxDecoration(
+            // Night: a malachite wash; manuscript: the lifted paper tone.
+            color: isReciting
+                ? (sk.isDark
+                      ? sk.accentFill.withValues(alpha: 0.22)
+                      : sk.raised)
+                : sk.raised.withValues(alpha: 0),
+            border: Border(
+              left: BorderSide(
+                color: isReciting ? sk.brass : sk.brass.withValues(alpha: 0),
+                width: SakinaShape.ruleStrong,
+              ),
+            ),
+          ),
+          child: _content(context),
+        ),
+      ),
+    );
+  }
+
+  Widget _content(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -30,7 +68,24 @@ class AyahTile extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            _AyahBadge(number: ayah.ayahNumber),
+            Row(
+              children: [
+                _AyahBadge(number: ayah.ayahNumber),
+                AnimatedOpacity(
+                  opacity: isReciting ? 1 : 0,
+                  duration: const Duration(milliseconds: 250),
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: SakinaShape.space2),
+                    child: Icon(
+                      Icons.graphic_eq,
+                      size: 16,
+                      color: context.sk.nowMark,
+                      semanticLabel: isReciting ? 'Reciting' : null,
+                    ),
+                  ),
+                ),
+              ],
+            ),
             IconButton(
               onPressed: onBookmarkTap,
               icon: Icon(isBookmarked ? Icons.bookmark : Icons.bookmark_border),
