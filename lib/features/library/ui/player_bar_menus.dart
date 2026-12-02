@@ -111,7 +111,11 @@ class SpeedButton extends ConsumerWidget {
           ]);
           if (picked != null) svc.setSpeed(picked);
         },
-        child: Text(speedLabel(speed)),
+        // Fixed width, so changing speed does not shift the row.
+        child: SizedBox(
+          width: 36,
+          child: Text(speedLabel(speed), textAlign: TextAlign.center),
+        ),
       ),
     );
   }

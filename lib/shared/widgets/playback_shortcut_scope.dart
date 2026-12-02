@@ -21,10 +21,10 @@ enum PlaybackShortcut {
 /// The shortcuts as shown in the cheat sheet: keys, then what they do.
 const playbackShortcutHelp = <(String, String)>[
   ('Space', 'Play / pause'),
-  ('← / →', 'Seek 10 seconds back / forward'),
-  ('P or Shift+←', 'Previous track'),
-  ('N or Shift+→', 'Next track'),
-  ('↑ / ↓', 'Volume up / down'),
+  ('Left / Right', 'Seek 10 seconds back / forward'),
+  ('P or Shift+Left', 'Previous track'),
+  ('N or Shift+Right', 'Next track'),
+  ('Up / Down', 'Volume up / down'),
   ('M', 'Mute / unmute'),
   ('S', 'Shuffle on / off'),
   ('R', 'Repeat: off, all, one'),

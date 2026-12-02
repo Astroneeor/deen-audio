@@ -9,6 +9,8 @@ import 'package:deen_audio/features/quran/data/quran_repository.dart';
 import 'package:deen_audio/features/quran/providers/quran_providers.dart';
 import 'package:deen_audio/features/quran/ui/ayah_reader.dart';
 import 'package:deen_audio/features/quran/ui/ayah_tile.dart';
+import 'package:deen_audio/features/recitation/providers/hifz_controller.dart';
+import 'package:deen_audio/features/recitation/providers/recitation_providers.dart';
 import 'package:deen_audio/features/recitation/providers/reciter_providers.dart';
 import 'package:deen_audio/features/settings/ui/reciter_tile.dart';
 import 'package:flutter/material.dart';
@@ -148,5 +150,42 @@ void main() {
     await tester.tap(find.text('zaid').last);
     await _settle(tester);
     expect(h.settings.writes, [(DefaultReciterNotifier.settingsKey, 'zaid')]);
+  });
+
+  testWidgets('the header repeats the recited ayah and shows the loop', (
+    tester,
+  ) async {
+    final h = await _pump(tester, [quranTrack(1)]);
+    final rec = h.container.read(surahRecitationProvider).value!;
+    h.queue.add(QueueState(queue: rec.queue, currentIndex: rec.index));
+    h.playback.add(PlaybackState(playing: true));
+    h.position.add(const Duration(seconds: 11));
+    await _settle(tester);
+
+    await tester.tap(find.byTooltip('Repeat for memorising'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Repeat ayah 3  ×5'));
+    await _settle(tester);
+    expect(h.audio.seekedTo, const Duration(seconds: 10));
+    expect(find.text('Ayah 3 · 1/5'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Stop repeating'));
+    await _settle(tester);
+    expect(h.container.read(hifzControllerProvider), isNull);
+    expect(find.byTooltip('Repeat for memorising'), findsOneWidget);
+  });
+
+  testWidgets('a range is picked in a dialog', (tester) async {
+    final h = await _pump(tester, [quranTrack(1)]);
+    await tester.tap(find.byTooltip('Repeat for memorising'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Repeat a range…'));
+    await tester.pumpAndSettle();
+    expect(find.text('Repeat a range'), findsOneWidget);
+    await tester.tap(find.text('Start'));
+    await _settle(tester);
+    final loop = h.container.read(hifzControllerProvider);
+    expect((loop?.from, loop?.to, loop?.times), (1, 1, 3));
+    expect(h.audio.calls.first, 'playQueue', reason: 'not loaded: starts it');
   });
 }

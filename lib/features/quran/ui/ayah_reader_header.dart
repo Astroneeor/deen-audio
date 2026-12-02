@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_fonts.dart';
 import '../../../core/theme/sakina_tokens.dart';
 import '../../recitation/providers/recitation_providers.dart';
+import '../../recitation/ui/hifz_controls.dart';
 import '../../recitation/ui/recitation_controls.dart';
 import '../providers/quran_providers.dart';
 
@@ -67,12 +68,16 @@ class AyahReaderHeader extends ConsumerWidget {
                           color: context.sk.nowMark,
                         ),
                         const SizedBox(width: SakinaShape.space1),
-                        Text(
-                          'Reciting ayah $reciting',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: context.sk.nowMark,
+                        Flexible(
+                          child: Text(
+                            'Reciting ayah $reciting',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: context.sk.nowMark,
+                            ),
                           ),
                         ),
                       ],
@@ -87,6 +92,8 @@ class AyahReaderHeader extends ConsumerWidget {
             ),
           ),
           const SizedBox(width: SakinaShape.space4),
+          const Flexible(child: HifzControls()),
+          const SizedBox(width: SakinaShape.space2),
           const RecitationControls(),
           const SizedBox(width: SakinaShape.space2),
           Tooltip(

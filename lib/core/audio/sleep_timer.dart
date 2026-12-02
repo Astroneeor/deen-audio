@@ -8,9 +8,9 @@ import 'queue_manager.dart';
 /// The sleep timer: off, counting down to [endsAt], or waiting for the end
 /// of the current track.
 class SleepTimerState {
-  const SleepTimerState._({this.endsAt, this.endOfTrack = false});
+  const SleepTimerState({this.endsAt, this.endOfTrack = false});
 
-  static const off = SleepTimerState._();
+  static const off = SleepTimerState();
 
   /// When playback stops (UTC); null unless counting down.
   final DateTime? endsAt;
@@ -47,7 +47,7 @@ class SleepTimerController extends StateNotifier<SleepTimerState> {
   /// Stops playback [after] from now.
   void start(Duration after) {
     _reset();
-    state = SleepTimerState._(endsAt: _now().add(after));
+    state = SleepTimerState(endsAt: _now().add(after));
     _timer = Timer.periodic(_tick, (_) => _onTick());
   }
 
@@ -57,7 +57,7 @@ class SleepTimerController extends StateNotifier<SleepTimerState> {
     final q = _audio.queueState;
     if (q.currentTrack == null) return;
     _startQueue = q;
-    state = const SleepTimerState._(endOfTrack: true);
+    state = const SleepTimerState(endOfTrack: true);
     _queueSub = _audio.queueStateStream.listen((s) {
       final moved =
           !identical(s.currentTrack, _startQueue?.currentTrack) ||
