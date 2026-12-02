@@ -10,8 +10,8 @@ class FiredAlertLog {
   FiredAlertLog({
     required Future<String?> Function() read,
     required Future<void> Function(String json) write,
-  })  : _read = read,
-        _write = write;
+  }) : _read = read,
+       _write = write;
 
   static const capacity = 48;
 

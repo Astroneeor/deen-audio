@@ -21,11 +21,11 @@ class AlertSounds {
     required Future<String?> Function() downloadedAthan,
     required String? Function() customAthan,
     Future<bool> Function(String path)? fileExists,
-  })  : _files = files,
-        _loadChime = loadChime,
-        _downloadedAthan = downloadedAthan,
-        _customAthan = customAthan,
-        _fileExists = fileExists ?? ((p) => File(p).exists());
+  }) : _files = files,
+       _loadChime = loadChime,
+       _downloadedAthan = downloadedAthan,
+       _customAthan = customAthan,
+       _fileExists = fileExists ?? ((p) => File(p).exists());
 
   static const chimeRel = 'alerts/chime.wav';
 

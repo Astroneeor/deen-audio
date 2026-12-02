@@ -51,13 +51,13 @@ class PlannedAlert {
   });
 
   PlannedAlert copyWith({DateTime? at}) => PlannedAlert(
-        prayer: prayer,
-        kind: kind,
-        at: at ?? this.at,
-        prayerTime: prayerTime,
-        mode: mode,
-        key: key,
-      );
+    prayer: prayer,
+    kind: kind,
+    at: at ?? this.at,
+    prayerTime: prayerTime,
+    mode: mode,
+    key: key,
+  );
 
   @override
   String toString() => 'PlannedAlert($key at $at, ${mode.id})';
@@ -95,13 +95,13 @@ List<PlannedAlert> planAlerts({
       if (mode == AlertMode.off) continue;
       final time = times.timeOf(prayer);
       PlannedAlert make(AlertKind kind, DateTime at) => PlannedAlert(
-            prayer: prayer,
-            kind: kind,
-            at: at,
-            prayerTime: time,
-            mode: mode,
-            key: alertKey(prayer, day, kind),
-          );
+        prayer: prayer,
+        kind: kind,
+        at: at,
+        prayerTime: time,
+        mode: mode,
+        key: alertKey(prayer, day, kind),
+      );
       if (reminder > Duration.zero) {
         alerts.add(make(AlertKind.reminder, time.subtract(reminder)));
       }
@@ -163,8 +163,13 @@ List<DueAlert> selectDue({
     final quiet = settings.quietHours.contains(calendar.minuteOfDay(a.at));
     if (a.kind == AlertKind.reminder) {
       final moot = !now.isBefore(a.prayerTime) || quiet;
-      due.add(DueAlert(a, moot ? AlertMode.off : AlertMode.silent,
-          late: lateness > onTimeWindow));
+      due.add(
+        DueAlert(
+          a,
+          moot ? AlertMode.off : AlertMode.silent,
+          late: lateness > onTimeWindow,
+        ),
+      );
       continue;
     }
     if (lateness > onTimeWindow || quiet) {

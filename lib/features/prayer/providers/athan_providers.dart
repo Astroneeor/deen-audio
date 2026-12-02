@@ -50,9 +50,8 @@ final athanSourceProvider = FutureProvider<AthanSource>((ref) {
 
 /// Pause → athan → resume coordination, over [AudioPlayerService].
 final athanPlaybackProvider = Provider<AthanPlayback>(
-  (ref) => AthanPlayback(
-    ServiceAlertAudio(ref.watch(audioPlayerServiceProvider)),
-  ),
+  (ref) =>
+      AthanPlayback(ServiceAlertAudio(ref.watch(audioPlayerServiceProvider))),
 );
 
 /// True while the athan or chime is sounding.

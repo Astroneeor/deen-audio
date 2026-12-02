@@ -13,10 +13,10 @@ class AthanController {
     required AthanPlayback playback,
     required AlertSounds sounds,
     required PrayerAlertSettings Function() settings,
-  })  : _notifier = notifier,
-        _playback = playback,
-        _sounds = sounds,
-        _settings = settings;
+  }) : _notifier = notifier,
+       _playback = playback,
+       _sounds = sounds,
+       _settings = settings;
 
   final AlertNotifier _notifier;
   final AthanPlayback _playback;

@@ -2,14 +2,14 @@ import 'package:adhan/adhan.dart' show Prayer;
 
 /// Display name of a prayer time.
 String prayerName(Prayer p) => switch (p) {
-      Prayer.fajr => 'Fajr',
-      Prayer.sunrise => 'Sunrise',
-      Prayer.dhuhr => 'Dhuhr',
-      Prayer.asr => 'Asr',
-      Prayer.maghrib => 'Maghrib',
-      Prayer.isha => 'Isha',
-      Prayer.none => '',
-    };
+  Prayer.fajr => 'Fajr',
+  Prayer.sunrise => 'Sunrise',
+  Prayer.dhuhr => 'Dhuhr',
+  Prayer.asr => 'Asr',
+  Prayer.maghrib => 'Maghrib',
+  Prayer.isha => 'Isha',
+  Prayer.none => '',
+};
 
 /// 12-hour local clock time, e.g. "3:07 PM".
 String formatClock(DateTime t) {

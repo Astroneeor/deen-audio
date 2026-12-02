@@ -27,17 +27,18 @@ class AlertScheduler {
       List<PlannedAlert> plan,
       DateTime now,
       Set<String> fired,
-    ) select,
+    )
+    select,
     required Future<void> Function(DueAlert alert) deliver,
     required FiredAlertLog log,
     TimerFactory timer = Timer.new,
     this.maxTick = defaultMaxTick,
-  })  : _clock = clock,
-        _plan = plan,
-        _select = select,
-        _deliver = deliver,
-        _log = log,
-        _timerFactory = timer;
+  }) : _clock = clock,
+       _plan = plan,
+       _select = select,
+       _deliver = deliver,
+       _log = log,
+       _timerFactory = timer;
 
   static const defaultMaxTick = Duration(seconds: 30);
   static const _minTick = Duration(milliseconds: 50);
@@ -46,7 +47,7 @@ class AlertScheduler {
   final DateTime Function() _clock;
   final List<PlannedAlert> Function(DateTime now) _plan;
   final List<DueAlert> Function(List<PlannedAlert>, DateTime, Set<String>)
-      _select;
+  _select;
   final Future<void> Function(DueAlert alert) _deliver;
   final FiredAlertLog _log;
   final TimerFactory _timerFactory;
@@ -85,8 +86,12 @@ class AlertScheduler {
     try {
       plan = _plan(now);
     } catch (e, st) {
-      developer.log('Could not plan alerts',
-          name: 'athan', error: e, stackTrace: st);
+      developer.log(
+        'Could not plan alerts',
+        name: 'athan',
+        error: e,
+        stackTrace: st,
+      );
       plan = const [];
     }
     for (final due in _select(plan, now, _log.keys)) {
@@ -109,8 +114,12 @@ class AlertScheduler {
     try {
       await _deliver(due);
     } catch (e, st) {
-      developer.log('Could not deliver ${due.alert.key}',
-          name: 'athan', error: e, stackTrace: st);
+      developer.log(
+        'Could not deliver ${due.alert.key}',
+        name: 'athan',
+        error: e,
+        stackTrace: st,
+      );
     }
   }
 }

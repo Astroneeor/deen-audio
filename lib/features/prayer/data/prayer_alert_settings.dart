@@ -14,11 +14,11 @@ enum AlertMode {
 
   /// The mode one bell click moves to.
   AlertMode get next => switch (this) {
-        AlertMode.silent => AlertMode.chime,
-        AlertMode.chime => AlertMode.athan,
-        AlertMode.athan => AlertMode.off,
-        AlertMode.off => AlertMode.silent,
-      };
+    AlertMode.silent => AlertMode.chime,
+    AlertMode.chime => AlertMode.athan,
+    AlertMode.athan => AlertMode.off,
+    AlertMode.off => AlertMode.silent,
+  };
 
   bool get hasSound => this == AlertMode.chime || this == AlertMode.athan;
 
@@ -61,10 +61,10 @@ class QuietHours {
       );
 
   Map<String, dynamic> toJson() => {
-        'enabled': enabled,
-        'startMinute': startMinute,
-        'endMinute': endMinute,
-      };
+    'enabled': enabled,
+    'startMinute': startMinute,
+    'endMinute': endMinute,
+  };
 
   static bool _isMinute(Object? v) => v is int && v >= 0 && v < minutesPerDay;
 
@@ -142,20 +142,19 @@ class PrayerAlertSettings {
     int? reminderMinutes,
     bool? resumeAfterAthan,
     QuietHours? quietHours,
-  }) =>
-      PrayerAlertSettings(
-        modes: modes ?? _modes,
-        reminderMinutes: reminderMinutes ?? this.reminderMinutes,
-        resumeAfterAthan: resumeAfterAthan ?? this.resumeAfterAthan,
-        quietHours: quietHours ?? this.quietHours,
-      );
+  }) => PrayerAlertSettings(
+    modes: modes ?? _modes,
+    reminderMinutes: reminderMinutes ?? this.reminderMinutes,
+    resumeAfterAthan: resumeAfterAthan ?? this.resumeAfterAthan,
+    quietHours: quietHours ?? this.quietHours,
+  );
 
   Map<String, dynamic> toJson() => {
-        'modes': {for (final p in alertPrayers) p.name: modeOf(p).id},
-        'reminderMinutes': reminderMinutes,
-        'resumeAfterAthan': resumeAfterAthan,
-        'quietHours': quietHours.toJson(),
-      };
+    'modes': {for (final p in alertPrayers) p.name: modeOf(p).id},
+    'reminderMinutes': reminderMinutes,
+    'resumeAfterAthan': resumeAfterAthan,
+    'quietHours': quietHours.toJson(),
+  };
 
   /// Tolerant of damaged or hand-edited values: each field that does not
   /// parse falls back to its default on its own.
@@ -190,9 +189,9 @@ class PrayerAlertSettings {
 
   @override
   int get hashCode => Object.hash(
-        Object.hashAll(alertPrayers.map(modeOf)),
-        reminderMinutes,
-        resumeAfterAthan,
-        quietHours,
-      );
+    Object.hashAll(alertPrayers.map(modeOf)),
+    reminderMinutes,
+    resumeAfterAthan,
+    quietHours,
+  );
 }

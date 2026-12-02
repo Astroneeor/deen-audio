@@ -1,4 +1,5 @@
 import 'package:adhan/adhan.dart' show Prayer;
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/device_settings_repository.dart';
@@ -69,8 +70,9 @@ class PrayerAlertSettingsNotifier extends StateNotifier<PrayerAlertSettings> {
 /// resume after athan) — synced, persisted across restarts.
 final prayerAlertSettingsProvider =
     StateNotifierProvider<PrayerAlertSettingsNotifier, PrayerAlertSettings>(
-  (ref) => PrayerAlertSettingsNotifier(ref.watch(settingsRepositoryProvider)),
-);
+      (ref) =>
+          PrayerAlertSettingsNotifier(ref.watch(settingsRepositoryProvider)),
+    );
 
 /// The athan file chosen on this device (null: use the download pack).
 class CustomAthanFileNotifier extends StateNotifier<String?> {
@@ -105,5 +107,17 @@ class CustomAthanFileNotifier extends StateNotifier<String?> {
 /// Path of the athan file the user picked on this computer, if any.
 final customAthanFileProvider =
     StateNotifierProvider<CustomAthanFileNotifier, String?>(
-  (ref) => CustomAthanFileNotifier(ref.watch(deviceSettingsRepositoryProvider)),
+      (ref) =>
+          CustomAthanFileNotifier(ref.watch(deviceSettingsRepositoryProvider)),
+    );
+
+/// Opens the system dialog to pick an athan recording; null when cancelled.
+final athanFilePickerProvider = Provider<Future<String?> Function()>(
+  (ref) => () async {
+    final result = await FilePicker.platform.pickFiles(
+      dialogTitle: 'Choose an athan recording',
+      type: FileType.audio,
+    );
+    return result?.files.single.path;
+  },
 );
