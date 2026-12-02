@@ -102,23 +102,23 @@ class ScanNotifier extends StateNotifier<AsyncValue<String?>> {
 /// Current library folder plus scan progress / failure. See [ScanNotifier].
 final scanNotifierProvider =
     StateNotifierProvider<ScanNotifier, AsyncValue<String?>>((ref) {
-      return ScanNotifier(ref.watch(libraryScannerProvider));
-    });
+  return ScanNotifier(ref.watch(libraryScannerProvider));
+});
 
 // ── TrackType display helpers ─────────────────────────────────────────────────
 
 extension TrackTypeX on TrackType {
   String get label => switch (this) {
-    TrackType.quran => 'Quran',
-    TrackType.adhkar => 'Adhkar',
-    TrackType.nasheed => 'Nasheeds',
-    TrackType.whiteNoise => 'White Noise',
-  };
+        TrackType.quran => 'Quran',
+        TrackType.adhkar => 'Adhkar',
+        TrackType.nasheed => 'Nasheeds',
+        TrackType.whiteNoise => 'White Noise',
+      };
 
   IconData get icon => switch (this) {
-    TrackType.quran => Icons.menu_book_outlined,
-    TrackType.adhkar => Icons.auto_awesome_outlined,
-    TrackType.nasheed => Icons.music_note_outlined,
-    TrackType.whiteNoise => Icons.waves_outlined,
-  };
+        TrackType.quran => Icons.menu_book_outlined,
+        TrackType.adhkar => Icons.auto_awesome_outlined,
+        TrackType.nasheed => Icons.music_note_outlined,
+        TrackType.whiteNoise => Icons.waves_outlined,
+      };
 }

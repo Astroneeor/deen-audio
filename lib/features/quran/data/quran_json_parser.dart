@@ -33,7 +33,8 @@ class QuranJsonParser {
     return compute(_parseMessage, (quranRaw, transRaw));
   }
 
-  static QuranData _parseMessage((String, String) raw) => parse(raw.$1, raw.$2);
+  static QuranData _parseMessage((String, String) raw) =>
+      parse(raw.$1, raw.$2);
 
   /// Pure parser: Quran JSON + translation JSON → surahs and ayahs.
   static QuranData parse(String quranJson, String translationJson) {
@@ -55,26 +56,22 @@ class QuranJsonParser {
     for (final s in quranList) {
       final m = s as Map<String, dynamic>;
       final surahNum = m['number'] as int;
-      surahs.add(
-        Surah()
-          ..number = surahNum
-          ..name = m['name'] as String
-          ..englishName = m['englishName'] as String
-          ..englishNameTranslation = m['englishNameTranslation'] as String
-          ..numberOfAyahs = m['numberOfAyahs'] as int
-          ..revelationType = m['revelationType'] as String,
-      );
+      surahs.add(Surah()
+        ..number = surahNum
+        ..name = m['name'] as String
+        ..englishName = m['englishName'] as String
+        ..englishNameTranslation = m['englishNameTranslation'] as String
+        ..numberOfAyahs = m['numberOfAyahs'] as int
+        ..revelationType = m['revelationType'] as String);
 
       for (final a in (m['ayahs'] as List<dynamic>?) ?? const []) {
         final am = a as Map<String, dynamic>;
         final ayahNum = am['number'] as int;
-        ayahs.add(
-          Ayah()
-            ..surahNumber = surahNum
-            ..ayahNumber = ayahNum
-            ..arabicText = am['text'] as String
-            ..translation = transLookup[surahNum]?[ayahNum],
-        );
+        ayahs.add(Ayah()
+          ..surahNumber = surahNum
+          ..ayahNumber = ayahNum
+          ..arabicText = am['text'] as String
+          ..translation = transLookup[surahNum]?[ayahNum]);
       }
     }
     return (surahs: surahs, ayahs: ayahs);

@@ -22,13 +22,7 @@ class LibraryScanner {
   final DeviceSettingsRepository _settings;
 
   static const _supportedExtensions = {
-    '.mp3',
-    '.m4a',
-    '.flac',
-    '.ogg',
-    '.aac',
-    '.wav',
-    '.opus',
+    '.mp3', '.m4a', '.flac', '.ogg', '.aac', '.wav', '.opus',
   };
   static const folderSettingKey = 'library.folder';
 
@@ -121,9 +115,8 @@ class LibraryScanner {
     final topFolder = parts.isNotEmpty ? parts[0] : '';
     // Artist = the folder directly containing the file, unless it's the type folder.
     final parentFolder = parts.length >= 2 ? parts[parts.length - 2] : '';
-    final artist = (parentFolder.isNotEmpty && parentFolder != topFolder)
-        ? parentFolder
-        : null;
+    final artist =
+        (parentFolder.isNotEmpty && parentFolder != topFolder) ? parentFolder : null;
 
     return Track()
       ..title = p.basenameWithoutExtension(filePath)

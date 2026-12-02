@@ -43,8 +43,7 @@ class QuranRepository {
   // ── Seeding ───────────────────────────────────────────────────────────────
 
   Future<int> _count<T extends HasResultSet, D>(
-    ResultSetImplementation<T, D> t,
-  ) async {
+      ResultSetImplementation<T, D> t) async {
     final n = countAll();
     final row = await (_db.selectOnly(t)..addColumns([n])).getSingle();
     return row.read(n)!;
@@ -66,35 +65,29 @@ class QuranRepository {
     await _db.transaction(() async {
       await _db.delete(_db.surahs).go();
       await _db.delete(_db.ayahs).go();
-      await _db.batch(
-        (b) => b.insertAll(_db.surahs, [
-          for (final s in data.surahs)
-            SurahsCompanion.insert(
-              number: Value(s.number),
-              name: s.name,
-              englishName: s.englishName,
-              englishNameTranslation: s.englishNameTranslation,
-              numberOfAyahs: s.numberOfAyahs,
-              revelationType: s.revelationType,
-            ),
-        ]),
-      );
-      for (var i = 0; i < data.ayahs.length; i += _seedChunkSize) {
-        final chunk = data.ayahs.sublist(
-          i,
-          min(i + _seedChunkSize, data.ayahs.length),
-        );
-        await _db.batch(
-          (b) => b.insertAll(_db.ayahs, [
-            for (final a in chunk)
-              AyahsCompanion.insert(
-                surahNumber: a.surahNumber,
-                ayahNumber: a.ayahNumber,
-                arabicText: a.arabicText,
-                translation: Value(a.translation),
+      await _db.batch((b) => b.insertAll(_db.surahs, [
+            for (final s in data.surahs)
+              SurahsCompanion.insert(
+                number: Value(s.number),
+                name: s.name,
+                englishName: s.englishName,
+                englishNameTranslation: s.englishNameTranslation,
+                numberOfAyahs: s.numberOfAyahs,
+                revelationType: s.revelationType,
               ),
-          ]),
-        );
+          ]));
+      for (var i = 0; i < data.ayahs.length; i += _seedChunkSize) {
+        final chunk =
+            data.ayahs.sublist(i, min(i + _seedChunkSize, data.ayahs.length));
+        await _db.batch((b) => b.insertAll(_db.ayahs, [
+              for (final a in chunk)
+                AyahsCompanion.insert(
+                  surahNumber: a.surahNumber,
+                  ayahNumber: a.ayahNumber,
+                  arabicText: a.arabicText,
+                  translation: Value(a.translation),
+                ),
+            ]));
       }
       await rebuildAyahSearchIndex(_db);
       await _device.write(_dataVersionKey, dataVersion);
@@ -104,9 +97,9 @@ class QuranRepository {
   // ── Surahs ────────────────────────────────────────────────────────────────
 
   Future<List<Surah>> getAllSurahs() async {
-    final rows = await (_db.select(
-      _db.surahs,
-    )..orderBy([(t) => OrderingTerm.asc(t.number)])).get();
+    final rows = await (_db.select(_db.surahs)
+          ..orderBy([(t) => OrderingTerm.asc(t.number)]))
+        .get();
     return [
       for (final r in rows)
         Surah()
@@ -122,11 +115,10 @@ class QuranRepository {
   // ── Ayahs ─────────────────────────────────────────────────────────────────
 
   Future<List<Ayah>> getAyahs(int surahNumber) async {
-    final rows =
-        await (_db.select(_db.ayahs)
-              ..where((t) => t.surahNumber.equals(surahNumber))
-              ..orderBy([(t) => OrderingTerm.asc(t.ayahNumber)]))
-            .get();
+    final rows = await (_db.select(_db.ayahs)
+          ..where((t) => t.surahNumber.equals(surahNumber))
+          ..orderBy([(t) => OrderingTerm.asc(t.ayahNumber)]))
+        .get();
     return [
       for (final r in rows)
         Ayah()
@@ -141,61 +133,51 @@ class QuranRepository {
 
   /// Returns ayah numbers bookmarked within [surahNumber].
   Future<Set<int>> getBookmarkedAyahNumbers(int surahNumber) async {
-    final rows =
-        await (_db.select(_db.bookmarks)..where(
-              (t) => t.surahNumber.equals(surahNumber) & t.deletedAt.isNull(),
-            ))
-            .get();
+    final rows = await (_db.select(_db.bookmarks)
+          ..where(
+              (t) => t.surahNumber.equals(surahNumber) & t.deletedAt.isNull()))
+        .get();
     return {for (final r in rows) r.ayahNumber};
   }
 
   /// Emits the live (not soft-deleted) bookmarks, now and on every change.
   Stream<List<Bookmark>> watchBookmarks() =>
-      (_db.select(
-        _db.bookmarks,
-      )..where((t) => t.deletedAt.isNull())).watch().map(
-        (rows) => [
-          for (final r in rows)
-            Bookmark()
-              ..surahNumber = r.surahNumber
-              ..ayahNumber = r.ayahNumber
-              ..savedAt = r.updatedAt,
-        ],
-      );
+      (_db.select(_db.bookmarks)..where((t) => t.deletedAt.isNull()))
+          .watch()
+          .map((rows) => [
+                for (final r in rows)
+                  Bookmark()
+                    ..surahNumber = r.surahNumber
+                    ..ayahNumber = r.ayahNumber
+                    ..savedAt = r.updatedAt,
+              ]);
 
   /// Toggles a bookmark: adds (or revives) if absent, soft-deletes if present.
   Future<void> toggleBookmark(int surahNumber, int ayahNumber) =>
       _db.transaction(() async {
-        final existing =
-            await (_db.select(_db.bookmarks)..where(
-                  (t) =>
-                      t.surahNumber.equals(surahNumber) &
-                      t.ayahNumber.equals(ayahNumber),
-                ))
-                .getSingleOrNull();
+        final existing = await (_db.select(_db.bookmarks)
+              ..where((t) =>
+                  t.surahNumber.equals(surahNumber) &
+                  t.ayahNumber.equals(ayahNumber)))
+            .getSingleOrNull();
         final now = _stamper.nowUtc();
         final stamp = BookmarksCompanion(
           updatedAt: Value(now),
           deletedAt: Value(
-            existing == null || existing.deletedAt != null ? null : now,
-          ),
+              existing == null || existing.deletedAt != null ? null : now),
           deviceId: Value(_stamper.deviceId),
           userId: Value(_stamper.userId),
         );
         if (existing == null) {
-          await _db
-              .into(_db.bookmarks)
-              .insert(
-                stamp.copyWith(
-                  id: Value(_stamper.newId()),
-                  surahNumber: Value(surahNumber),
-                  ayahNumber: Value(ayahNumber),
-                ),
-              );
+          await _db.into(_db.bookmarks).insert(stamp.copyWith(
+                id: Value(_stamper.newId()),
+                surahNumber: Value(surahNumber),
+                ayahNumber: Value(ayahNumber),
+              ));
         } else {
-          await (_db.update(
-            _db.bookmarks,
-          )..where((t) => t.id.equals(existing.id))).write(stamp);
+          await (_db.update(_db.bookmarks)
+                ..where((t) => t.id.equals(existing.id)))
+              .write(stamp);
         }
       });
 
@@ -214,9 +196,9 @@ class QuranRepository {
     if (surah is! int || ayah is! int || surah < 1 || surah > 114 || ayah < 1) {
       return null;
     }
-    final row = await (_db.select(
-      _db.surahs,
-    )..where((t) => t.number.equals(surah))).getSingleOrNull();
+    final row = await (_db.select(_db.surahs)
+          ..where((t) => t.number.equals(surah)))
+        .getSingleOrNull();
     if (row == null || ayah > row.numberOfAyahs) return null;
     return (surah: surah, ayah: ayah);
   }
