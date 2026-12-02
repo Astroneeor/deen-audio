@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/sakina_tokens.dart';
+import '../../prayer/ui/athan_settings_tiles.dart';
+import '../../prayer/ui/athan_sound_tile.dart';
 import 'credit_tiles.dart';
 import 'font_size_tile.dart';
 import 'theme_tile.dart';
@@ -32,6 +34,14 @@ class SettingsScreen extends ConsumerWidget {
 
           // ── Prayer ──────────────────────────────────────────────────────────
           _section(context, 'Prayer Times', [const LocationTile()]),
+          const SizedBox(height: 24),
+          _section(context, 'Athan & Reminders', [
+            const AlertsNeedAppNote(),
+            const AthanSoundTile(),
+            const PrayerReminderTile(),
+            const ResumeAfterAthanTile(),
+            const QuietHoursTile(),
+          ]),
           const SizedBox(height: 24),
 
           // ── Quran ───────────────────────────────────────────────────────────

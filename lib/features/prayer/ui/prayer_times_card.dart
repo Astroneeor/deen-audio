@@ -2,14 +2,29 @@ import 'package:adhan/adhan.dart' show Prayer;
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/sakina_tokens.dart';
+import '../data/prayer_alert_settings.dart';
+import '../data/prayer_format.dart';
 import '../data/prayer_schedule.dart';
+import 'prayer_bell.dart';
 
 /// Today's prayer times with the current prayer highlighted and the next
-/// one badged. Purely presentational: everything comes from [schedule].
+/// one badged, and — when [modeOf] is given — each prayer's alert bell.
+/// Purely presentational: everything comes from the parameters.
 class PrayerTimesCard extends StatelessWidget {
   final PrayerSchedule schedule;
 
-  const PrayerTimesCard({super.key, required this.schedule});
+  /// The alert mode shown on each bell; null hides the bells.
+  final AlertMode Function(Prayer prayer)? modeOf;
+
+  /// Called when a bell is clicked.
+  final void Function(Prayer prayer)? onBell;
+
+  const PrayerTimesCard({
+    super.key,
+    required this.schedule,
+    this.modeOf,
+    this.onBell,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -18,35 +33,45 @@ class PrayerTimesCard extends StatelessWidget {
         '${_weekday(date.weekday)}, ${date.day} '
         '${_month(date.month)} ${date.year}';
 
-    return Container(
-      decoration: BoxDecoration(
-        color: context.sk.surface,
-        borderRadius: SakinaShape.radius,
-        border: Border.all(color: context.sk.rule),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
-            child: Text(
-              "$dateStr · shown in this computer's time zone",
-              style: TextStyle(color: context.sk.textMuted, fontSize: 12),
-            ),
+    return LayoutBuilder(
+      builder: (context, box) {
+        final compact = box.maxWidth < 520;
+        return Container(
+          decoration: BoxDecoration(
+            color: context.sk.surface,
+            borderRadius: SakinaShape.radius,
+            border: Border.all(color: context.sk.rule),
           ),
-          Divider(height: 1, color: context.sk.rule),
-          _row(Prayer.fajr, 'Fajr', Icons.wb_twilight_outlined),
-          _row(Prayer.sunrise, 'Sunrise', Icons.wb_sunny_outlined),
-          _row(Prayer.dhuhr, 'Dhuhr', Icons.wb_sunny),
-          _row(Prayer.asr, 'Asr', Icons.filter_drama_outlined),
-          _row(Prayer.maghrib, 'Maghrib', Icons.nights_stay_outlined),
-          _row(Prayer.isha, 'Isha', Icons.dark_mode_outlined),
-        ],
-      ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+                child: Text(
+                  "$dateStr · shown in this computer's time zone",
+                  style: TextStyle(color: context.sk.textMuted, fontSize: 12),
+                ),
+              ),
+              Divider(height: 1, color: context.sk.rule),
+              _row(Prayer.fajr, 'Fajr', Icons.wb_twilight_outlined, compact),
+              _row(Prayer.sunrise, 'Sunrise', Icons.wb_sunny_outlined, compact),
+              _row(Prayer.dhuhr, 'Dhuhr', Icons.wb_sunny, compact),
+              _row(Prayer.asr, 'Asr', Icons.filter_drama_outlined, compact),
+              _row(
+                Prayer.maghrib,
+                'Maghrib',
+                Icons.nights_stay_outlined,
+                compact,
+              ),
+              _row(Prayer.isha, 'Isha', Icons.dark_mode_outlined, compact),
+            ],
+          ),
+        );
+      },
     );
   }
 
-  Widget _row(Prayer prayer, String name, IconData icon) {
+  Widget _row(Prayer prayer, String name, IconData icon, bool compact) {
     final isNext = schedule.next == prayer;
     final nextDay = isNext && schedule.nextIsOnAnotherDay;
     return _PrayerRow(
@@ -56,6 +81,9 @@ class PrayerTimesCard extends StatelessWidget {
       icon: icon,
       isCurrent: schedule.current == prayer,
       isNext: isNext,
+      mode: modeOf?.call(prayer),
+      compactBell: compact,
+      onBell: onBell == null ? null : () => onBell!(prayer),
       nextLabel: nextDay && schedule.nextTime.isAfter(_endOf(schedule.date))
           ? 'Next · tomorrow'
           : 'Next',
@@ -90,8 +118,14 @@ class _PrayerRow extends StatelessWidget {
   final bool isCurrent;
   final bool isNext;
   final String nextLabel;
+  final AlertMode? mode;
+  final VoidCallback? onBell;
+  final bool compactBell;
 
   const _PrayerRow({
+    this.compactBell = false,
+    this.mode,
+    this.onBell,
     required this.name,
     required this.time,
     required this.icon,
@@ -122,7 +156,10 @@ class _PrayerRow extends StatelessWidget {
               ),
             )
           : null,
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+      padding: EdgeInsets.symmetric(
+        horizontal: 20,
+        vertical: mode == null ? 14 : 6,
+      ),
       child: Row(
         children: [
           Icon(icon, color: color, size: 18),
@@ -165,21 +202,24 @@ class _PrayerRow extends StatelessWidget {
           ),
           const SizedBox(width: 6),
           Text(
-            _fmt(time),
+            formatClock(time),
             style: TextStyle(
               color: color,
               fontSize: 14,
               fontWeight: isCurrent ? FontWeight.w700 : FontWeight.w500,
             ),
           ),
+          if (mode != null) ...[
+            const SizedBox(width: SakinaShape.space4),
+            PrayerBell(
+              prayerName: name,
+              mode: mode!,
+              onPressed: onBell ?? () {},
+              compact: compactBell,
+            ),
+          ],
         ],
       ),
     );
-  }
-
-  static String _fmt(DateTime t) {
-    final h = t.hour == 0 ? 12 : (t.hour > 12 ? t.hour - 12 : t.hour);
-    final m = t.minute.toString().padLeft(2, '0');
-    return '$h:$m ${t.hour < 12 ? 'AM' : 'PM'}';
   }
 }

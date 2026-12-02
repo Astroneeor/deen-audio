@@ -5,7 +5,11 @@ import 'package:go_router/go_router.dart';
 import '../../../app/router.dart';
 import '../../../core/theme/sakina_tokens.dart';
 import '../../settings/providers/settings_providers.dart';
+import '../data/prayer_format.dart';
+import '../providers/athan_providers.dart';
+import '../providers/athan_settings_providers.dart';
 import '../providers/prayer_providers.dart';
+import 'next_prayer_banner.dart';
 import 'prayer_times_card.dart';
 import 'qiblah_card.dart';
 
@@ -20,6 +24,8 @@ class PrayerScreen extends ConsumerWidget {
     );
     final schedule = ref.watch(prayerScheduleProvider);
     final qiblahDir = ref.watch(qiblahDirectionProvider);
+    final alerts = ref.watch(prayerAlertSettingsProvider);
+    final athanPlaying = ref.watch(athanPlayingProvider).valueOrNull ?? false;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(28),
@@ -49,8 +55,24 @@ class PrayerScreen extends ConsumerWidget {
                   'coordinates in Settings.',
               showSettingsButton: true,
             )
-          else
-            PrayerTimesCard(schedule: schedule),
+          else ...[
+            NextPrayerBanner(
+              name: prayerName(schedule.next),
+              time: schedule.nextTime,
+              mode: alerts.modeOf(schedule.next),
+              now: ref.watch(clockProvider),
+              athanPlaying: athanPlaying,
+              onStopAthan: () => ref.read(athanControllerProvider).stop(),
+            ),
+            const SizedBox(height: SakinaShape.space4),
+            PrayerTimesCard(
+              schedule: schedule,
+              modeOf: alerts.modeOf,
+              onBell: ref.read(prayerAlertSettingsProvider.notifier).cycle,
+            ),
+            const SizedBox(height: SakinaShape.space3),
+            const _AlertsFootnote(),
+          ],
 
           const SizedBox(height: 28),
 
@@ -59,6 +81,35 @@ class PrayerScreen extends ConsumerWidget {
           QiblahCard(direction: qiblahDir),
         ],
       ),
+    );
+  }
+}
+
+// ── Alerts footnote ──────────────────────────────────────────────────────────
+
+class _AlertsFootnote extends StatelessWidget {
+  const _AlertsFootnote();
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = TextStyle(color: context.sk.textMuted, fontSize: 12);
+    return Row(
+      children: [
+        Icon(Icons.info_outline, size: 16, color: context.sk.textMuted),
+        const SizedBox(width: SakinaShape.space2),
+        Expanded(
+          child: Text(
+            'Click a bell to change its alert. Alerts sound only while '
+            'Deen Audio is running, open or in the tray.',
+            style: muted,
+          ),
+        ),
+        TextButton(
+          onPressed: () => context.go(AppRoutes.settings),
+          style: TextButton.styleFrom(foregroundColor: context.sk.accentText),
+          child: const Text('Alert settings'),
+        ),
+      ],
     );
   }
 }

@@ -38,6 +38,16 @@ const appCredits = [
     'https://quranicaudio.com',
   ),
   Credit(
+    'Athan',
+    'Optional download: "Beautiful adhan" by Adam-synagda, Wikimedia Commons · CC0 1.0',
+    'https://commons.wikimedia.org/wiki/File:Beautiful_adhan.ogg',
+  ),
+  Credit(
+    'Prayer chime',
+    'Synthesised for Deen Audio · CC0 1.0',
+    'https://creativecommons.org/publicdomain/zero/1.0/',
+  ),
+  Credit(
     'Ayah timings',
     'Quran.com (Quran Foundation) · personal, non-commercial use',
     'https://quran.com',
