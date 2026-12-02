@@ -5,10 +5,14 @@ import '../../../core/theme/sakina_tokens.dart';
 import '../../../core/theme/app_fonts.dart';
 import '../../../shared/widgets/shimmer_box.dart';
 import '../../reading/providers/reading_providers.dart';
+import '../../../shared/widgets/context_menu.dart';
 import '../providers/quran_providers.dart';
+import 'surah_menu.dart';
 
 /// Left panel: scrollable list of all 114 surahs.
-/// Tap to select a surah and update [selectedSurahNumberProvider].
+/// Tap to select a surah and update [selectedSurahNumberProvider]; right-
+/// click (or long-press, or Shift+F10) for its menu. Rows are a fixed
+/// [surahTileHeight] tall so the list lays out by arithmetic.
 class SurahList extends ConsumerWidget {
   const SurahList({super.key});
 
@@ -33,22 +37,30 @@ class SurahList extends ConsumerWidget {
             data: (surahs) => ListView.builder(
               padding: EdgeInsets.zero,
               itemCount: surahs.length,
-              itemBuilder: (_, i) {
+              itemExtent: surahTileHeight,
+              itemBuilder: (context, i) {
                 final s = surahs[i];
                 final isSelected = s.number == selectedNumber;
-                return _SurahTile(
-                  number: s.number,
-                  arabicName: s.name,
-                  englishName: s.englishName,
-                  ayahCount: s.numberOfAyahs,
-                  isSelected: isSelected,
-                  onTap: () {
-                    ref.read(selectedSurahNumberProvider.notifier).state =
-                        s.number;
-                    ref.read(quranPaneProvider.notifier).showReader();
-                    // Remember the surah even if the user never scrolls it.
-                    ref.read(quranRepositoryProvider).saveLastRead(s.number, 1);
-                  },
+                void open() {
+                  ref.read(selectedSurahNumberProvider.notifier).state =
+                      s.number;
+                  ref.read(quranPaneProvider.notifier).showReader();
+                  // Remember the surah even if the user never scrolls it.
+                  ref.read(quranRepositoryProvider).saveLastRead(s.number, 1);
+                }
+
+                return ContextMenuRegion(
+                  key: ValueKey(s.number),
+                  actions: () =>
+                      surahMenuActions(context, ref, s, onOpen: open),
+                  child: _SurahTile(
+                    number: s.number,
+                    arabicName: s.name,
+                    englishName: s.englishName,
+                    ayahCount: s.numberOfAyahs,
+                    isSelected: isSelected,
+                    onTap: open,
+                  ),
                 );
               },
             ),
@@ -65,6 +77,9 @@ class SurahList extends ConsumerWidget {
     );
   }
 }
+
+/// Height of one surah row (the list's `itemExtent`).
+const double surahTileHeight = 60;
 
 // ── Loading skeleton ──────────────────────────────────────────────────────────
 
@@ -135,7 +150,8 @@ class _SurahTile extends StatelessWidget {
                   ),
                 )
               : null,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          height: surahTileHeight,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
           child: Row(
             children: [
               // Number badge
@@ -158,10 +174,11 @@ class _SurahTile extends StatelessWidget {
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
                       arabicName,
+                      maxLines: 1,
                       textDirection: TextDirection.rtl,
                       style: TextStyle(
                         fontSize: 14,
