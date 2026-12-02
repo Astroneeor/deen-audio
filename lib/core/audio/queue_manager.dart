@@ -89,9 +89,45 @@ class QueueManager {
     ));
   }
 
+  /// The queue in the order it was given, before any shuffle.
+  List<Track> get originalQueue => List.unmodifiable(_originalQueue);
+
+  /// Puts back a saved queue: [original] in its given order, played in
+  /// [order] (indices into [original], the saved shuffle) when given, at
+  /// [index] of the played order. Shuffle and repeat are left as they are.
+  void restore(List<Track> original, {List<int>? order, int index = 0}) {
+    _originalQueue = List.from(original);
+    final valid = order != null &&
+        order.length == original.length &&
+        order.every((i) => i >= 0 && i < original.length);
+    final q = valid ? [for (final i in order) original[i]] : List.of(original);
+    _setState(state.copyWith(queue: q, currentIndex: _clampIndex(index, q.length)));
+  }
+
+  /// The played order as indices into [originalQueue] (identity match), or
+  /// null when it is the original order.
+  List<int>? get playedOrder {
+    if (!state.shuffleEnabled) return null;
+    return [
+      for (final t in state.queue)
+        _originalQueue.indexWhere((o) => identical(o, t)),
+    ];
+  }
+
   void addTrack(Track track) {
     _originalQueue.add(track);
     _setState(state.copyWith(queue: [...state.queue, track]));
+  }
+
+  /// Queues [track] to play right after the current one.
+  void insertNext(Track track) {
+    if (state.queue.isEmpty) return setQueue([track]);
+    final current = state.currentTrack;
+    final at = _originalQueue.indexWhere((t) => identical(t, current));
+    _originalQueue.insert(at < 0 ? _originalQueue.length : at + 1, track);
+    final q = List<Track>.from(state.queue)
+      ..insert(state.currentIndex + 1, track);
+    _setState(state.copyWith(queue: q));
   }
 
   /// Manual skip to the next track. Returns new index or null at the end.
