@@ -179,6 +179,9 @@ jobs:
 
   release:
     needs: [version, linux, windows, macos]
+    # Release whatever built, as long as Windows did (macOS/Linux failures
+    # should not hold back the Windows installer).
+    if: ${{ !cancelled() && needs.windows.result == 'success' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write
