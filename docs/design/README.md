@@ -9,3 +9,7 @@ Data in the frames is fixture data. Fonts: Noto Serif (headings), Noto Sans
 (interface), Noto Naskh Arabic (interface Arabic), all SIL OFL 1.1, bundled in
 `assets/fonts/noto/` with `OFL.txt`. Quran and adhkar text stay in Amiri Quran.
 Tokens: `lib/core/theme/sakina_tokens.dart`.
+
+`quran-progress-*` and `quran-progress-empty-*` show the reading progress
+pane ("Your reading", opened from the top of the Quran screen's surah panel)
+with fixture statistics and before any reading has been recorded.

@@ -29,6 +29,8 @@ import 'package:deen_audio/features/prayer/ui/prayer_screen.dart';
 import 'package:deen_audio/features/quran/data/quran_repository.dart';
 import 'package:deen_audio/features/quran/providers/quran_providers.dart';
 import 'package:deen_audio/features/quran/ui/quran_screen.dart';
+import 'package:deen_audio/features/reading/data/reading_session_tracker.dart';
+import 'package:deen_audio/features/reading/providers/reading_providers.dart';
 import 'package:deen_audio/features/settings/providers/settings_providers.dart';
 import 'package:deen_audio/features/settings/ui/settings_screen.dart';
 import 'package:deen_audio/shared/widgets/app_scaffold.dart';
@@ -42,6 +44,7 @@ import 'package:go_router/go_router.dart';
 
 import 'support/downloads_screen_harness.dart';
 import 'support/empty_settings_repository.dart';
+import 'support/reading_fixture.dart';
 
 final _write = Platform.environment['DESIGN_RENDER'] == '1';
 
@@ -147,6 +150,17 @@ const _dhikr = Dhikr(
 final _clock = DateTime(2026, 11, 13, 16, 17);
 
 List<Override> _overrides({bool empty = false}) => [
+  readingTrackerProvider.overrideWithValue(
+    ReadingSessionTracker(
+      sink: NoReadingSink(),
+      now: () => _clock,
+      newId: () => 'render',
+      startTicker: false,
+    ),
+  ),
+  readingStatsProvider.overrideWithValue(
+    AsyncData(empty ? emptyReadingStats() : readingStatsFixture()),
+  ),
   audioPlayerServiceProvider.overrideWithValue(_Svc()),
   libraryScannerProvider.overrideWithValue(_Scanner()),
   tracksStreamProvider.overrideWith(
@@ -338,6 +352,18 @@ void main() {
         'quran',
         (tester) async => _render(tester, 'quran', AppRoutes.quran, dark: dark),
       );
+      for (final empty in [false, true])
+        testWidgets(
+          'quran progress${empty ? ' empty' : ''}',
+          (tester) async => _render(
+            tester,
+            'quran-progress${empty ? '-empty' : ''}',
+            AppRoutes.quran,
+            dark: dark,
+            empty: empty,
+            after: () async => tester.tap(find.text('Your reading')),
+          ),
+        );
       testWidgets(
         'adhkar',
         (tester) async =>
