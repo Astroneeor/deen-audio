@@ -20,6 +20,7 @@ void main() {
     for (final (name, t) in [
       ('night', SakinaTokens.night),
       ('manuscript', SakinaTokens.manuscript),
+      ('layl', SakinaTokens.layl),
     ]) {
       test(name, () {
         expect(_contrast(t.text, t.bg), greaterThanOrEqualTo(10));
@@ -43,6 +44,9 @@ void main() {
       AppTheme.manuscript.extension<SakinaTokens>(),
       SakinaTokens.manuscript,
     );
+    expect(AppTheme.layl.brightness, Brightness.dark);
+    expect(AppTheme.layl.extension<SakinaTokens>(), SakinaTokens.layl);
+    expect(AppTheme.layl.colorScheme.primary, SakinaTokens.layl.accentFill);
     expect(AppTheme.night.scaffoldBackgroundColor, SakinaTokens.night.bg);
     expect(
       AppTheme.manuscript.textTheme.labelLarge?.fontFamily,
@@ -66,6 +70,17 @@ void main() {
       await again.loaded;
       expect(again.state, ThemeChoice.manuscript);
       expect(again.state.mode, ThemeMode.light);
+    });
+
+    test('layl is a dark choice that persists', () async {
+      final repo = RecordingSettingsRepository();
+      final n = ThemeChoiceNotifier(repo);
+      await n.loaded;
+      await n.set(ThemeChoice.layl);
+      expect(repo.values['appearance.theme'], 'layl');
+      expect(ThemeChoice.fromId('layl'), ThemeChoice.layl);
+      expect(ThemeChoice.layl.mode, ThemeMode.dark);
+      expect(ThemeChoice.layl.label, 'Layl');
     });
 
     test(

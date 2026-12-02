@@ -12,6 +12,9 @@ class AppTheme {
   /// Manuscript: the light theme.
   static ThemeData get manuscript => _build(SakinaTokens.manuscript);
 
+  /// Layl: the night-sky dark theme (slate-navy, saffron accent).
+  static ThemeData get layl => _build(SakinaTokens.layl);
+
   static ThemeData _build(SakinaTokens t) {
     final dark = t.isDark;
     final scheme = ColorScheme(
@@ -40,14 +43,15 @@ class AppTheme {
           color: c,
           fontWeight: w,
           letterSpacing: ls,
-          height: 1.5,
+          height: 1.45,
         );
     TextStyle serif(double size, {FontWeight w = FontWeight.w400}) => TextStyle(
       fontFamily: SakinaType.display,
       fontSize: size,
       color: t.text,
       fontWeight: w,
-      height: 1.2,
+      height: size >= SakinaType.xl ? 1.12 : 1.2,
+      letterSpacing: size >= SakinaType.xl ? -0.3 : 0,
     );
     return ThemeData(
       useMaterial3: true,
@@ -56,9 +60,11 @@ class AppTheme {
       fontFamily: SakinaType.text,
       scaffoldBackgroundColor: t.bg,
       canvasColor: t.bg,
-      dividerColor: t.rule,
+      // Default dividers are the quiet hairline; structural borders (cards,
+      // inputs, panel edges) keep the stronger rule.
+      dividerColor: t.ruleSoft,
       extensions: [t],
-      dividerTheme: DividerThemeData(color: t.rule, thickness: 1, space: 1),
+      dividerTheme: DividerThemeData(color: t.ruleSoft, thickness: 1, space: 1),
       textTheme: ThemeData(brightness: t.brightness).textTheme
           .apply(
             fontFamily: SakinaType.text,
@@ -80,7 +86,7 @@ class AppTheme {
         selectedTileColor: t.raised,
         textColor: t.text,
         iconColor: t.textMuted,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
       ),
       scrollbarTheme: ScrollbarThemeData(
         thumbColor: WidgetStatePropertyAll(t.rule),

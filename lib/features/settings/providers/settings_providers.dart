@@ -198,7 +198,8 @@ final locationSettingsProvider =
 enum ThemeChoice {
   system('system', 'Follow system', ThemeMode.system),
   night('night', 'Night', ThemeMode.dark),
-  manuscript('manuscript', 'Manuscript', ThemeMode.light);
+  manuscript('manuscript', 'Manuscript', ThemeMode.light),
+  layl('layl', 'Layl', ThemeMode.dark);
 
   const ThemeChoice(this.id, this.label, this.mode);
   final String id;
@@ -237,7 +238,7 @@ class ThemeChoiceNotifier extends StateNotifier<ThemeChoice> {
   }
 }
 
-/// Theme choice (night / manuscript / follow system), persisted.
+/// Theme choice (night / manuscript / layl / follow system), persisted.
 final themeChoiceProvider =
     StateNotifierProvider<ThemeChoiceNotifier, ThemeChoice>(
       (ref) => ThemeChoiceNotifier(ref.watch(settingsRepositoryProvider)),

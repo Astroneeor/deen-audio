@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
-/// Sakina design tokens (night = dark, manuscript = light).
+export 'sakina_scale.dart';
+
+/// Sakina design tokens: night (dark teal), manuscript (light paper) and
+/// layl (night sky: slate-navy, saffron, gold specks, sage).
 ///
 /// Values come from the Sakina prayer-times design (tokens.json /
 /// preview/tokens.css): brand sand #E5DBC5, midnight #142D32, malachite
@@ -25,6 +28,9 @@ class SakinaTokens extends ThemeExtension<SakinaTokens> {
     required this.nowMark,
     required this.alertText,
     required this.focusRing,
+    required this.ruleSoft,
+    required this.glow,
+    required this.speck,
   });
 
   final Brightness brightness;
@@ -64,6 +70,16 @@ class SakinaTokens extends ThemeExtension<SakinaTokens> {
   final Color alertText;
   final Color focusRing;
 
+  /// Quiet hairline between rows of a list; [rule] stays for structure
+  /// (panel edges, cards, inputs).
+  final Color ruleSoft;
+
+  /// Halo behind focal Arabic text (alpha included); see `SakinaGlowText`.
+  final Color glow;
+
+  /// Star specks in the sky texture (alpha applied by the painter).
+  final Color speck;
+
   bool get isDark => brightness == Brightness.dark;
 
   static const night = SakinaTokens(
@@ -82,6 +98,9 @@ class SakinaTokens extends ThemeExtension<SakinaTokens> {
     nowMark: Color(0xFFDDC48E),
     alertText: Color(0xFFE49A7C),
     focusRing: Color(0xFFC9AD72),
+    ruleSoft: Color(0xFF2C5156),
+    glow: Color(0x73E9D3A0),
+    speck: Color(0xFFDDC48E),
   );
 
   static const manuscript = SakinaTokens(
@@ -100,6 +119,33 @@ class SakinaTokens extends ThemeExtension<SakinaTokens> {
     nowMark: Color(0xFF62501F),
     alertText: Color(0xFF8A3518),
     focusRing: Color(0xFF142D32),
+    ruleSoft: Color(0xFFC4B690),
+    glow: Color(0x66C9A35A),
+    speck: Color(0xFF8C7440),
+  );
+
+  /// Layl: a slate-navy night sky. One saffron accent used sparingly but
+  /// boldly (fills, the now mark, focus), warm gold for brass, and a sage
+  /// muted tone for secondary text and icons.
+  static const layl = SakinaTokens(
+    brightness: Brightness.dark,
+    bg: Color(0xFF131A25),
+    surface: Color(0xFF19212E),
+    raised: Color(0xFF222B3A),
+    rule: Color(0xFF3E4A5E),
+    text: Color(0xFFECE5D3),
+    textMuted: Color(0xFFA3AD95),
+    accentFill: Color(0xFFEDA92C),
+    onAccent: Color(0xFF131A25),
+    accentText: Color(0xFFF2B544),
+    brass: Color(0xFFC9A84C),
+    brassText: Color(0xFFD6BA72),
+    nowMark: Color(0xFFF5C55A),
+    alertText: Color(0xFFEE9C82),
+    focusRing: Color(0xFFF2B544),
+    ruleSoft: Color(0xFF2E394A),
+    glow: Color(0x80F7CF6E),
+    speck: Color(0xFFD6BA72),
   );
 
   @override
@@ -119,6 +165,9 @@ class SakinaTokens extends ThemeExtension<SakinaTokens> {
     nowMark: nowMark,
     alertText: alertText,
     focusRing: focusRing,
+    ruleSoft: ruleSoft,
+    glow: glow,
+    speck: speck,
   );
 
   @override
@@ -141,62 +190,9 @@ class SakinaTokens extends ThemeExtension<SakinaTokens> {
       nowMark: l(nowMark, other.nowMark),
       alertText: l(alertText, other.alertText),
       focusRing: l(focusRing, other.focusRing),
+      ruleSoft: l(ruleSoft, other.ruleSoft),
+      glow: l(glow, other.glow),
+      speck: l(speck, other.speck),
     );
   }
-}
-
-/// Spacing (4 px base), shape and rule tokens from Sakina.
-class SakinaShape {
-  SakinaShape._();
-
-  static const double space1 = 4, space2 = 8, space3 = 12, space4 = 16;
-  static const double space5 = 24, space6 = 32;
-
-  /// Corners are 2 px: geometry is square-and-diagonal.
-  static const BorderRadius radius = BorderRadius.all(Radius.circular(2));
-  static const double ruleHair = 1;
-  static const double ruleStrong = 2;
-
-  /// Motion: one easing curve, short durations.
-  static const Duration settle = Duration(milliseconds: 320);
-  static const Duration fade = Duration(milliseconds: 160);
-  static const Curve ease = Cubic(0.2, 0, 0, 1);
-}
-
-/// Font families (bundled, SIL OFL 1.1) and the type scale.
-class SakinaType {
-  SakinaType._();
-
-  static const String display = 'Noto Serif';
-  static const String text = 'Noto Sans';
-  static const String arabic = 'Noto Naskh Arabic';
-
-  static const double xs = 12, sm = 14, md = 16, lg = 20, xl = 28, xxl = 44;
-  static const double leadingArabic = 1.8;
-}
-
-extension SakinaContext on BuildContext {
-  /// Tokens of the active theme; falls back to night when a test or an
-  /// early error screen has no Sakina theme installed.
-  SakinaTokens get sk =>
-      Theme.of(this).extension<SakinaTokens>() ?? SakinaTokens.night;
-
-  /// Serif display style for headings and names.
-  TextStyle display(double size, {FontWeight? weight, Color? color}) =>
-      TextStyle(
-        fontFamily: SakinaType.display,
-        fontSize: size,
-        fontWeight: weight ?? FontWeight.w400,
-        height: 1.2,
-        color: color ?? sk.text,
-      );
-
-  /// Arabic UI text (names, labels): Naskh, no tracking, generous leading.
-  TextStyle arabicText(double size, {Color? color}) => TextStyle(
-    fontFamily: SakinaType.arabic,
-    fontSize: size,
-    height: SakinaType.leadingArabic,
-    letterSpacing: 0,
-    color: color ?? sk.text,
-  );
 }
