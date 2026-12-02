@@ -83,10 +83,9 @@ class QueueManager {
     final q = state.shuffleEnabled
         ? _shuffled(tracks, start)
         : List<Track>.from(tracks);
-    _setState(state.copyWith(
-      queue: q,
-      currentIndex: state.shuffleEnabled ? 0 : start,
-    ));
+    _setState(
+      state.copyWith(queue: q, currentIndex: state.shuffleEnabled ? 0 : start),
+    );
   }
 
   /// The queue in the order it was given, before any shuffle.
@@ -97,11 +96,14 @@ class QueueManager {
   /// [index] of the played order. Shuffle and repeat are left as they are.
   void restore(List<Track> original, {List<int>? order, int index = 0}) {
     _originalQueue = List.from(original);
-    final valid = order != null &&
+    final valid =
+        order != null &&
         order.length == original.length &&
         order.every((i) => i >= 0 && i < original.length);
     final q = valid ? [for (final i in order) original[i]] : List.of(original);
-    _setState(state.copyWith(queue: q, currentIndex: _clampIndex(index, q.length)));
+    _setState(
+      state.copyWith(queue: q, currentIndex: _clampIndex(index, q.length)),
+    );
   }
 
   /// The played order as indices into [originalQueue] (identity match), or
@@ -147,30 +149,35 @@ class QueueManager {
   }
 
   void jumpTo(int index) {
-    _setState(state.copyWith(
-      currentIndex: _clampIndex(index, state.queue.length),
-    ));
+    _setState(
+      state.copyWith(currentIndex: _clampIndex(index, state.queue.length)),
+    );
   }
 
   void setShuffleEnabled(bool enabled) {
     if (enabled == state.shuffleEnabled) return;
     if (enabled) {
       final shuffled = _shuffled(List.from(_originalQueue), state.currentIndex);
-      _setState(state.copyWith(queue: shuffled, currentIndex: 0, shuffleEnabled: true));
+      _setState(
+        state.copyWith(queue: shuffled, currentIndex: 0, shuffleEnabled: true),
+      );
     } else {
       final current = state.currentTrack;
       // Match by identity: ids collide for unsaved tracks and for a track
       // that was queued twice.
       final restored = _originalQueue.indexWhere((t) => identical(t, current));
-      _setState(state.copyWith(
-        queue: List.from(_originalQueue),
-        currentIndex: _clampIndex(restored, _originalQueue.length),
-        shuffleEnabled: false,
-      ));
+      _setState(
+        state.copyWith(
+          queue: List.from(_originalQueue),
+          currentIndex: _clampIndex(restored, _originalQueue.length),
+          shuffleEnabled: false,
+        ),
+      );
     }
   }
 
-  void setRepeatMode(RepeatMode mode) => _setState(state.copyWith(repeatMode: mode));
+  void setRepeatMode(RepeatMode mode) =>
+      _setState(state.copyWith(repeatMode: mode));
 
   /// Empties the queue. Shuffle and repeat are user settings and survive.
   void clear() {

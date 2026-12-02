@@ -1,0 +1,186 @@
+// Playback state survives a restart: preferences, the last session (paused,
+// at its position) and resume points for long tracks.
+import 'package:audio_service/audio_service.dart';
+import 'package:deen_audio/app/startup_state.dart';
+import 'package:deen_audio/core/audio/audio_handler.dart';
+import 'package:deen_audio/core/audio/playback_persistence.dart';
+import 'package:deen_audio/core/audio/playback_store.dart';
+import 'package:deen_audio/core/audio/queue_manager.dart';
+import 'package:deen_audio/core/database/app_database.dart';
+import 'package:deen_audio/core/database/device_settings_repository.dart';
+import 'package:deen_audio/core/database/settings_repository.dart';
+import 'package:deen_audio/core/models/track.dart';
+import 'package:deen_audio/core/sync/auth_session.dart';
+import 'package:deen_audio/core/sync/sync_stamper.dart';
+import 'package:deen_audio/features/settings/providers/settings_providers.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'support/fake_audio_engine.dart';
+import 'support/test_database.dart';
+
+Track _t(int i, {int minutes = 3}) => Track()
+  ..id = i
+  ..title = 'Surah $i'
+  ..artist = 'Reciter'
+  ..type = TrackType.quran
+  ..surahNumber = '$i'
+  ..duration = minutes * 60000
+  ..trackKey = 'dl:r-$i'
+  ..filePath = '/m/$i.mp3';
+
+Future<void> _settle() => Future<void>.delayed(Duration.zero);
+
+void main() {
+  late AppDatabase db;
+  late SettingsRepository settings;
+  late PlaybackStore store;
+  var ids = 0;
+
+  setUp(() {
+    db = testDatabase();
+    settings = SettingsRepository(
+      db,
+      SyncStamper(
+        session: const LocalAuthSession(deviceId: 'd'),
+        newId: () => 'id-${ids++}',
+      ),
+    );
+    store = PlaybackStore(settings, DeviceSettingsRepository(db));
+  });
+  tearDown(() => db.close());
+
+  /// A fresh app run: new engine, handler and persistence on the same DB.
+  Future<(FakeAudioEngine, DeenAudioHandler, PlaybackPersistence)> launch({
+    Set<String> missing = const {},
+  }) async {
+    final engine = FakeAudioEngine();
+    final handler = DeenAudioHandler(engine: engine);
+    final p = PlaybackPersistence(
+      handler,
+      store,
+      fileExists: (path) => !missing.contains(path),
+    );
+    await p.applyPrefs();
+    final session = await p.loadSession();
+    if (session != null) await p.restore(session);
+    p.start();
+    return (engine, handler, p);
+  }
+
+  test('volume, shuffle, repeat and speed come back', () async {
+    final (_, h, p) = await launch();
+    await h.setVolume(0.4);
+    await h.setRepeatMode(AudioServiceRepeatMode.one);
+    await h.setSpeed(1.25);
+    await h.setShuffleMode(AudioServiceShuffleMode.all);
+    await _settle();
+    await p.dispose();
+
+    final (engine, h2, _) = await launch();
+    await _settle();
+    expect(h2.volume, 0.4);
+    expect(engine.volume, 0.4);
+    expect(engine.speed, 1.25);
+    expect(h2.queueManager.state.repeatMode, RepeatMode.one);
+    expect(h2.queueManager.state.shuffleEnabled, isTrue);
+  });
+
+  test(
+    'the last session is restored paused at its track and position',
+    () async {
+      final (engine, h, p) = await launch();
+      await h.playQueue([_t(1), _t(2), _t(3)], startIndex: 1);
+      engine.setPosition(const Duration(seconds: 75));
+      await p.flush();
+      await p.dispose();
+
+      final (engine2, h2, _) = await launch();
+      expect(h2.queueManager.state.queue.map((t) => t.id), [1, 2, 3]);
+      expect(h2.queueManager.state.currentIndex, 1);
+      expect(h2.mediaItem.value?.title, 'Surah 2');
+      expect(engine2.calls, ['load 1 75']);
+      expect(engine2.playing, isFalse);
+    },
+  );
+
+  test('a shuffled session keeps its played order', () async {
+    final (_, h, p) = await launch();
+    await h.setShuffleMode(AudioServiceShuffleMode.all);
+    await h.playQueue([for (var i = 1; i <= 6; i++) _t(i)], startIndex: 3);
+    final played = h.queueManager.state.queue.map((t) => t.id).toList();
+    await _settle();
+    await p.dispose();
+
+    final (_, h2, _) = await launch();
+    expect(h2.queueManager.state.queue.map((t) => t.id), played);
+    await h2.setShuffleMode(AudioServiceShuffleMode.none);
+    expect(h2.queueManager.state.queue.map((t) => t.id), [1, 2, 3, 4, 5, 6]);
+  });
+
+  test('tracks whose files are gone are dropped from the session', () async {
+    final (engine, h, p) = await launch();
+    await h.playQueue([_t(1), _t(2), _t(3)], startIndex: 2);
+    engine.setPosition(const Duration(seconds: 20));
+    await p.flush();
+    await p.dispose();
+
+    final (_, h2, _) = await launch(missing: {'/m/1.mp3'});
+    expect(h2.queueManager.state.queue.map((t) => t.id), [2, 3]);
+    expect(h2.mediaItem.value?.title, 'Surah 3');
+  });
+
+  test('a finished queue leaves nothing to restore', () async {
+    final (engine, h, p) = await launch();
+    await h.playQueue([_t(1)]);
+    engine.complete();
+    await _settle();
+    await _settle();
+    await p.dispose();
+
+    final (_, h2, _) = await launch();
+    expect(h2.queueManager.state.queue, isEmpty);
+  });
+
+  test(
+    'a long surah resumes where it was left; a short track does not',
+    () async {
+      final (engine, h, p) = await launch();
+      await h.playQueue([_t(2, minutes: 40)]);
+      engine.setPosition(const Duration(minutes: 12));
+      await p.flush();
+      await h.playQueue([_t(1, minutes: 3)]);
+      engine.setPosition(const Duration(minutes: 2));
+      await p.flush();
+      await p.dispose();
+
+      final (engine2, h2, _) = await launch();
+      engine2.calls.clear();
+      await h2.playQueue([_t(2, minutes: 40)]);
+      expect(engine2.calls.first, 'load 0 720');
+      await h2.playQueue([_t(1, minutes: 3)]);
+      expect(engine2.calls.where((c) => c.startsWith('load')).last, 'load 0 0');
+    },
+  );
+
+  test('playing into the last seconds forgets the resume point', () async {
+    final (engine, h, p) = await launch();
+    await h.playQueue([_t(2, minutes: 40)]);
+    engine.setPosition(const Duration(minutes: 12));
+    await p.flush();
+    engine.setPosition(const Duration(minutes: 39, seconds: 55));
+    await p.flush();
+    expect(await store.loadResume(), isEmpty);
+  });
+
+  test('theme and font size are read before the first frame', () async {
+    // Saved through the notifiers, so the keys cannot drift apart.
+    await ThemeChoiceNotifier(settings).set(ThemeChoice.manuscript);
+    await QuranFontSizeNotifier(settings).set(32);
+    final s = await StartupState.read(settings);
+    expect(s.theme, ThemeChoice.manuscript);
+    expect(s.fontSize, 32.0);
+
+    final n = ThemeChoiceNotifier(settings, initial: s.theme);
+    expect(n.state, ThemeChoice.manuscript);
+  });
+}

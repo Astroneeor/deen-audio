@@ -59,9 +59,10 @@ class EnginePlaylist {
       loaded = true;
       if (play) await _engine.play();
       return true;
-    } on EngineLoadException catch (e) {
+    } catch (e) {
+      // EngineLoadException, or no audio backend at all (libmpv missing).
       if (gen != _gen) return false;
-      debugPrint('Could not load ${q.currentTrack?.filePath}: ${e.message}');
+      debugPrint('Could not load ${q.currentTrack?.filePath}: $e');
       loaded = false;
       loadInFlight = false;
       onError();

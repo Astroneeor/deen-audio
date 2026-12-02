@@ -132,7 +132,11 @@ class FakeAudioEngine implements AudioEngine {
 
   @override
   Future<void> seek(Duration position, {int? index}) async {
-    calls.add(index == null ? 'seek ${position.inSeconds}' : 'seek ${position.inSeconds} @$index');
+    calls.add(
+      index == null
+          ? 'seek ${position.inSeconds}'
+          : 'seek ${position.inSeconds} @$index',
+    );
     if (index != null) _index.add(index);
     _position.add(position);
   }

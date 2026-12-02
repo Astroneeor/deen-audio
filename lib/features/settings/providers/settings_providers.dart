@@ -39,8 +39,10 @@ class QuranFontSizeNotifier extends StateNotifier<double> {
   /// Completes when the saved value has been read (or found missing).
   late final Future<void> loaded;
 
-  QuranFontSizeNotifier(this._repo) : super(defaultSize) {
-    loaded = _load();
+  /// [initial]: read by main.dart before the first frame (not reloaded).
+  QuranFontSizeNotifier(this._repo, {double? initial})
+    : super(initial ?? defaultSize) {
+    loaded = initial == null ? _load() : Future.value();
   }
 
   Future<void> _load() async {
@@ -220,8 +222,10 @@ class ThemeChoiceNotifier extends StateNotifier<ThemeChoice> {
   /// Completes when the saved choice has been read (or found missing).
   late final Future<void> loaded;
 
-  ThemeChoiceNotifier(this._repo) : super(ThemeChoice.system) {
-    loaded = _load();
+  /// [initial]: read by main.dart before the first frame (not reloaded).
+  ThemeChoiceNotifier(this._repo, {ThemeChoice? initial})
+    : super(initial ?? ThemeChoice.system) {
+    loaded = initial == null ? _load() : Future.value();
   }
 
   Future<void> _load() async {

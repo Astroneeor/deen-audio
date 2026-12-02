@@ -14,39 +14,38 @@ MediaItem mediaItemFor(Track t) => MediaItem(
 );
 
 /// The OS playback state for an engine [s]napshot.
-PlaybackState playbackStateFor(EngineSnapshot s, QueueState q) =>
-    PlaybackState(
-      controls: [
-        MediaControl.skipToPrevious,
-        if (s.playing) MediaControl.pause else MediaControl.play,
-        MediaControl.skipToNext,
-      ],
-      systemActions: const {
-        MediaAction.seek,
-        MediaAction.seekForward,
-        MediaAction.seekBackward,
-      },
-      processingState: switch (s.processing) {
-        EngineProcessing.idle => AudioProcessingState.idle,
-        EngineProcessing.loading => AudioProcessingState.loading,
-        EngineProcessing.buffering => AudioProcessingState.buffering,
-        EngineProcessing.ready => AudioProcessingState.ready,
-        EngineProcessing.completed => AudioProcessingState.completed,
-      },
-      playing: s.playing,
-      updatePosition: s.position,
-      bufferedPosition: s.bufferedPosition,
-      speed: s.speed,
-      queueIndex: q.queue.isEmpty ? null : q.currentIndex,
-      shuffleMode: q.shuffleEnabled
-          ? AudioServiceShuffleMode.all
-          : AudioServiceShuffleMode.none,
-      repeatMode: switch (q.repeatMode) {
-        RepeatMode.none => AudioServiceRepeatMode.none,
-        RepeatMode.one => AudioServiceRepeatMode.one,
-        RepeatMode.all => AudioServiceRepeatMode.all,
-      },
-    );
+PlaybackState playbackStateFor(EngineSnapshot s, QueueState q) => PlaybackState(
+  controls: [
+    MediaControl.skipToPrevious,
+    if (s.playing) MediaControl.pause else MediaControl.play,
+    MediaControl.skipToNext,
+  ],
+  systemActions: const {
+    MediaAction.seek,
+    MediaAction.seekForward,
+    MediaAction.seekBackward,
+  },
+  processingState: switch (s.processing) {
+    EngineProcessing.idle => AudioProcessingState.idle,
+    EngineProcessing.loading => AudioProcessingState.loading,
+    EngineProcessing.buffering => AudioProcessingState.buffering,
+    EngineProcessing.ready => AudioProcessingState.ready,
+    EngineProcessing.completed => AudioProcessingState.completed,
+  },
+  playing: s.playing,
+  updatePosition: s.position,
+  bufferedPosition: s.bufferedPosition,
+  speed: s.speed,
+  queueIndex: q.queue.isEmpty ? null : q.currentIndex,
+  shuffleMode: q.shuffleEnabled
+      ? AudioServiceShuffleMode.all
+      : AudioServiceShuffleMode.none,
+  repeatMode: switch (q.repeatMode) {
+    RepeatMode.none => AudioServiceRepeatMode.none,
+    RepeatMode.one => AudioServiceRepeatMode.one,
+    RepeatMode.all => AudioServiceRepeatMode.all,
+  },
+);
 
 /// The engine's state right now.
 EngineSnapshot snapshotOf(AudioEngine e) => EngineSnapshot(

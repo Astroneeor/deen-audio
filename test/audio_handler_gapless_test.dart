@@ -95,10 +95,7 @@ void main() {
     await handler.addToQueue(_t(3));
     expect(engine.calls, ['append /m/3.mp3']);
     await handler.playNext(_t(4));
-    expect(
-      handler.queueManager.state.queue.map((t) => t.id),
-      [1, 4, 2, 3],
-    );
+    expect(handler.queueManager.state.queue.map((t) => t.id), [1, 4, 2, 3]);
     expect(engine.loadedPaths[1], '/m/4.mp3');
   });
 
@@ -116,8 +113,7 @@ void main() {
   });
 
   test('a user-started track begins at its resume position', () async {
-    handler.resumeFor = (t) =>
-        t.id == 2 ? const Duration(minutes: 5) : null;
+    handler.resumeFor = (t) => t.id == 2 ? const Duration(minutes: 5) : null;
     await handler.playQueue([_t(1), _t(2)], startIndex: 1);
     expect(engine.calls.first, 'load 1 300');
     engine.setPosition(Duration.zero);

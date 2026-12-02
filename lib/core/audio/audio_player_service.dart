@@ -109,13 +109,12 @@ class AudioPlayerService {
 
   /// Converts our [RepeatMode] → [AudioServiceRepeatMode] so the OS media
   /// controls stay in sync (Linux MPRIS repeat indicator, etc.).
-  Future<void> setRepeatMode(RepeatMode mode) => _handler.setRepeatMode(
-    switch (mode) {
-      RepeatMode.none => AudioServiceRepeatMode.none,
-      RepeatMode.one => AudioServiceRepeatMode.one,
-      RepeatMode.all => AudioServiceRepeatMode.all,
-    },
-  );
+  Future<void> setRepeatMode(RepeatMode mode) =>
+      _handler.setRepeatMode(switch (mode) {
+        RepeatMode.none => AudioServiceRepeatMode.none,
+        RepeatMode.one => AudioServiceRepeatMode.one,
+        RepeatMode.all => AudioServiceRepeatMode.all,
+      });
 
   /// Off → all → one → off.
   Future<void> cycleRepeat() => setRepeatMode(switch (queueState.repeatMode) {
@@ -161,7 +160,9 @@ class AudioPlayerService {
 /// The raw audio handler. Overridden in ProviderScope at startup (main.dart
 /// builds it before runApp). Never access this directly from feature code.
 final audioHandlerProvider = Provider<DeenAudioHandler>((ref) {
-  throw UnimplementedError('audioHandlerProvider must be overridden at startup');
+  throw UnimplementedError(
+    'audioHandlerProvider must be overridden at startup',
+  );
 });
 
 /// The app's audio API. Use this from all feature code and widgets.

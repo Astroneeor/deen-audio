@@ -111,8 +111,12 @@ class DeenAudioHandler extends BaseAudioHandler with SeekHandler {
   Future<void> setFadeLevel(double level) => _volume.setFade(level);
 
   @override
-  Future<void> setSpeed(double speed) =>
-      _engine.setSpeed(normalizeSpeed(speed));
+  Future<void> setSpeed(double speed) {
+    final s = normalizeSpeed(speed);
+    // Shown at once; the engine confirms it when it has applied it.
+    playbackState.add(playbackState.value.copyWith(speed: s));
+    return _engine.setSpeed(s);
+  }
 
   // ── Shuffle / repeat (also called by the OS media controls) ──────────────
 
@@ -190,8 +194,7 @@ class DeenAudioHandler extends BaseAudioHandler with SeekHandler {
 
   void _onSnapshot(EngineSnapshot s) {
     playbackState.add(playbackStateFor(s, _queue.state));
-    if (s.processing == EngineProcessing.completed &&
-        !_playlist.loadInFlight) {
+    if (s.processing == EngineProcessing.completed && !_playlist.loadInFlight) {
       _onCompleted();
     }
   }
