@@ -1,0 +1,28 @@
+import 'content_tables.dart';
+
+-- Full-text index for Quran search (FTS5). Derived from `ayahs`: rebuilt by
+-- rebuildAyahSearchIndex() whenever the Quran is (re)seeded and by the v1 → v2
+-- migration. Never displayed: results always read the text from `ayahs`.
+--
+-- arabic:      folded search forms of every word (arabicIndexText), so search
+--              ignores tashkeel, Quranic marks and alef/hamza/taa variants.
+-- translation: the English translation as bundled.
+-- rowid:       surah_number * 1000 + ayah_number.
+CREATE VIRTUAL TABLE ayah_search USING fts5(
+  arabic,
+  translation,
+  tokenize = 'unicode61 remove_diacritics 2',
+  prefix = '2 3'
+);
+
+-- Ayahs matching an FTS5 expression (see QuranSearchQuery.toFtsMatch), best
+-- match first, then in Quran order.
+searchAyahs: SELECT a.surah_number, a.ayah_number, a.arabic_text,
+       a.translation, s.english_name, s.name AS surah_name
+  FROM ayah_search f
+  INNER JOIN ayahs a
+    ON a.surah_number = f.rowid / 1000 AND a.ayah_number = f.rowid % 1000
+  INNER JOIN surahs s ON s.number = a.surah_number
+  WHERE ayah_search MATCH :query
+  ORDER BY bm25(ayah_search), a.surah_number, a.ayah_number
+  LIMIT :limit;

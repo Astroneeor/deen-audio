@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/database/device_settings_repository.dart';
+import '../../../core/database/quran_search_index.dart';
 import '../../../core/database/settings_repository.dart';
 import '../../../core/models/ayah.dart';
 import '../../../core/models/bookmark.dart';
@@ -52,11 +53,13 @@ class QuranRepository {
   Future<bool> isSeeded() async {
     if (await _count(_db.surahs) != expectedSurahCount) return false;
     if (await _count(_db.ayahs) != expectedAyahCount) return false;
+    if (await _count(_db.ayahSearch) != expectedAyahCount) return false;
     return await _device.read(_dataVersionKey) == dataVersion;
   }
 
-  /// Replaces all surahs + ayahs with the bundled dataset in one transaction
-  /// (all-or-nothing). Bookmarks and last-read are untouched.
+  /// Replaces all surahs + ayahs with the bundled dataset and rebuilds the
+  /// search index, in one transaction (all-or-nothing). Bookmarks and
+  /// last-read are untouched.
   Future<void> seed() async {
     final data = await QuranJsonParser.load();
     await _db.transaction(() async {
@@ -86,6 +89,7 @@ class QuranRepository {
                 ),
             ]));
       }
+      await rebuildAyahSearchIndex(_db);
       await _device.write(_dataVersionKey, dataVersion);
     });
   }

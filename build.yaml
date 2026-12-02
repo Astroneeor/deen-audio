@@ -1,0 +1,11 @@
+targets:
+  $default:
+    builders:
+      drift_dev:
+        options:
+          sql:
+            dialect: sqlite
+            options:
+              # FTS5 powers Quran search (lib/core/database/tables/quran_search.drift).
+              modules:
+                - fts5
