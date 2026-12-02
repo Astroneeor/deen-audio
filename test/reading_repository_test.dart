@@ -2,7 +2,10 @@ import 'package:deen_audio/core/database/app_database.dart';
 import 'package:deen_audio/core/models/reading_session.dart';
 import 'package:deen_audio/core/sync/auth_session.dart';
 import 'package:deen_audio/core/sync/sync_stamper.dart';
+import 'package:deen_audio/core/models/surah.dart';
 import 'package:deen_audio/features/reading/data/reading_repository.dart';
+import 'package:deen_audio/features/reading/data/reading_session_tracker.dart';
+import 'package:deen_audio/features/reading/data/reading_stats.dart';
 import 'package:deen_audio/features/reading/data/visible_ayahs.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
@@ -89,6 +92,42 @@ void main() {
     final s = (await repo.watchSessions().first).single;
     expect(s.duration, Duration.zero);
   });
+
+  test(
+    'end to end: reading through the tracker shows up in the stats',
+    () async {
+      var now = DateTime.utc(2026, 12, 1, 18);
+      var n = 0;
+      final tracker = ReadingSessionTracker(
+        sink: repo,
+        now: () => now,
+        newId: () => 'e2e-${n++}',
+        startTicker: false,
+      );
+      tracker.show(1, 1, 7);
+      now = now.add(const Duration(minutes: 3));
+      tracker.hide();
+      await tracker.flushed;
+
+      final fatiha = Surah()
+        ..number = 1
+        ..name = 'ٱلْفَاتِحَة'
+        ..englishName = 'Al-Faatiha'
+        ..englishNameTranslation = 'The Opening'
+        ..numberOfAyahs = 7
+        ..revelationType = 'Meccan';
+      final stats = computeReadingStats(
+        sessions: await repo.watchSessions().first,
+        surahs: [fatiha],
+        nowUtc: now,
+        toLocal: (d) => d,
+      );
+      expect(stats.readToday, isTrue);
+      expect(stats.weekTotal, const Duration(minutes: 3));
+      expect(stats.khatm.completed, 1, reason: 'the one-surah Quran is done');
+      expect(stats.continueAt!.ayah, 7);
+    },
+  );
 
   group('visibleIndexRange', () {
     test('everything fits: the whole surah is on view', () {
