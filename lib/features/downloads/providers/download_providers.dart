@@ -11,6 +11,7 @@ import '../data/download_models.dart';
 import '../data/download_repository.dart';
 import '../data/download_service.dart';
 import '../data/library_registration.dart';
+import '../data/timings_fetcher.dart';
 import '../../library/data/library_repository.dart';
 import '../../library/providers/library_providers.dart';
 
@@ -36,10 +37,19 @@ final downloadRepositoryProvider = Provider<DownloadRepository>(
   (ref) => DownloadRepository(ref.watch(appDatabaseProvider)),
 );
 
+/// Provides the fetcher that saves a reciter file's ayah timings beside it
+/// (only ever run as part of a download the user asked for).
+final timingsFetcherProvider = Provider<TimingsFetcher>(
+  (ref) => TimingsFetcher(
+    client: ref.watch(downloadHttpClientProvider),
+    files: ref.watch(fileStoreProvider),
+  ),
+);
+
 /// Provides the [DownloadService], restored at startup (interrupted downloads
-/// marked paused, nothing started). Finished Quran files are added to the
-/// Library (and re-added if their track is missing) and deleted ones removed
-/// from it.
+/// marked paused, nothing started). Finished Quran files get their ayah
+/// timings, are added to the Library (and re-added if their track is
+/// missing) and deleted ones removed from it.
 final downloadServiceProvider = FutureProvider<DownloadService>((ref) async {
   final catalog = await ref.watch(catalogProvider.future);
   // Read (not watched) at call time, so a rebuilt Library repository never
@@ -55,6 +65,7 @@ final downloadServiceProvider = FutureProvider<DownloadService>((ref) async {
     onFileRemoved: (file) =>
         _logged(unregisterDownloadedFile(library(), file)),
     registeredFiles: (ids) => library().downloadedFileIds(ids),
+    timings: ref.watch(timingsFetcherProvider),
   );
   ref.onDispose(service.dispose);
   await service.restore();

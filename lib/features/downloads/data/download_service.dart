@@ -10,6 +10,7 @@ import 'download_models.dart';
 import 'download_queue.dart';
 import 'download_repository.dart';
 import 'download_transfer.dart';
+import 'timings_fetcher.dart';
 
 /// Downloads catalog files on the user's request, at most [maxConcurrent] at
 /// a time, into `audio/<packId>/<fileName>` under the [FileStore] (via a
@@ -17,11 +18,10 @@ import 'download_transfer.dart';
 /// `download_items`, so an interrupted download can be resumed after a
 /// restart; nothing starts without a call from the user.
 ///
-/// Every request for a file (enqueue/resume, pause, cancel/delete) bumps that
-/// file's generation synchronously; a request that is still awaiting the
-/// database gives up once a newer one exists, so the last call wins. A pack
-/// pause or delete likewise bumps the pack's generation, which stops an
-/// [enqueuePack] still walking that pack.
+/// Every request for a file (enqueue, pause, delete) bumps its generation
+/// synchronously; a request still awaiting the database gives up once a
+/// newer one exists, so the last call wins. A pack pause or delete bumps the
+/// pack's generation, stopping an [enqueuePack] still walking that pack.
 class DownloadService {
   DownloadService({
     required http.Client client,
@@ -34,6 +34,7 @@ class DownloadService {
     this.onFileDone,
     this.onFileRemoved,
     this.registeredFiles,
+    this.timings,
   }) : _client = client,
        _files = files,
        _repo = repo {
@@ -55,7 +56,7 @@ class DownloadService {
   final Duration stallTimeout;
   final Duration progressInterval;
 
-  /// Called once a file is verified and in place (relative store path).
+  /// Called once a file (and its timings) is in place.
   final FileDoneCallback? onFileDone;
 
   /// Called when a downloaded file is deleted.
@@ -64,6 +65,9 @@ class DownloadService {
   /// Which files already have a Library track: a finished reciter file
   /// without one gets [onFileDone] again (on enqueue and at [restore]).
   final RegisteredFilesQuery? registeredFiles;
+
+  /// Fetches ayah timings once a file's audio is in place (null: none).
+  final TimingsFetcher? timings;
 
   late final DownloadQueue _queue;
   final Map<String, int> _generation = {};
@@ -86,11 +90,10 @@ class DownloadService {
     if (id != null) _packGeneration.update(id, (g) => g + 1, ifAbsent: () => 1);
   }
 
-  /// Queues [fileId] (a no-op if it is queued, running, or done and present;
-  /// a file already on disk with the catalog size is just marked done).
-  /// Also resumes a paused or failed file, after a pause that is still
-  /// draining; after a cancel or delete still in progress it starts afresh
-  /// once that has finished. Throws [ArgumentError] for an unknown id.
+  /// Queues [fileId] (a no-op if queued or running; a file done, or on disk
+  /// with the catalog size, only gets missing timings and track). Resumes a
+  /// paused or failed file once a draining pause ends; after a delete still
+  /// in progress it starts afresh. Throws [ArgumentError] for an unknown id.
   Future<void> enqueueFile(String fileId) async {
     final (pack, file) = catalog.requireFile(fileId);
     final running = _queue.active(fileId);
@@ -109,13 +112,13 @@ class DownloadService {
     if (superseded()) return;
     if (await _files.exists(path)) {
       if (existing?.status == DownloadStatus.done) {
+        await timings?.fetch(file, path);
         return _reRegister([fileId]);
       }
       final size = await _files.size(path);
       if (size == file.sizeBytes && !superseded()) {
         await _repo.record(pack.id, file, path, DownloadStatus.done, size);
-        runLogged(() => onFileDone?.call(pack, file, path));
-        return;
+        return _finished(fileId, TransferOutcome.done);
       }
     }
     final partSize = await _files.size('$path.part');
@@ -155,12 +158,10 @@ class DownloadService {
   Future<void> pausePack(String packId) =>
       _pauseAll(_ids(packId), pack: packId);
 
-  /// Stops a download and removes its `.part` and row. A file that already
-  /// finished is deleted as by [deleteFile].
+  /// Stops a download and removes its `.part` and row (as [deleteFile]).
   Future<void> cancel(String fileId) => _deleteAll({fileId});
 
-  /// Deletes a file (finished or partial), its row, and its track (through
-  /// [onFileRemoved]).
+  /// Deletes a file (finished or partial), its timings, row and track.
   Future<void> deleteFile(String fileId) => _deleteAll({fileId});
 
   /// Deletes every file of [packId] and the pack's directory.
@@ -169,7 +170,6 @@ class DownloadService {
     await _deleteAll(_ids(packId), dir: '$audioDir/${pack.id}', pack: packId);
   }
 
-  /// [pack], when given, is the pack being paused as a whole.
   Future<void> _pauseAll(Set<String> ids, {String? pack}) async {
     _bumpPack(pack);
     final gens = {for (final id in ids) id: _bump(id)};
@@ -193,9 +193,8 @@ class DownloadService {
     return _remover.remove(ids, dir: dir, stop: () => _queue.stop(ids));
   }
 
-  /// Call once at startup: downloads left running or queued by a previous
-  /// session become paused, and finished reciter files missing their Library
-  /// track get it back. Issues no network request.
+  /// Call once at startup: unfinished downloads become paused and finished
+  /// files missing their Library track get it back. No network request.
   Future<void> restore() async {
     await _repo.pauseUnfinished();
     await _reRegister([
@@ -238,10 +237,12 @@ class DownloadService {
     );
   }
 
-  void _finished(String fileId, TransferOutcome outcome) {
+  Future<void> _finished(String fileId, TransferOutcome outcome) async {
     if (outcome != TransferOutcome.done) return;
     final (pack, file) = catalog.requireFile(fileId);
-    runLogged(() => onFileDone?.call(pack, file, pathFor(pack, file)));
+    final path = pathFor(pack, file);
+    await timings?.fetch(file, path);
+    runLogged(() => onFileDone?.call(pack, file, path));
   }
 
   Set<String> _ids(String packId) =>
