@@ -26,6 +26,9 @@ class TrackListTile extends ConsumerWidget {
   /// Extra menu rows (e.g. "Remove from playlist").
   final List<ContextMenuAction> extraActions;
 
+  /// Shown after the heart (e.g. a playlist's drag handle).
+  final Widget? trailing;
+
   static const double height = 64;
 
   const TrackListTile({
@@ -34,6 +37,7 @@ class TrackListTile extends ConsumerWidget {
     required this.queue,
     required this.index,
     this.extraActions = const [],
+    this.trailing,
   });
 
   @override
@@ -91,6 +95,7 @@ class TrackListTile extends ConsumerWidget {
                       ],
                       const SizedBox(width: 4),
                       _Heart(track: track),
+                      ?trailing,
                     ],
                   ),
                 ),
