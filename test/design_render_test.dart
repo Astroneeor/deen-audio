@@ -7,6 +7,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:adhan/adhan.dart' show Prayer;
 import 'package:audio_service/audio_service.dart';
 import 'package:deen_audio/app/router.dart';
 import 'package:deen_audio/core/audio/audio_player_service.dart';
@@ -26,6 +27,11 @@ import 'package:deen_audio/features/downloads/ui/downloads_screen.dart';
 import 'package:deen_audio/features/library/data/library_scanner.dart';
 import 'package:deen_audio/features/library/providers/library_providers.dart';
 import 'package:deen_audio/features/library/ui/library_screen.dart';
+import 'package:deen_audio/core/database/device_settings_repository.dart';
+import 'package:deen_audio/features/prayer/data/alert_sounds.dart';
+import 'package:deen_audio/features/prayer/data/prayer_alert_settings.dart';
+import 'package:deen_audio/features/prayer/providers/athan_providers.dart';
+import 'package:deen_audio/features/prayer/providers/athan_settings_providers.dart';
 import 'package:deen_audio/features/prayer/providers/prayer_providers.dart';
 import 'package:deen_audio/features/prayer/ui/prayer_screen.dart';
 import 'package:deen_audio/features/quran/data/quran_repository.dart';
@@ -60,6 +66,25 @@ class _Scanner implements LibraryScanner {
   Future<String?> getLastFolder() async => '/home/u/HalalAudio';
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Device implements DeviceSettingsRepository {
+  @override
+  Future<String?> read(String key) async => null;
+  @override
+  Future<void> write(String key, String value) async {}
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// Fajr with the athan, Maghrib with a chime, sunrise off (the default).
+class _Alerts extends PrayerAlertSettingsNotifier {
+  _Alerts() : super(EmptySettingsRepository()) {
+    state = const PrayerAlertSettings()
+        .withMode(Prayer.fajr, AlertMode.athan)
+        .withMode(Prayer.maghrib, AlertMode.chime)
+        .copyWith(reminderMinutes: 10);
+  }
 }
 
 class _Svc implements AudioPlayerService {
@@ -232,7 +257,12 @@ List<Override> _overrides({
   bool empty = false,
   _Rec rec = _Rec.ready,
   _Np np = _Np.none,
+  bool athan = false,
 }) => [
+  athanPlayingProvider.overrideWith((ref) => Stream.value(athan)),
+  athanSourceProvider.overrideWith((ref) async => AthanSource.downloaded),
+  deviceSettingsRepositoryProvider.overrideWithValue(_Device()),
+  prayerAlertSettingsProvider.overrideWith((ref) => _Alerts()),
   ..._recitation(rec),
   readingTrackerProvider.overrideWithValue(
     ReadingSessionTracker(
@@ -330,6 +360,7 @@ Future<void> _render(
   bool empty = false,
   _Rec rec = _Rec.ready,
   _Np np = _Np.none,
+  bool athan = false,
   Future<void> Function()? after,
 }) async {
   tester.view.physicalSize = const Size(1200, 760);
@@ -361,7 +392,7 @@ Future<void> _render(
     RepaintBoundary(
       key: _shot,
       child: ProviderScope(
-        overrides: _overrides(empty: empty, rec: rec, np: np),
+        overrides: _overrides(empty: empty, rec: rec, np: np, athan: athan),
         child: MaterialApp.router(
           routerConfig: r,
           theme: _themes[theme],
@@ -452,7 +483,7 @@ void main() {
           tester,
           'library-rail',
           AppRoutes.library,
-          dark: dark,
+          theme: t,
           after: () async {
             await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
             await tester.sendKeyEvent(LogicalKeyboardKey.keyB);
@@ -503,6 +534,30 @@ void main() {
       testWidgets(
         'prayer',
         (tester) async => _render(tester, 'prayer', AppRoutes.prayer, theme: t),
+      );
+      testWidgets(
+        'prayer while the athan plays',
+        (tester) async => _render(
+          tester,
+          'prayer-athan',
+          AppRoutes.prayer,
+          theme: t,
+          athan: true,
+        ),
+      );
+      testWidgets(
+        'settings athan',
+        (tester) async => _render(
+          tester,
+          'settings-athan',
+          AppRoutes.settings,
+          theme: t,
+          after: () async {
+            await Scrollable.ensureVisible(
+              tester.element(find.text('ATHAN & REMINDERS')),
+            );
+          },
+        ),
       );
       testWidgets(
         'downloads',

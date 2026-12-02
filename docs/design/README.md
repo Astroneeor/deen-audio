@@ -139,3 +139,12 @@ the name, the track kind the label.
 - `library-rail-*`: the sidebar collapsed to its 72 px icon rail (Ctrl+B),
   with the mini player above Settings; `settings-*` includes the Desktop
   section ("Keep running in tray").
+`quran-reciting-*` shows the reader while a surah is recited with
+follow-along (the recited ayah marked, the reciter picker and pause in the
+header, the same recitation in the player bar); `quran-not-downloaded-*`
+shows the inline prompt when the chosen reciter's surah is not downloaded.
+
+`prayer-*` shows the next prayer with its countdown and each prayer's alert
+bell (notify / chime / athan / off); `prayer-athan-*` is the same while the
+athan plays, with "Stop athan". `settings-athan-*` is Settings → Athan &
+Reminders (athan sound, reminder, resume after athan, quiet hours).

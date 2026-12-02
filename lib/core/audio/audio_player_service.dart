@@ -2,6 +2,7 @@ import 'package:audio_service/audio_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/track.dart';
+import 'alert_player.dart';
 import 'audio_handler.dart';
 import 'queue_manager.dart';
 
@@ -10,8 +11,9 @@ import 'queue_manager.dart';
 /// nothing outside core/audio/ touches just_audio or DeenAudioHandler directly.
 class AudioPlayerService {
   final DeenAudioHandler _handler;
+  final AlertPlayer? _alerts;
 
-  const AudioPlayerService(this._handler);
+  const AudioPlayerService(this._handler, [this._alerts]);
 
   // ── Streams ───────────────────────────────────────────────────────────────
 
@@ -64,6 +66,21 @@ class AudioPlayerService {
       );
 
   Future<void> setVolume(double volume) => _handler.setVolume(volume);
+
+  // ── Alert sounds (athan, prayer chime) ────────────────────────────────────
+
+  /// Whether the listening queue is playing right now.
+  bool get isPlaying => _handler.playbackState.value.playing;
+
+  /// Plays an alert sound on its own player, leaving the queue as it is.
+  /// Completes when the sound ends or [stopAlert] is called.
+  Future<void> playAlert(String filePath) async => _alerts?.play(filePath);
+
+  Future<void> stopAlert() async => _alerts?.stop();
+
+  /// True while an alert sound is playing.
+  Stream<bool> get alertPlayingStream =>
+      _alerts?.playingStream ?? Stream.value(false);
 }
 
 // ── Riverpod providers ────────────────────────────────────────────────────────
@@ -76,7 +93,10 @@ final audioHandlerProvider = Provider<DeenAudioHandler>((ref) {
 
 /// The app's audio API. Use this from all feature code and widgets.
 final audioPlayerServiceProvider = Provider<AudioPlayerService>((ref) {
-  return AudioPlayerService(ref.watch(audioHandlerProvider));
+  return AudioPlayerService(
+    ref.watch(audioHandlerProvider),
+    ref.watch(alertPlayerProvider),
+  );
 });
 
 /// Current OS-level playback state.
