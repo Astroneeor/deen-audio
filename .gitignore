@@ -46,3 +46,10 @@ app.*.map.json
 
 # Release packaging output (packaging/linux/package.sh, CI)
 /dist/
+
+# Never commit keys
+gitkey*
+*.pem
+id_rsa*
+id_ed25519*
+.claude/worktrees/
