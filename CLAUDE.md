@@ -39,6 +39,9 @@ Local Database:    SQLite via Drift (drift + sqlite3)
 Audio Engine:      just_audio + audio_service + just_audio_background
 File Access:       file_picker + path_provider
 Network + ids:     http, uuid, crypto (user-initiated downloads only)
+Accounts + sync:   supabase_flutter → SELF-HOSTED Supabase on the owner's Coolify homelab (optional sign-in; app stays fully offline-capable)
+Desktop shell:     window_manager, tray_manager
+Notifications:     flutter_local_notifications (athan)
 Routing:           go_router
 UI:                Flutter Material 3 + custom theme
 ```
@@ -47,7 +50,7 @@ UI:                Flutter Material 3 + custom theme
 - Electron (too heavy, bad audio)
 - React / any web framework
 - Python GUI (Tkinter, PyQt, Kivy)
-- Firebase or any cloud services
+- Firebase or any third-party cloud services (accounts/sync use the owner's self-hosted Supabase only — approved 2026-12-01)
 - Provider (use Riverpod instead)
 - GetX
 - Isar (replaced by SQLite via Drift; old Isar files are removed once on startup)
@@ -119,6 +122,13 @@ dependencies:
   freezed_annotation: ^3.0.0
   rxdart: ^0.28.0
   path: ^1.9.0
+
+  # Accounts + sync (self-hosted Supabase), desktop shell, notifications
+  # (approved 2026-12-01; exact versions in pubspec.yaml)
+  supabase_flutter: any
+  window_manager: any
+  tray_manager: any
+  flutter_local_notifications: any
 
   # Prayer times
   adhan: ^2.0.0+1
@@ -693,8 +703,8 @@ Use the Track model exactly as defined in CLAUDE.md.
 
 Document these here so Claude doesn't accidentally build them:
 
-- [ ] User accounts and authentication
-- [ ] Cloud sync or Supabase backend
+- [x] User accounts and authentication — in progress (approved 2026-12-01, optional sign-in)
+- [x] Cloud sync via self-hosted Supabase on Coolify — in progress (approved 2026-12-01)
 - [ ] Home server streaming (Rust/Go API)
 - [ ] Mobile version (though Flutter makes this easy later)
 - [ ] AI tajweed feedback
