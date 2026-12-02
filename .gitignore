@@ -53,3 +53,6 @@ gitkey*
 id_rsa*
 id_ed25519*
 .claude/worktrees/
+
+# Third-party design references: local only, not ours to publish
+docs/design/reference/
