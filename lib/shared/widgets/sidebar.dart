@@ -22,10 +22,22 @@ class _NavItem {
 
 const _navItems = [
   _NavItem(
+    label: 'Home',
+    icon: Icons.home_outlined,
+    activeIcon: Icons.home,
+    route: AppRoutes.home,
+  ),
+  _NavItem(
     label: 'Library',
     icon: Icons.library_music_outlined,
     activeIcon: Icons.library_music,
     route: AppRoutes.library,
+  ),
+  _NavItem(
+    label: 'Playlists',
+    icon: Icons.queue_music_outlined,
+    activeIcon: Icons.queue_music,
+    route: AppRoutes.playlists,
   ),
   _NavItem(
     label: 'Quran',
