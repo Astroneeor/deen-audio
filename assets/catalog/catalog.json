@@ -5186,6 +5186,23 @@
     }
    ],
    "timingsNote": "Ayah timings and these recordings: Quran.com (Quran Foundation), https://quran.com. Its terms (https://quran.com/terms-and-conditions, 1.4) make its content available \"for your personal, non-commercial use only\"."
+  },
+  {
+   "id": "athan-commons-cc0",
+   "kind": "athanAudio",
+   "title": "Athan",
+   "subtitle": "\"Beautiful adhan\" by Adam-synagda",
+   "sourceName": "Wikimedia Commons",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Beautiful_adhan.ogg",
+   "licenceNote": "Released by its author, Adam-synagda, under the Creative Commons CC0 1.0 Universal Public Domain Dedication (https://creativecommons.org/publicdomain/zero/1.0/). Downloaded as Wikimedia Commons' MP3 rendering of the original Ogg file.",
+   "files": [
+    {
+     "id": "athan-commons-cc0-beautiful-adhan",
+     "title": "Athan (2 min 34 s)",
+     "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/b/b0/Beautiful_adhan.ogg/Beautiful_adhan.ogg.mp3",
+     "fileName": "athan.mp3"
+    }
+   ]
   }
  ]
 }

@@ -131,10 +131,13 @@ void main() {
       ),
     );
 
-    test('parses, holds only quranReciter packs with attribution', () {
+    test('parses, holds reciter packs and one athan pack, all attributed',
+        () {
       expect(bundled.packs, isNotEmpty);
+      expect(bundled.packs.where((p) => p.kind == PackKind.athanAudio),
+          hasLength(1));
       for (final p in bundled.packs) {
-        expect(p.kind, PackKind.quranReciter, reason: p.id);
+        expect(p.kind, isNot(PackKind.adhkarScans), reason: p.id);
         expect(p.sourceName, isNotEmpty);
         expect(Uri.parse(p.sourceUrl).isScheme('https'), isTrue);
         expect(p.licenceNote, isNotEmpty, reason: p.id);
@@ -142,7 +145,9 @@ void main() {
     });
 
     test('every reciter pack has surahs 1..114 once each, all https', () {
-      for (final p in bundled.packs) {
+      for (final p in bundled.packs.where(
+        (p) => p.kind == PackKind.quranReciter,
+      )) {
         expect(
           p.files.map((f) => f.surahNumber),
           List.generate(114, (i) => i + 1),
@@ -153,6 +158,15 @@ void main() {
           expect(f.sizeBytes, greaterThan(0), reason: f.id);
         }
       }
+    });
+
+    test('the athan pack is one CC0 https file from Wikimedia Commons', () {
+      final athan =
+          bundled.packs.singleWhere((p) => p.kind == PackKind.athanAudio);
+      expect(athan.sourceName, 'Wikimedia Commons');
+      expect(athan.licenceNote, contains('CC0'));
+      expect(athan.files.single.url.isScheme('https'), isTrue);
+      expect(athan.files.single.surahNumber, isNull);
     });
 
     test('AssetCatalogLoader loads the same catalog from the bundle', () async {

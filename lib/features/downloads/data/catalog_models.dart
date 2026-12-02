@@ -5,6 +5,10 @@ enum PackKind {
 
   /// Scanned adhkar pages (images or PDF); not registered as tracks.
   adhkarScans,
+
+  /// A clearly licensed athan recording for prayer alerts; not registered as
+  /// a track, offered from Settings → Athan rather than the Downloads shelves.
+  athanAudio,
 }
 
 /// One downloadable file of a [CatalogPack].

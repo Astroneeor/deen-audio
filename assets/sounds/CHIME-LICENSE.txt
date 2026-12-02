@@ -1,0 +1,6 @@
+chime.wav — the prayer-alert chime bundled with Deen Audio.
+
+Source:  synthesised from sine waves by tool/make_chime.py in this repository
+         (no recording or third-party sample is used).
+Licence: CC0 1.0 Universal (public domain dedication)
+         https://creativecommons.org/publicdomain/zero/1.0/
