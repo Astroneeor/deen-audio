@@ -18,3 +18,11 @@ with fixture statistics and before any reading has been recorded.
 follow-along (the recited ayah marked, the reciter picker and pause in the
 header, the same recitation in the player bar); `quran-not-downloaded-*`
 shows the inline prompt when the chosen reciter's surah is not downloaded.
+
+`adhkar-*` shows Hisn al-Muslim's chapter panel (daily chapters first, then
+all 132) with the open chapter's counters and the "وقف لله تعالى" credit;
+`adhkar-counted-*` the same after 33 taps on a ×100 dhikr. `hadith-*` shows
+a hadith opened from a category (Arabic, English, grade and takhrij,
+explanation) with the HadeethEnc.com version line; `hadith-empty-*` the
+screen before any collection is downloaded. `downloads-quran-com-*` shows
+the Quran.com tab in a build made without Quran Foundation API access.

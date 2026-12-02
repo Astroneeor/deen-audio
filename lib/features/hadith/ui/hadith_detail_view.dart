@@ -49,7 +49,10 @@ class HadithDetailView extends ConsumerWidget {
                 const Spacer(),
                 Text(
                   'No. ${hadith.number}',
-                  style: TextStyle(fontSize: SakinaType.xs, color: sk.textMuted),
+                  style: TextStyle(
+                    fontSize: SakinaType.xs,
+                    color: sk.textMuted,
+                  ),
                 ),
                 const SizedBox(width: SakinaShape.space2),
                 if (hadith.link != null)

@@ -84,7 +84,8 @@ class QuranResourceMenu extends ConsumerWidget {
 
     return PopupMenuButton<_Pick>(
       tooltip: usesQf
-          ? 'Translation · ${QfContentSync.credit}'
+          ? 'Translation: ${translation?.title ?? bundledName}\n'
+                '${QfContentSync.credit}'
           : 'Translation: $bundledName',
       onSelected: (pick) => switch (pick) {
         _Translation(:final id) =>
@@ -121,23 +122,10 @@ class QuranResourceMenu extends ConsumerWidget {
           child: Text('Get translations and tafsir…'),
         ),
       ],
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 160),
-              child: Text(
-                translation?.title ?? bundledName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: SakinaType.xs, color: sk.textMuted),
-              ),
-            ),
-            Icon(Icons.arrow_drop_down, size: 18, color: sk.textMuted),
-          ],
-        ),
+      icon: Icon(
+        Icons.library_books_outlined,
+        size: 18,
+        color: usesQf ? sk.accentText : sk.textMuted,
       ),
     );
   }

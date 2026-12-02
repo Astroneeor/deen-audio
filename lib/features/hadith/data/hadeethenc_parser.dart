@@ -52,9 +52,7 @@ class HadeethEncParser {
     String language = 'en',
   }) {
     final records = readCsv(csv);
-    final headerAt = records.indexWhere(
-      (r) => r.isNotEmpty && r.first == 'id',
-    );
+    final headerAt = records.indexWhere((r) => r.isNotEmpty && r.first == 'id');
     if (headerAt < 0) throw const FormatException('HadeethEnc: no header row');
     final header = records[headerAt];
     for (var i = 0; i < columns.length; i++) {

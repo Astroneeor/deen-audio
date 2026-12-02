@@ -37,14 +37,14 @@ class DayPrayerTimes {
   }
 
   DateTime timeOf(Prayer prayer) => switch (prayer) {
-        Prayer.fajr => fajr,
-        Prayer.sunrise => sunrise,
-        Prayer.dhuhr => dhuhr,
-        Prayer.asr => asr,
-        Prayer.maghrib => maghrib,
-        Prayer.isha => isha,
-        Prayer.none => throw ArgumentError.value(prayer, 'prayer'),
-      };
+    Prayer.fajr => fajr,
+    Prayer.sunrise => sunrise,
+    Prayer.dhuhr => dhuhr,
+    Prayer.asr => asr,
+    Prayer.maghrib => maghrib,
+    Prayer.isha => isha,
+    Prayer.none => throw ArgumentError.value(prayer, 'prayer'),
+  };
 
   static const _order = [
     Prayer.fajr,

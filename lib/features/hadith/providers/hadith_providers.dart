@@ -41,7 +41,10 @@ class HadithBrowser extends StateNotifier<HadithPlace> {
   }
 
   void openCategory(HadithCategory category) {
-    state = (collectionId: category.collectionId, path: [...state.path, category]);
+    state = (
+      collectionId: category.collectionId,
+      path: [...state.path, category],
+    );
     _ref.read(selectedHadithKeyProvider.notifier).state = null;
   }
 
@@ -66,8 +69,9 @@ class HadithBrowser extends StateNotifier<HadithPlace> {
 }
 
 /// Provides the browse position and its [HadithBrowser].
-final hadithBrowserProvider =
-    StateNotifierProvider<HadithBrowser, HadithPlace>(HadithBrowser.new);
+final hadithBrowserProvider = StateNotifierProvider<HadithBrowser, HadithPlace>(
+  HadithBrowser.new,
+);
 
 /// Provides the hadith open in the reader (its key), or null for the list.
 final selectedHadithKeyProvider = StateProvider<String?>((ref) => null);
@@ -107,7 +111,9 @@ final hadithBookmarkKeysProvider = StreamProvider<List<String>>(
 );
 
 /// Provides the bookmarked hadith that are downloaded, most recent first.
-final hadithBookmarksProvider = FutureProvider<List<HadithSummary>>((ref) async {
+final hadithBookmarksProvider = FutureProvider<List<HadithSummary>>((
+  ref,
+) async {
   final keys = await ref.watch(hadithBookmarkKeysProvider.future);
   return ref.watch(hadithRepositoryProvider).summaries(keys);
 });

@@ -25,13 +25,13 @@ class LibraryRepository {
   Future<List<Track>> getAllTracks() async => _toTracks(await _joined().get());
 
   /// Live list: emits now and after every change to tracks or their state.
-  Stream<List<Track>> watchAllTracks() =>
-      _joined().watch().asyncMap(_toTracks);
+  Stream<List<Track>> watchAllTracks() => _joined().watch().asyncMap(_toTracks);
 
   Future<int> count() async {
     final n = countAll();
-    return (await (_db.selectOnly(_db.tracks)..addColumns([n])).getSingle())
-        .read(n)!;
+    return (await (_db.selectOnly(
+      _db.tracks,
+    )..addColumns([n])).getSingle()).read(n)!;
   }
 
   JoinedSelectStatement<HasResultSet, dynamic> _joined() =>
@@ -49,18 +49,22 @@ class LibraryRepository {
       final t = r.readTable(_db.tracks);
       final s = r.readTableOrNull(_db.trackStates);
       final downloaded = t.source == TrackSourceKind.downloaded.name;
-      tracks.add(Track()
-        ..id = t.id
-        ..title = t.title
-        ..artist = t.artist
-        ..type = TrackType.values.byName(t.type)
-        ..filePath = downloaded ? await _files.absolute(t.filePath) : t.filePath
-        ..duration = t.durationMs
-        ..surahNumber = t.surahNumber
-        ..trackKey = t.trackKey
-        ..source = TrackSourceKind.values.byName(t.source)
-        ..isFavorite = s?.isFavorite ?? false
-        ..lastPlayed = s?.lastPlayed);
+      tracks.add(
+        Track()
+          ..id = t.id
+          ..title = t.title
+          ..artist = t.artist
+          ..type = TrackType.values.byName(t.type)
+          ..filePath = downloaded
+              ? await _files.absolute(t.filePath)
+              : t.filePath
+          ..duration = t.durationMs
+          ..surahNumber = t.surahNumber
+          ..trackKey = t.trackKey
+          ..source = TrackSourceKind.values.byName(t.source)
+          ..isFavorite = s?.isFavorite ?? false
+          ..lastPlayed = s?.lastPlayed,
+      );
     }
     return tracks..sort(compareTracks);
   }
@@ -82,52 +86,58 @@ class LibraryRepository {
     List<Track> scanned, {
     required String libraryRoot,
     Iterable<String> keepUnder = const [],
-  }) =>
-      _db.transaction(() async {
-        final old = {
-          for (final r in await (_db.select(_db.tracks)
-                ..where((t) => t.source.equals(TrackSourceKind.scanned.name)))
-              .get())
-            r.trackKey: r,
-        };
-        final fresh = {
-          for (final t in scanned) libraryKey(t.filePath, libraryRoot): t,
-        };
+  }) => _db.transaction(() async {
+    final old = {
+      for (final r in await (_db.select(
+        _db.tracks,
+      )..where((t) => t.source.equals(TrackSourceKind.scanned.name))).get())
+        r.trackKey: r,
+    };
+    final fresh = {
+      for (final t in scanned) libraryKey(t.filePath, libraryRoot): t,
+    };
 
-        for (final e in fresh.entries) {
-          final t = e.value;
-          final prev = old.remove(e.key);
-          if (prev == null) {
-            await _db.into(_db.tracks).insert(TracksCompanion.insert(
-                  title: t.title,
-                  artist: Value(t.artist),
-                  type: t.type.name,
-                  filePath: t.filePath,
-                  durationMs: Value(t.duration),
-                  surahNumber: Value(t.surahNumber),
-                  trackKey: e.key,
-                  source: TrackSourceKind.scanned.name,
-                ));
-          } else {
-            await (_db.update(_db.tracks)..where((r) => r.id.equals(prev.id)))
-                .write(TracksCompanion(
-              title: Value(t.title),
-              artist: Value(t.artist),
-              type: Value(t.type.name),
-              filePath: Value(t.filePath),
-              durationMs: Value(t.duration == 0 ? prev.durationMs : t.duration),
-              surahNumber: Value(t.surahNumber ?? prev.surahNumber),
-            ));
-          }
-        }
+    for (final e in fresh.entries) {
+      final t = e.value;
+      final prev = old.remove(e.key);
+      if (prev == null) {
+        await _db
+            .into(_db.tracks)
+            .insert(
+              TracksCompanion.insert(
+                title: t.title,
+                artist: Value(t.artist),
+                type: t.type.name,
+                filePath: t.filePath,
+                durationMs: Value(t.duration),
+                surahNumber: Value(t.surahNumber),
+                trackKey: e.key,
+                source: TrackSourceKind.scanned.name,
+              ),
+            );
+      } else {
+        await (_db.update(
+          _db.tracks,
+        )..where((r) => r.id.equals(prev.id))).write(
+          TracksCompanion(
+            title: Value(t.title),
+            artist: Value(t.artist),
+            type: Value(t.type.name),
+            filePath: Value(t.filePath),
+            durationMs: Value(t.duration == 0 ? prev.durationMs : t.duration),
+            surahNumber: Value(t.surahNumber ?? prev.surahNumber),
+          ),
+        );
+      }
+    }
 
-        // What is left in `old` was not seen by this scan.
-        final gone = [
-          for (final r in old.values)
-            if (!keepUnder.any((dir) => p.isWithin(dir, r.filePath))) r.id,
-        ];
-        await (_db.delete(_db.tracks)..where((r) => r.id.isIn(gone))).go();
-      });
+    // What is left in `old` was not seen by this scan.
+    final gone = [
+      for (final r in old.values)
+        if (!keepUnder.any((dir) => p.isWithin(dir, r.filePath))) r.id,
+    ];
+    await (_db.delete(_db.tracks)..where((r) => r.id.isIn(gone))).go();
+  });
 
   // ── Downloaded tracks ─────────────────────────────────────────────────────
 
@@ -139,28 +149,29 @@ class LibraryRepository {
     required TrackType type,
     required String relativePath,
     String? surahNumber,
-  }) =>
-      _db.into(_db.tracks).insert(
-            TracksCompanion.insert(
-              title: title,
-              artist: Value(artist),
-              type: type.name,
-              filePath: relativePath,
-              surahNumber: Value(surahNumber),
-              trackKey: 'dl:$catalogFileId',
-              source: TrackSourceKind.downloaded.name,
-            ),
-            onConflict: DoUpdate(
-              (_) => TracksCompanion(
-                title: Value(title),
-                artist: Value(artist),
-                type: Value(type.name),
-                filePath: Value(relativePath),
-                surahNumber: Value(surahNumber),
-              ),
-              target: [_db.tracks.trackKey],
-            ),
-          );
+  }) => _db
+      .into(_db.tracks)
+      .insert(
+        TracksCompanion.insert(
+          title: title,
+          artist: Value(artist),
+          type: type.name,
+          filePath: relativePath,
+          surahNumber: Value(surahNumber),
+          trackKey: 'dl:$catalogFileId',
+          source: TrackSourceKind.downloaded.name,
+        ),
+        onConflict: DoUpdate(
+          (_) => TracksCompanion(
+            title: Value(title),
+            artist: Value(artist),
+            type: Value(type.name),
+            filePath: Value(relativePath),
+            surahNumber: Value(surahNumber),
+          ),
+          target: [_db.tracks.trackKey],
+        ),
+      );
 
   /// Which of [catalogFileIds] already have a downloaded track.
   Future<Set<String>> downloadedFileIds(Iterable<String> catalogFileIds) async {
@@ -171,17 +182,17 @@ class LibraryRepository {
 
   /// Removes the track of a deleted download. Its favourite/last-played state
   /// is kept, so a re-download restores it.
-  Future<void> removeDownloadedTrack(String catalogFileId) => (_db
-          .delete(_db.tracks)
-        ..where((t) => t.trackKey.equals('dl:$catalogFileId')))
-      .go();
+  Future<void> removeDownloadedTrack(String catalogFileId) => (_db.delete(
+    _db.tracks,
+  )..where((t) => t.trackKey.equals('dl:$catalogFileId'))).go();
 
   // ── User state ────────────────────────────────────────────────────────────
 
   /// Records a measured duration (ms) for [track].
   Future<void> updateDuration(Track track, int milliseconds) =>
-      (_db.update(_db.tracks)..where((t) => t.id.equals(track.id)))
-          .write(TracksCompanion(durationMs: Value(milliseconds)));
+      (_db.update(_db.tracks)..where((t) => t.id.equals(track.id))).write(
+        TracksCompanion(durationMs: Value(milliseconds)),
+      );
 
   /// Flips the stored favourite flag of [track] (in `track_states`).
   ///
@@ -190,8 +201,12 @@ class LibraryRepository {
   /// was never stored (empty trackKey).
   Future<void> toggleFavorite(Track track) async {
     _requireKey(track);
-    track.isFavorite = await _writeState(track.trackKey,
-        isFavorite: (e) => !(e?.isFavorite ?? false)) as bool;
+    track.isFavorite =
+        await _writeState(
+              track.trackKey,
+              isFavorite: (e) => !(e?.isFavorite ?? false),
+            )
+            as bool;
   }
 
   /// Records that [track] was just played. Throws [ArgumentError] if [track]
@@ -216,35 +231,39 @@ class LibraryRepository {
     String key, {
     bool Function(TrackStateRow? existing)? isFavorite,
     DateTime? lastPlayed,
-  }) =>
-      _db.transaction(() async {
-        final existing = await (_db.select(_db.trackStates)
-              ..where((t) => t.trackKey.equals(key)))
-            .getSingleOrNull();
-        final revive = existing != null && existing.deletedAt != null;
-        final favourite = isFavorite?.call(revive ? null : existing);
-        final stamp = TrackStatesCompanion(
-          isFavorite: favourite != null
-              ? Value(favourite)
-              : revive ? const Value(false) : const Value.absent(),
-          lastPlayed: lastPlayed != null
-              ? Value(lastPlayed)
-              : revive ? const Value(null) : const Value.absent(),
-          updatedAt: Value(_stamper.nowUtc()),
-          deletedAt: const Value(null),
-          deviceId: Value(_stamper.deviceId),
-          userId: Value(_stamper.userId),
-        );
-        if (existing == null) {
-          await _db.into(_db.trackStates).insert(stamp.copyWith(
-                id: Value(_stamper.newId()),
-                trackKey: Value(key),
-              ));
-        } else {
-          await (_db.update(_db.trackStates)
-                ..where((t) => t.id.equals(existing.id)))
-              .write(stamp);
-        }
-        return favourite;
-      });
+  }) => _db.transaction(() async {
+    final existing = await (_db.select(
+      _db.trackStates,
+    )..where((t) => t.trackKey.equals(key))).getSingleOrNull();
+    final revive = existing != null && existing.deletedAt != null;
+    final favourite = isFavorite?.call(revive ? null : existing);
+    final stamp = TrackStatesCompanion(
+      isFavorite: favourite != null
+          ? Value(favourite)
+          : revive
+          ? const Value(false)
+          : const Value.absent(),
+      lastPlayed: lastPlayed != null
+          ? Value(lastPlayed)
+          : revive
+          ? const Value(null)
+          : const Value.absent(),
+      updatedAt: Value(_stamper.nowUtc()),
+      deletedAt: const Value(null),
+      deviceId: Value(_stamper.deviceId),
+      userId: Value(_stamper.userId),
+    );
+    if (existing == null) {
+      await _db
+          .into(_db.trackStates)
+          .insert(
+            stamp.copyWith(id: Value(_stamper.newId()), trackKey: Value(key)),
+          );
+    } else {
+      await (_db.update(
+        _db.trackStates,
+      )..where((t) => t.id.equals(existing.id))).write(stamp);
+    }
+    return favourite;
+  });
 }

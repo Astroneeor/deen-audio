@@ -17,16 +17,17 @@ class HadithRepository {
   /// Downloaded collections with their hadith counts, as a live list.
   Stream<List<HadithCollection>> watchCollections() {
     final count = _db.hadiths.id.count();
-    final q = _db.select(_db.hadithCollections).join([
-      leftOuterJoin(
-        _db.hadiths,
-        _db.hadiths.collectionId.equalsExp(_db.hadithCollections.id),
-        useColumns: false,
-      ),
-    ])
-      ..addColumns([count])
-      ..groupBy([_db.hadithCollections.id])
-      ..orderBy([OrderingTerm.asc(_db.hadithCollections.title)]);
+    final q =
+        _db.select(_db.hadithCollections).join([
+            leftOuterJoin(
+              _db.hadiths,
+              _db.hadiths.collectionId.equalsExp(_db.hadithCollections.id),
+              useColumns: false,
+            ),
+          ])
+          ..addColumns([count])
+          ..groupBy([_db.hadithCollections.id])
+          ..orderBy([OrderingTerm.asc(_db.hadithCollections.title)]);
     return q.watch().map(
       (rows) => [
         for (final r in rows)
@@ -75,17 +76,15 @@ class HadithRepository {
 
   /// The hadith of a category (or book section), in collection order.
   Future<List<HadithSummary>> inCategory(String collectionId, int categoryId) {
-    final q =
-        _db.select(_db.hadiths).join([
-            innerJoin(
-              _db.hadithCategoryLinks,
-              _db.hadithCategoryLinks.hadithKey.equalsExp(_db.hadiths.hadithKey) &
-                  _db.hadithCategoryLinks.categoryId.equals(categoryId) &
-                  _db.hadithCategoryLinks.collectionId.equals(collectionId),
-              useColumns: false,
-            ),
-          ])
-          ..orderBy([OrderingTerm.asc(_db.hadiths.sortOrder)]);
+    final q = _db.select(_db.hadiths).join([
+      innerJoin(
+        _db.hadithCategoryLinks,
+        _db.hadithCategoryLinks.hadithKey.equalsExp(_db.hadiths.hadithKey) &
+            _db.hadithCategoryLinks.categoryId.equals(categoryId) &
+            _db.hadithCategoryLinks.collectionId.equals(collectionId),
+        useColumns: false,
+      ),
+    ])..orderBy([OrderingTerm.asc(_db.hadiths.sortOrder)]);
     return q.map((r) => _summary(r.readTable(_db.hadiths))).get();
   }
 

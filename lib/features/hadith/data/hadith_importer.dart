@@ -52,18 +52,14 @@ class HadithImporter {
             english: row.searchEnglish,
           ),
       ]);
-      b.insertAll(
-        _db.hadithCategoryLinks,
-        [
-          for (final (category, key) in data.links)
-            HadithCategoryLinksCompanion.insert(
-              collectionId: data.collectionId,
-              categoryId: category,
-              hadithKey: key,
-            ),
-        ],
-        mode: InsertMode.insertOrIgnore,
-      );
+      b.insertAll(_db.hadithCategoryLinks, [
+        for (final (category, key) in data.links)
+          HadithCategoryLinksCompanion.insert(
+            collectionId: data.collectionId,
+            categoryId: category,
+            hadithKey: key,
+          ),
+      ], mode: InsertMode.insertOrIgnore);
     });
   });
 

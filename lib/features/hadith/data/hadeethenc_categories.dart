@@ -63,7 +63,8 @@ class HadeethEncCategoryFetcher {
       while (next < categories.length) {
         final category = categories[next++];
         for (final id in await _hadithIds(category.id)) {
-          if (knownIds.contains(id)) links.add((category.id, '$collectionId:$id'));
+          if (knownIds.contains(id))
+            links.add((category.id, '$collectionId:$id'));
         }
         onProgress?.call(++done, categories.length);
       }

@@ -1,71 +1,52 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/sakina_tokens.dart';
-import '../providers/adhkar_providers.dart';
+import 'adhkar_chapter_list.dart';
 import 'adhkar_list.dart';
 import 'tasbih_counter.dart';
 
-/// Adhkar screen — Morning / Evening tabs with dhikr cards and tasbih counter.
-class AdhkarScreen extends ConsumerWidget {
+/// Adhkar: every chapter of Hisn al-Muslim on the left (daily ones first),
+/// the open chapter's adhkar with a counter each on the right.
+class AdhkarScreen extends StatelessWidget {
   const AdhkarScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final morningAsync = ref.watch(morningAdhkarProvider);
-    final eveningAsync = ref.watch(eveningAdhkarProvider);
-
-    return DefaultTabController(
-      length: 2,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // ── Header ──────────────────────────────────────────────────────────
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 20, 16, 12),
-            child: Row(
-              children: [
-                Expanded(child: Text('Adhkar', style: context.display(26))),
-                Tooltip(
-                  message: 'Open Tasbih Counter',
-                  child: IconButton(
-                    icon: const Icon(Icons.radio_button_unchecked_outlined),
-                    color: context.sk.accentText,
-                    iconSize: 22,
-                    onPressed: () => showTasbihCounter(context),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // ── Tab bar ─────────────────────────────────────────────────────────
-          TabBar(
-            isScrollable: false,
-            tabs: [
-              Tab(text: 'Morning'),
-              Tab(text: 'Evening'),
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 20, 16, 12),
+          child: Row(
+            children: [
+              Expanded(child: Text('Adhkar', style: context.display(26))),
+              IconButton(
+                tooltip: 'Open Tasbih Counter',
+                icon: const Icon(Icons.radio_button_unchecked_outlined),
+                color: context.sk.accentText,
+                iconSize: 22,
+                onPressed: () => showTasbihCounter(context),
+              ),
             ],
-            indicatorColor: context.sk.accentText,
-            labelColor: context.sk.accentText,
-            unselectedLabelColor: context.sk.textMuted,
-            labelStyle: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-            unselectedLabelStyle: TextStyle(fontSize: 13),
-            indicatorSize: TabBarIndicatorSize.label,
-            dividerColor: context.sk.rule,
           ),
-
-          // ── Content ─────────────────────────────────────────────────────────
-          Expanded(
-            child: TabBarView(
+        ),
+        Divider(height: 1, color: context.sk.rule),
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, box) => Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                AdhkarList(adhkarAsync: morningAsync),
-                AdhkarList(adhkarAsync: eveningAsync),
+                SizedBox(
+                  width: box.maxWidth < 640 ? 200 : 280,
+                  child: const AdhkarChapterList(),
+                ),
+                VerticalDivider(width: 1, color: context.sk.rule),
+                const Expanded(child: AdhkarChapterView()),
               ],
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

@@ -93,7 +93,11 @@ class _HeaderState extends ConsumerState<_Header> {
                   decoration: InputDecoration(
                     isDense: true,
                     hintText: 'Search hadith in English or Arabic',
-                    prefixIcon: Icon(Icons.search, size: 18, color: sk.textMuted),
+                    prefixIcon: Icon(
+                      Icons.search,
+                      size: 18,
+                      color: sk.textMuted,
+                    ),
                     suffixIcon: value.text.isEmpty
                         ? null
                         : IconButton(
@@ -118,7 +122,9 @@ class _HeaderState extends ConsumerState<_Header> {
               size: 16,
               color: saved ? sk.brassText : sk.textMuted,
             ),
-            label: Text(count == null || count == 0 ? 'Saved' : 'Saved · $count'),
+            label: Text(
+              count == null || count == 0 ? 'Saved' : 'Saved · $count',
+            ),
             onSelected: (v) {
               ref.read(hadithShowSavedProvider.notifier).state = v;
               ref.read(selectedHadithKeyProvider.notifier).state = null;

@@ -34,7 +34,9 @@ class HadithBrowsePanel extends ConsumerWidget {
       );
     }
 
-    final collection = collections?.where((c) => c.id == collectionId).firstOrNull;
+    final collection = collections
+        ?.where((c) => c.id == collectionId)
+        .firstOrNull;
     final here = place.path.lastOrNull;
     final categories = ref.watch(hadithCategoriesProvider);
     return Column(
@@ -48,7 +50,20 @@ class HadithBrowsePanel extends ConsumerWidget {
         Expanded(
           child: categories.when(
             data: (list) => list.isEmpty
-                ? const SizedBox.shrink()
+                ? Padding(
+                    padding: const EdgeInsets.all(SakinaShape.space4),
+                    child: Text(
+                      here == null
+                          ? 'This collection has no categories; its hadith '
+                                'are listed on the right.'
+                          : 'No subcategories. The hadith of '
+                                '"${here.title}" are listed on the right.',
+                      style: TextStyle(
+                        fontSize: SakinaType.xs,
+                        color: context.sk.textMuted,
+                      ),
+                    ),
+                  )
                 : ListView(
                     padding: const EdgeInsets.symmetric(
                       vertical: SakinaShape.space2,
@@ -57,7 +72,9 @@ class HadithBrowsePanel extends ConsumerWidget {
                       for (final c in list)
                         _PanelRow(
                           title: c.title,
-                          trailing: c.hadithCount > 0 ? '${c.hadithCount}' : null,
+                          trailing: c.hadithCount > 0
+                              ? '${c.hadithCount}'
+                              : null,
                           chevron: c.hasChildren,
                           onTap: () => browser.openCategory(c),
                         ),

@@ -21,16 +21,18 @@ class HadithReaderPane extends ConsumerWidget {
     void open(HadithSummary h) => browser.openHadith(h.key);
 
     if (ref.watch(selectedHadithKeyProvider) != null) {
-      return ref.watch(selectedHadithProvider).when(
-        data: (h) => h == null
-            ? const HadithHint(
-                icon: Icons.search_off,
-                text: 'This hadith is no longer downloaded.',
-              )
-            : HadithDetailView(key: ValueKey(h.key), hadith: h),
-        loading: () => const HadithListSkeleton(),
-        error: (e, _) => HadithHint(icon: Icons.error_outline, text: '$e'),
-      );
+      return ref
+          .watch(selectedHadithProvider)
+          .when(
+            data: (h) => h == null
+                ? const HadithHint(
+                    icon: Icons.search_off,
+                    text: 'This hadith is no longer downloaded.',
+                  )
+                : HadithDetailView(key: ValueKey(h.key), hadith: h),
+            loading: () => const HadithListSkeleton(),
+            error: (e, _) => HadithHint(icon: Icons.error_outline, text: '$e'),
+          );
     }
 
     if (!ref.watch(hadithSearchQueryProvider).isEmpty) {
@@ -42,7 +44,11 @@ class HadithReaderPane extends ConsumerWidget {
           text: 'No hadith match this search.',
         );
       }
-      return HadithListView(hadiths: results, onOpen: open, showCollection: true);
+      return HadithListView(
+        hadiths: results,
+        onOpen: open,
+        showCollection: true,
+      );
     }
 
     if (ref.watch(hadithShowSavedProvider)) {
@@ -66,16 +72,18 @@ class HadithReaderPane extends ConsumerWidget {
         text: 'Choose a collection to browse its categories.',
       );
     }
-    return ref.watch(hadithListProvider).when(
-      data: (list) => list.isEmpty
-          ? const HadithHint(
-              icon: Icons.account_tree_outlined,
-              text: 'Choose a category on the left.',
-            )
-          : HadithListView(hadiths: list, onOpen: open),
-      loading: () => const HadithListSkeleton(),
-      error: (e, _) => HadithHint(icon: Icons.error_outline, text: '$e'),
-    );
+    return ref
+        .watch(hadithListProvider)
+        .when(
+          data: (list) => list.isEmpty
+              ? const HadithHint(
+                  icon: Icons.account_tree_outlined,
+                  text: 'Choose a category on the left.',
+                )
+              : HadithListView(hadiths: list, onOpen: open),
+          loading: () => const HadithListSkeleton(),
+          error: (e, _) => HadithHint(icon: Icons.error_outline, text: '$e'),
+        );
   }
 }
 
@@ -93,7 +101,11 @@ class HadithHint extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 40, color: context.sk.brassText.withValues(alpha: 0.5)),
+          Icon(
+            icon,
+            size: 40,
+            color: context.sk.brassText.withValues(alpha: 0.5),
+          ),
           const SizedBox(height: SakinaShape.space3),
           Text(
             text,
@@ -122,7 +134,10 @@ class _NoCollections extends StatelessWidget {
             color: context.sk.brassText.withValues(alpha: 0.5),
           ),
           const SizedBox(height: SakinaShape.space3),
-          Text('No hadith collections yet', style: context.display(SakinaType.lg)),
+          Text(
+            'No hadith collections yet',
+            style: context.display(SakinaType.lg),
+          ),
           const SizedBox(height: SakinaShape.space2),
           Text(
             'Download HadeethEnc.com\'s encyclopedia (Arabic and English, '

@@ -142,7 +142,11 @@ class _LocationTileState extends ConsumerState<LocationTile> {
                   value: loc.calculationMethod,
                   isExpanded: true,
                   dropdownColor: context.sk.surface,
-                  style: TextStyle(fontFamily: SakinaType.text, color: context.sk.text, fontSize: 13),
+                  style: TextStyle(
+                    fontFamily: SakinaType.text,
+                    color: context.sk.text,
+                    fontSize: 13,
+                  ),
                   underline: const SizedBox(),
                   onChanged: (v) {
                     if (v != null) {
