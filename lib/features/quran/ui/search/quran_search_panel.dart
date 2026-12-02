@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/models/ayah_search_hit.dart';
 import '../../../../core/text/arabic_search_text.dart';
 import '../../../../core/theme/sakina_tokens.dart';
+import '../../../hadith/ui/hadith_search_section.dart';
+import '../../../../core/models/hadith.dart';
 import '../../providers/quran_search_providers.dart';
 import 'search_result_tile.dart';
 import 'search_states.dart';
@@ -14,9 +16,12 @@ import 'search_states.dart';
 /// ↑/↓ move the selection, Enter opens it (as does a click); Esc is handled
 /// by the dialog route around the panel. [onOpen] receives the chosen hit.
 class QuranSearchPanel extends ConsumerStatefulWidget {
-  const QuranSearchPanel({super.key, required this.onOpen});
+  const QuranSearchPanel({super.key, required this.onOpen, this.onOpenHadith});
 
   final ValueChanged<AyahSearchHit> onOpen;
+
+  /// When set, matching hadith are listed in a second section.
+  final ValueChanged<HadithSummary>? onOpenHadith;
 
   @override
   ConsumerState<QuranSearchPanel> createState() => _QuranSearchPanelState();
@@ -146,6 +151,8 @@ class _QuranSearchPanelState extends ConsumerState<QuranSearchPanel> {
           ),
           Divider(height: 1, color: sk.rule),
           Flexible(child: body),
+          if (widget.onOpenHadith case final openHadith?)
+            HadithSearchSection(onOpen: openHadith),
           Divider(height: 1, color: sk.rule),
           SearchFooter(count: count),
         ],

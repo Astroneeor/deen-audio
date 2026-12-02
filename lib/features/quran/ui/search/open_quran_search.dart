@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/router.dart';
 import '../../../../core/theme/sakina_tokens.dart';
+import '../../../hadith/ui/hadith_search_section.dart';
 import '../../providers/quran_search_providers.dart';
 import 'quran_search_panel.dart';
 
@@ -42,6 +43,11 @@ Future<void> showQuranSearch(BuildContext context) {
                       .read(quranSearchActionsProvider)
                       .openAyah(hit.surahNumber, hit.ayahNumber);
                   router.go(AppRoutes.quran);
+                },
+                onOpenHadith: (hadith) {
+                  Navigator.of(dialogContext).pop();
+                  openHadithFromSearch(ref, hadith);
+                  router.go(AppRoutes.hadith);
                 },
               ),
             ),
