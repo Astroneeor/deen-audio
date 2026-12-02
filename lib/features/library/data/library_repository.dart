@@ -223,11 +223,8 @@ class LibraryRepository {
         TracksCompanion(durationMs: Value(milliseconds)),
       );
 
-  /// Flips the stored favourite flag of [track] (in `track_states`).
-  ///
-  /// The current value is read inside the write transaction, so a stale
-  /// [track] cannot cause a wrong write. Throws [ArgumentError] if [track]
-  /// was never stored (empty trackKey).
+  /// Flips the stored favourite of [track] (read inside the write, so a
+  /// stale [track] is harmless). Throws [ArgumentError] without a trackKey.
   Future<void> toggleFavorite(Track track) async {
     _requireKey(track);
     track.isFavorite = await _states.toggleFavorite(track.trackKey);

@@ -44,7 +44,8 @@ void main() {
       .firstWhere((t) => t.filePath == path)
       .isFavorite;
 
-  Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 50));
+  Future<void> settle() =>
+      Future<void>.delayed(const Duration(milliseconds: 50));
 
   test('a heart shows at once, before the database confirms it', () async {
     await h.scan([libTrack('/m/a.mp3'), libTrack('/m/b.mp3')]);

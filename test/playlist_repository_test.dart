@@ -27,7 +27,9 @@ void main() {
   tearDown(() => db.close());
 
   Future<List<String>> keys(String id) async =>
-      (await repo.watchPlaylists().first).firstWhere((p) => p.id == id).trackKeys;
+      (await repo.watchPlaylists().first)
+          .firstWhere((p) => p.id == id)
+          .trackKeys;
 
   test('create stamps a sync-ready row and lists it', () async {
     final id = await repo.create('  Morning  ');
@@ -69,9 +71,9 @@ void main() {
     now = now.add(const Duration(minutes: 1));
     await repo.removeItem(p.items[1].id);
     expect(await keys(id), ['lib:a', 'lib:c']);
-    final gone = await (db.select(db.playlistItems)
-          ..where((t) => t.id.equals(p.items[1].id)))
-        .getSingle();
+    final gone = await (db.select(
+      db.playlistItems,
+    )..where((t) => t.id.equals(p.items[1].id))).getSingle();
     expect(gone.deletedAt, now);
     // Appending after a removal still goes to the end.
     await repo.addTracks(id, ['lib:d']);

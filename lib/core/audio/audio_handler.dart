@@ -87,27 +87,10 @@ class DeenAudioHandler extends BaseAudioHandler with SeekHandler {
   /// [AudioPlayerService.onTrackStarted] (play history, durations).
   void Function(Track track, Duration? duration)? onTrackStarted;
 
-  // ── Queue editing (queue panel, "Play next", "Add to queue") ─────────────
-  // With nothing queued, the track simply starts playing.
-
-  Future<void> playNext(Track track) => _queue.state.queue.isEmpty
-      ? playTrack(track)
-      : _edit(() => _queue.insertNext(track));
-
-  Future<void> addToQueue(Track track) => _queue.state.queue.isEmpty
-      ? playTrack(track)
-      : _edit(() => _queue.addTrack(track));
-
-  Future<void> removeFromQueue(int index) =>
-      _edit(() => _queue.removeAt(index));
-
-  Future<void> moveInQueue(int from, int to) =>
-      _edit(() => _queue.move(from, to));
-
-  Future<void> _edit(void Function() change) async {
-    change();
-    queue.add(_queue.state.queue.map(_toMediaItem).toList());
-  }
+  /// Re-publishes the queue to the OS after an edit made through
+  /// [queueManager] (queue panel, "Play next", "Add to queue").
+  void publishQueue() =>
+      queue.add(_queue.state.queue.map(_toMediaItem).toList());
 
   @override
   Future<void> skipToQueueItem(int index) async {

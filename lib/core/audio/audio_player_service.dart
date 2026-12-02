@@ -68,16 +68,26 @@ class AudioPlayerService {
   // ── Queue editing ─────────────────────────────────────────────────────────
 
   /// Plays [track] after the current one (starts it if nothing is queued).
-  Future<void> playNext(Track track) => _handler.playNext(track);
+  Future<void> playNext(Track track) => _queueIsEmpty
+      ? playTrack(track)
+      : _edit((q) => q.insertNext(track));
 
   /// Appends [track] to the queue (starts it if nothing is queued).
-  Future<void> addToQueue(Track track) => _handler.addToQueue(track);
+  Future<void> addToQueue(Track track) =>
+      _queueIsEmpty ? playTrack(track) : _edit((q) => q.addTrack(track));
 
   /// Removes the queue entry at [index] (never the current track).
-  Future<void> removeFromQueue(int index) => _handler.removeFromQueue(index);
+  Future<void> removeFromQueue(int index) => _edit((q) => q.removeAt(index));
 
   /// Moves the queue entry at [from] to [to].
-  Future<void> moveInQueue(int from, int to) => _handler.moveInQueue(from, to);
+  Future<void> moveInQueue(int from, int to) => _edit((q) => q.move(from, to));
+
+  bool get _queueIsEmpty => _handler.queueManager.state.queue.isEmpty;
+
+  Future<void> _edit(void Function(QueueManager q) change) async {
+    change(_handler.queueManager);
+    _handler.publishQueue();
+  }
 
   /// Jumps to and plays the queue entry at [index].
   Future<void> skipToIndex(int index) => _handler.skipToQueueItem(index);
