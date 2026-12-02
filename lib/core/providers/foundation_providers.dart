@@ -15,8 +15,9 @@ final appDatabaseProvider = Provider<AppDatabase>((ref) {
   );
 });
 
-/// Provides the current [AuthSession] (the local user with this device's id);
-/// overridden in main.dart once the device id has been read.
+/// Provides the current [AuthSession] (this device's id, plus the account
+/// id while signed in); overridden in main.dart with an AccountAuthSession
+/// once the device id has been read.
 final authSessionProvider = Provider<AuthSession>((ref) {
   throw UnimplementedError(
     'authSessionProvider must be overridden with a session holding the '
@@ -29,7 +30,9 @@ final syncStamperProvider = Provider<SyncStamper>(
   (ref) => SyncStamper(session: ref.watch(authSessionProvider)),
 );
 
-/// Provides the [SyncService]; a no-op until accounts exist.
+/// Provides a [SyncService] for code outside the account feature; a no-op.
+/// Real sync is run by AccountController (features/account), which owns the
+/// SupabaseSyncService for the configured server.
 final syncServiceProvider = Provider<SyncService>(
   (ref) => const NoopSyncService(),
 );

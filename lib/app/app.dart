@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/theme/app_theme.dart';
+import '../features/account/ui/account_sync_scope.dart';
 import '../features/downloads/providers/download_providers.dart';
 import '../features/settings/providers/settings_providers.dart';
 import 'router.dart';
@@ -23,6 +24,10 @@ class DeenAudioApp extends ConsumerWidget {
       themeMode: ref.watch(themeChoiceProvider).mode,
       routerConfig: router,
       debugShowCheckedModeBanner: false,
+      // Optional account: restores a saved session and syncs in the
+      // background. Does nothing without a server or an account.
+      builder: (context, child) =>
+          AccountSyncScope(child: child ?? const SizedBox.shrink()),
     );
   }
 }

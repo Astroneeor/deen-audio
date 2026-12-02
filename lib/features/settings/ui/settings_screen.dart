@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/sakina_tokens.dart';
+import '../../account/ui/account_tile.dart';
 import 'credit_tiles.dart';
 import 'font_size_tile.dart';
 import 'theme_tile.dart';
@@ -9,8 +10,9 @@ import 'library_folder_tile.dart';
 import 'location_tile.dart';
 import 'reciter_tile.dart';
 
-/// Settings screen — library folder, prayer location, Quran font size, about
-/// (with the content sources' attribution).
+/// Settings screen — appearance, optional account + sync, library folder,
+/// prayer location, Quran font size, about (with the content sources'
+/// attribution).
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -39,6 +41,10 @@ class SettingsScreen extends ConsumerWidget {
             const FontSizeTile(),
             const DefaultReciterTile(),
           ]),
+          const SizedBox(height: 24),
+
+          // ── Account (optional sign-in + sync) ───────────────────────────────
+          _section(context, 'Account & sync', [const AccountTile()]),
           const SizedBox(height: 24),
 
           // ── About ────────────────────────────────────────────────────────────

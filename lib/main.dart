@@ -24,7 +24,7 @@ Future<void> main() async {
   // 1. Open the SQLite database. It is required: if it cannot be opened, a
   //    plain error screen is shown and nothing else starts, rather than
   //    running without its data.
-  final ({AppDatabase db, LocalAuthSession session, IoFileStore files})
+  final ({AppDatabase db, AccountAuthSession session, IoFileStore files})
   foundation;
   try {
     foundation = await _openFoundation();
@@ -68,7 +68,7 @@ Future<void> main() async {
 
 /// Opens the database, reads (or creates) this installation's device id and
 /// roots the file store in the app-support directory.
-Future<({AppDatabase db, LocalAuthSession session, IoFileStore files})>
+Future<({AppDatabase db, AccountAuthSession session, IoFileStore files})>
 _openFoundation() async {
   final db = AppDatabase(openNativeConnection());
   try {
@@ -77,7 +77,8 @@ _openFoundation() async {
     final files = IoFileStore(await getApplicationSupportDirectory());
     return (
       db: db,
-      session: LocalAuthSession(deviceId: deviceId),
+      // Signed out until the account controller restores a saved session.
+      session: AccountAuthSession(deviceId: deviceId),
       files: files,
     );
   } catch (e) {

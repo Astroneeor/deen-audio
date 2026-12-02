@@ -7,8 +7,9 @@ abstract class AuthSession {
   String? get userId;
 }
 
-/// The permanent local user. There are no accounts yet, so [userId] is always
-/// null; [deviceId] comes from `DeviceSettingsRepository.deviceId()`.
+/// A local user that never signs in ([userId] is always null). Used by
+/// tests; the app uses [AccountAuthSession]. [deviceId] comes from
+/// `DeviceSettingsRepository.deviceId()`.
 class LocalAuthSession implements AuthSession {
   const LocalAuthSession({required this.deviceId});
 

@@ -1,0 +1,115 @@
+import 'package:deen_audio/core/sync/sync_service.dart';
+import 'package:deen_audio/core/theme/app_theme.dart';
+import 'package:deen_audio/features/account/data/account_state.dart';
+import 'package:deen_audio/features/account/providers/account_providers.dart';
+import 'package:deen_audio/features/account/ui/account_tile.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'support/preview_account.dart';
+
+/// Records the actions the tile asks for and moves through the phases.
+class _Recording extends PreviewAccountController {
+  _Recording(super.preview);
+  final calls = <String>[];
+
+  @override
+  Future<void> sendCode(String email) async {
+    calls.add('send $email');
+    state = state.copyWith(phase: AccountPhase.codeSent, email: () => email);
+  }
+
+  @override
+  Future<void> verifyCode(String code) async {
+    calls.add('verify $code');
+    state = state.copyWith(phase: AccountPhase.signedIn);
+  }
+
+  @override
+  Future<void> syncNow() async => calls.add('sync');
+
+  @override
+  Future<void> deleteAccount() async => calls.add('delete');
+}
+
+void main() {
+  late _Recording ctrl;
+
+  Future<void> pump(WidgetTester tester, AccountState s) async {
+    ctrl = _Recording(s);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        accountControllerProvider.overrideWith((ref) => ctrl),
+        accountClockProvider
+            .overrideWithValue(() => DateTime.utc(2026, 12, 1, 12)),
+      ],
+      child: MaterialApp(
+        theme: AppTheme.night,
+        home: const Scaffold(body: AccountTile()),
+      ),
+    ));
+    await tester.pump();
+  }
+
+  testWidgets('sign in with an emailed code', (tester) async {
+    await pump(tester, const AccountState(
+        phase: AccountPhase.signedOut, serverUrl: 'https://s.example.org'));
+    expect(find.textContaining('s.example.org'), findsOneWidget);
+
+    await tester.tap(find.text('Sign in'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('email')), 'a@b.org');
+    await tester.tap(find.text('Email me a code'));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter your code'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const ValueKey('code')), '12ab34 56');
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Sign in'));
+    await tester.pumpAndSettle();
+    expect(ctrl.calls, ['send a@b.org', 'verify 123456']);
+    expect(find.byType(AlertDialog), findsNothing, reason: 'closes');
+  });
+
+  testWidgets('signed in: status, sync now, delete asks first',
+      (tester) async {
+    await pump(tester, AccountState(
+      phase: AccountPhase.signedIn,
+      email: 'a@b.org',
+      syncStatus: SyncStatus.idle,
+      lastSyncedAt: DateTime.utc(2026, 12, 1, 11, 50),
+    ));
+    expect(find.text('a@b.org'), findsOneWidget);
+    expect(find.text('Last synced 10 min ago'), findsOneWidget);
+
+    await tester.tap(find.text('Sync now'));
+    expect(ctrl.calls, ['sync']);
+
+    await tester.tap(find.byTooltip('Account options'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete account…'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(ctrl.calls, ['sync']);
+
+    await tester.tap(find.byTooltip('Account options'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete account…'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete account'));
+    await tester.pumpAndSettle();
+    expect(ctrl.calls, ['sync', 'delete']);
+  });
+
+  testWidgets('without a server it offers setup, nothing else',
+      (tester) async {
+    await pump(tester, const AccountState(phase: AccountPhase.noServer));
+    expect(find.text('Set up server'), findsOneWidget);
+    expect(find.text('Sign in'), findsNothing);
+    await tester.tap(find.text('Set up server'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sync server'), findsOneWidget);
+    expect(find.text('Check and save'), findsOneWidget);
+  });
+}

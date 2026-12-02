@@ -15,7 +15,10 @@ import 'package:deen_audio/core/models/ayah_timings.dart';
 import 'package:deen_audio/core/models/surah.dart';
 import 'package:deen_audio/core/models/track.dart';
 import 'package:deen_audio/core/providers/foundation_providers.dart';
+import 'package:deen_audio/core/sync/sync_service.dart';
 import 'package:deen_audio/core/theme/app_theme.dart';
+import 'package:deen_audio/features/account/data/account_state.dart';
+import 'package:deen_audio/features/account/providers/account_providers.dart';
 import 'package:deen_audio/features/adhkar/data/adhkar_repository.dart';
 import 'package:deen_audio/features/adhkar/providers/adhkar_providers.dart';
 import 'package:deen_audio/features/adhkar/ui/adhkar_screen.dart';
@@ -50,6 +53,7 @@ import 'package:go_router/go_router.dart';
 import 'support/downloads_screen_harness.dart';
 import 'support/empty_settings_repository.dart';
 import 'support/fake_quran_search.dart';
+import 'support/preview_account.dart';
 import 'support/reading_fixture.dart';
 
 final _write = Platform.environment['DESIGN_RENDER'] == '1';
@@ -209,8 +213,24 @@ List<Override> _recitation(_Rec rec) => [
   recitingAyahProvider.overrideWithValue(rec == _Rec.reciting ? 3 : null),
 ];
 
-List<Override> _overrides({bool empty = false, _Rec rec = _Rec.ready}) => [
+final _signedIn = AccountState(
+  phase: AccountPhase.signedIn,
+  serverUrl: 'https://sync.example.org',
+  email: 'amina@example.org',
+  syncStatus: SyncStatus.idle,
+  lastSyncedAt: _clock.subtract(const Duration(minutes: 4)),
+);
+
+List<Override> _overrides({
+  bool empty = false,
+  _Rec rec = _Rec.ready,
+  AccountState? account,
+}) => [
   ..._recitation(rec),
+  accountControllerProvider.overrideWith(
+    (ref) => PreviewAccountController(account ?? _signedIn),
+  ),
+  accountClockProvider.overrideWithValue(() => _clock),
   readingTrackerProvider.overrideWithValue(
     ReadingSessionTracker(
       sink: NoReadingSink(),
@@ -297,6 +317,7 @@ Future<void> _render(
   required bool dark,
   bool empty = false,
   _Rec rec = _Rec.ready,
+  AccountState? account,
   Future<void> Function()? after,
 }) async {
   tester.view.physicalSize = const Size(1200, 760);
@@ -328,7 +349,7 @@ Future<void> _render(
     RepaintBoundary(
       key: _shot,
       child: ProviderScope(
-        overrides: _overrides(empty: empty, rec: rec),
+        overrides: _overrides(empty: empty, rec: rec, account: account),
         child: MaterialApp.router(
           routerConfig: r,
           theme: dark ? AppTheme.night : AppTheme.manuscript,
@@ -522,6 +543,35 @@ void main() {
         (tester) async =>
             _render(tester, 'settings', AppRoutes.settings, dark: dark),
       );
+      // Settings → Account, scrolled into view: signed in, no server, and
+      // the email-code sign-in dialog.
+      Future<void> showAccount(WidgetTester tester) async {
+        await tester.ensureVisible(find.text('ACCOUNT & SYNC'));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+
+      testWidgets('settings account', (tester) async {
+        await _render(tester, 'settings-account', AppRoutes.settings,
+            dark: dark, after: () => showAccount(tester));
+      });
+      testWidgets('settings account off', (tester) async {
+        await _render(tester, 'settings-account-off', AppRoutes.settings,
+            dark: dark,
+            account: const AccountState(phase: AccountPhase.noServer),
+            after: () => showAccount(tester));
+      });
+      testWidgets('settings sign in', (tester) async {
+        await _render(tester, 'settings-signin', AppRoutes.settings,
+            dark: dark,
+            account: const AccountState(
+              phase: AccountPhase.signedOut,
+              serverUrl: 'https://sync.example.org',
+            ),
+            after: () async {
+              await showAccount(tester);
+              await tester.tap(find.text('Sign in'));
+            });
+      });
     });
   }
 }
