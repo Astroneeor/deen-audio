@@ -18,3 +18,10 @@ with fixture statistics and before any reading has been recorded.
 follow-along (the recited ayah marked, the reciter picker and pause in the
 header, the same recitation in the player bar); `quran-not-downloaded-*`
 shows the inline prompt when the chosen reciter's surah is not downloaded.
+
+`home-*` is the landing screen: three "Continue" cards (listening, reading,
+today's adhkar by time of day) and recently played; `home-empty-*` is a
+fresh install. `playlists-*` / `playlists-empty-*` show the Playlists tab,
+`queue-*` the queue panel (opened from the player bar), `library-menu-*` the
+right-click track menu at the pointer, `library-favourites-*` the Favourites
+filter, and `quran-bookmarks-*` the Bookmarks pane of the Quran screen.

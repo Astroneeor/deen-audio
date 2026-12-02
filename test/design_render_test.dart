@@ -12,40 +12,37 @@ import 'package:deen_audio/core/audio/audio_player_service.dart';
 import 'package:deen_audio/core/audio/queue_manager.dart';
 import 'package:deen_audio/core/models/ayah.dart';
 import 'package:deen_audio/core/models/ayah_timings.dart';
+import 'package:deen_audio/core/models/bookmark.dart';
+import 'package:deen_audio/core/models/playlist.dart';
 import 'package:deen_audio/core/models/surah.dart';
 import 'package:deen_audio/core/models/track.dart';
 import 'package:deen_audio/core/providers/foundation_providers.dart';
 import 'package:deen_audio/core/theme/app_theme.dart';
 import 'package:deen_audio/features/adhkar/data/adhkar_repository.dart';
 import 'package:deen_audio/features/adhkar/providers/adhkar_providers.dart';
-import 'package:deen_audio/features/adhkar/ui/adhkar_screen.dart';
 import 'package:deen_audio/features/downloads/providers/download_actions.dart';
 import 'package:deen_audio/features/downloads/providers/download_providers.dart';
-import 'package:deen_audio/features/downloads/ui/downloads_screen.dart';
 import 'package:deen_audio/features/library/data/library_scanner.dart';
 import 'package:deen_audio/features/library/providers/library_providers.dart';
-import 'package:deen_audio/features/library/ui/library_screen.dart';
 import 'package:deen_audio/features/prayer/providers/prayer_providers.dart';
-import 'package:deen_audio/features/prayer/ui/prayer_screen.dart';
 import 'package:deen_audio/features/quran/data/quran_repository.dart';
+import 'package:deen_audio/features/playlists/providers/playlist_providers.dart';
+import 'package:deen_audio/features/quran/providers/bookmark_providers.dart';
 import 'package:deen_audio/features/quran/providers/quran_providers.dart';
 import 'package:deen_audio/features/quran/providers/quran_search_providers.dart';
-import 'package:deen_audio/features/quran/ui/quran_screen.dart';
 import 'package:deen_audio/features/reading/data/reading_session_tracker.dart';
 import 'package:deen_audio/features/reading/providers/reading_providers.dart';
 import 'package:deen_audio/features/recitation/data/recitation_finder.dart';
 import 'package:deen_audio/features/recitation/providers/recitation_providers.dart';
 import 'package:deen_audio/features/recitation/providers/reciter_providers.dart';
 import 'package:deen_audio/features/settings/providers/settings_providers.dart';
-import 'package:deen_audio/features/settings/ui/settings_screen.dart';
-import 'package:deen_audio/shared/widgets/app_scaffold.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart' show kSecondaryButton;
 import 'package:flutter/rendering.dart';
 import 'package:deen_audio/features/downloads/data/download_models.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
 
 import 'support/downloads_screen_harness.dart';
 import 'support/empty_settings_repository.dart';
@@ -94,6 +91,7 @@ Track _track(
   String artist,
   TrackType type, {
   bool fav = false,
+  int? playedHoursAgo,
 }) => Track()
   ..id = i
   ..title = title
@@ -101,13 +99,30 @@ Track _track(
   ..type = type
   ..duration = 215000 + i * 17000
   ..isFavorite = fav
+  ..trackKey = 'lib:$i.mp3'
+  ..lastPlayed = playedHoursAgo == null
+      ? null
+      : _clock.toUtc().subtract(Duration(hours: playedHoursAgo))
   ..filePath = '/m/$i.mp3';
 
 final _tracks = [
-  _track(1, '1. Al-Faatiha', 'Mishary Alafasy', TrackType.quran, fav: true),
-  _track(2, '36. Yaseen', 'Mishary Alafasy', TrackType.quran),
-  _track(3, 'Morning adhkar', 'Library', TrackType.adhkar),
-  _track(4, 'Tala al-Badru Alayna', 'Maher Zain', TrackType.nasheed),
+  _track(
+    1,
+    '1. Al-Faatiha',
+    'Mishary Alafasy',
+    TrackType.quran,
+    fav: true,
+    playedHoursAgo: 26,
+  ),
+  _track(
+    2,
+    '36. Yaseen',
+    'Mishary Alafasy',
+    TrackType.quran,
+    playedHoursAgo: 2,
+  ),
+  _track(3, 'Morning adhkar', 'Library', TrackType.adhkar, playedHoursAgo: 9),
+  _track(4, 'Tala al-Badru Alayna', 'Maher Zain', TrackType.nasheed, fav: true),
   _track(5, 'Rain on leaves', 'Ambience', TrackType.whiteNoise),
 ];
 
@@ -154,6 +169,23 @@ const _dhikr = Dhikr(
 );
 
 final _clock = DateTime(2026, 11, 13, 16, 17);
+
+Playlist _playlist(String id, String name, List<int> tracks) => Playlist()
+  ..id = id
+  ..name = name
+  ..items = [
+    for (final t in tracks) PlaylistItem(id: '$id-$t', trackKey: 'lib:$t.mp3'),
+  ];
+
+final _playlists = [
+  _playlist('p1', 'Before Fajr', [1, 2, 3]),
+  _playlist('p2', 'Long drive', [2, 4, 5]),
+];
+
+Bookmark _bookmark(int s, int a) => Bookmark()
+  ..surahNumber = s
+  ..ayahNumber = a
+  ..savedAt = _clock.toUtc();
 
 /// The reader's recitation state in a frame.
 enum _Rec { ready, reciting, notDownloaded }
@@ -209,7 +241,12 @@ List<Override> _recitation(_Rec rec) => [
   recitingAyahProvider.overrideWithValue(rec == _Rec.reciting ? 3 : null),
 ];
 
-List<Override> _overrides({bool empty = false, _Rec rec = _Rec.ready}) => [
+List<Override> _overrides({
+  bool empty = false,
+  _Rec rec = _Rec.ready,
+  bool queued = false,
+  ({int surah, int ayah}) lastRead = (surah: 1, ayah: 1),
+}) => [
   ..._recitation(rec),
   readingTrackerProvider.overrideWithValue(
     ReadingSessionTracker(
@@ -247,7 +284,31 @@ List<Override> _overrides({bool empty = false, _Rec rec = _Rec.ready}) => [
   ),
   volumeProvider.overrideWith((ref) => Stream.value(0.7)),
   queueStateProvider.overrideWith(
-    (ref) => Stream.value(const QueueState(shuffleEnabled: true)),
+    (ref) => Stream.value(
+      queued
+          ? QueueState(queue: _tracks, currentIndex: 1, shuffleEnabled: true)
+          : const QueueState(shuffleEnabled: true),
+    ),
+  ),
+  lastReadProvider.overrideWith((ref) async => lastRead),
+  bookmarksStreamProvider.overrideWith(
+    (ref) =>
+        Stream.value(empty ? <Bookmark>[] : [_bookmark(1, 2), _bookmark(1, 5)]),
+  ),
+  bookmarkEntriesProvider.overrideWith(
+    (ref) => empty
+        ? <BookmarkEntry>[]
+        : [
+            for (final n in [2, 5])
+              (
+                bookmark: _bookmark(1, n),
+                ayah: _ayahs()[n - 1],
+                surah: _surah(1, 'ٱلْفَاتِحَة', 'Al-Faatiha', 'The Opening'),
+              ),
+          ],
+  ),
+  playlistsProvider.overrideWith(
+    (ref) => Stream.value(empty ? <Playlist>[] : _playlists),
   ),
   settingsRepositoryProvider.overrideWithValue(EmptySettingsRepository()),
   quranRepositoryProvider.overrideWithValue(_QuranRepo()),
@@ -297,38 +358,24 @@ Future<void> _render(
   required bool dark,
   bool empty = false,
   _Rec rec = _Rec.ready,
+  bool queued = false,
+  ({int surah, int ayah}) lastRead = (surah: 1, ayah: 1),
   Future<void> Function()? after,
 }) async {
   tester.view.physicalSize = const Size(1200, 760);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  final r = GoRouter(
-    initialLocation: route,
-    routes: [
-      ShellRoute(
-        builder: (_, __, child) => AppScaffold(child: child),
-        routes: [
-          for (final e in <String, Widget>{
-            AppRoutes.library: const LibraryScreen(),
-            AppRoutes.quran: const QuranScreen(),
-            AppRoutes.adhkar: const AdhkarScreen(),
-            AppRoutes.prayer: const PrayerScreen(),
-            AppRoutes.downloads: const DownloadsScreen(),
-            AppRoutes.settings: const SettingsScreen(),
-          }.entries)
-            GoRoute(
-              path: e.key,
-              pageBuilder: (_, __) => NoTransitionPage(child: e.value),
-            ),
-        ],
-      ),
-    ],
-  );
+  final r = createAppRouter(initialLocation: route);
   await tester.pumpWidget(
     RepaintBoundary(
       key: _shot,
       child: ProviderScope(
-        overrides: _overrides(empty: empty, rec: rec),
+        overrides: _overrides(
+          empty: empty,
+          rec: rec,
+          queued: queued,
+          lastRead: lastRead,
+        ),
         child: MaterialApp.router(
           routerConfig: r,
           theme: dark ? AppTheme.night : AppTheme.manuscript,
@@ -517,6 +564,73 @@ void main() {
         await _capture(tester, 'search-jump', dark);
         await tester.pump(const Duration(seconds: 4)); // highlight fades
       });
+      for (final empty in [false, true])
+        testWidgets(
+          'home${empty ? ' empty' : ''}',
+          (tester) async => _render(
+            tester,
+            'home${empty ? '-empty' : ''}',
+            AppRoutes.home,
+            dark: dark,
+            empty: empty,
+            lastRead: (surah: 36, ayah: 5),
+          ),
+        );
+      for (final empty in [false, true])
+        testWidgets(
+          'playlists${empty ? ' empty' : ''}',
+          (tester) async => _render(
+            tester,
+            'playlists${empty ? '-empty' : ''}',
+            AppRoutes.playlists,
+            dark: dark,
+            empty: empty,
+          ),
+        );
+      testWidgets(
+        'library favourites',
+        (tester) async => _render(
+          tester,
+          'library-favourites',
+          AppRoutes.library,
+          dark: dark,
+          after: () async => tester.tap(find.text('Favourites')),
+        ),
+      );
+      testWidgets(
+        'track menu',
+        (tester) async => _render(
+          tester,
+          'library-menu',
+          AppRoutes.library,
+          dark: dark,
+          after: () async => tester.tapAt(
+            tester.getCenter(find.text('Morning adhkar')),
+            buttons: kSecondaryButton,
+          ),
+        ),
+      );
+      testWidgets(
+        'queue panel',
+        (tester) async => _render(
+          tester,
+          'queue',
+          AppRoutes.library,
+          dark: dark,
+          queued: true,
+          after: () async => tester.tap(find.byTooltip('Queue')),
+        ),
+      );
+      testWidgets(
+        'quran bookmarks',
+        (tester) async => _render(
+          tester,
+          'quran-bookmarks',
+          AppRoutes.quran,
+          dark: dark,
+          after: () async => tester.tap(find.text('Bookmarks')),
+        ),
+      );
       testWidgets(
         'settings',
         (tester) async =>
