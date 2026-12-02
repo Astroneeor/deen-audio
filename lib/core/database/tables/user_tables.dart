@@ -76,3 +76,15 @@ class ReadingSessions extends Table with SyncColumns {
   IntColumn get fromAyah => integer()();
   IntColumn get toAyah => integer()();
 }
+
+/// Saved hadith (schema v3). Natural key: hadith_key (`<collection>:<number>`),
+/// so a bookmark survives re-importing or updating the collection.
+@DataClassName('HadithBookmarkRow')
+class HadithBookmarks extends Table with SyncColumns {
+  TextColumn get hadithKey => text()();
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+        {hadithKey},
+      ];
+}

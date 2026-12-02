@@ -22,7 +22,8 @@ carries the same five columns (`lib/core/database/sync_columns.dart`):
 | `user_id` | null while the app runs as the local user; set once an account is attached |
 
 User-data tables: `bookmarks`, `settings`, `playlists`, `playlist_items`,
-`track_states`, `reading_sessions`.
+`track_states`, `reading_sessions`, `hadith_bookmarks` (v3; natural key
+`hadith_key`, e.g. `hadeethenc-en:1751`, so it survives re-imports).
 
 Tables with a natural key declare it unique (`bookmarks (surah_number,
 ayah_number)`, `settings (key)`, `track_states (track_key)`), so re-adding
@@ -36,6 +37,12 @@ Not synced, ever:
 - Content tables (`surahs`, `ayahs`): seeded from the bundled Quran JSON on
   each device and identical everywhere. Quran text is never edited or
   uploaded.
+- Downloaded content tables (v3: `content_packs`, `hadith_collections`,
+  `hadith_categories`, `hadiths`, `hadith_category_links`, `hadith_search`,
+  `quran_translations`, `tafsir_entries`, `word_translations`,
+  `quran_words`): imported on each device from the source the user chose
+  to download, replaced as a whole on update. Quran Foundation content must
+  not be redistributed, so it can never be uploaded.
 - Device tables (`tracks`, `download_items`, `device_settings`): file paths,
   download progress, the device id and other per-installation facts.
 
