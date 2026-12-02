@@ -20,7 +20,10 @@ import 'package:deen_audio/core/models/playlist.dart';
 import 'package:deen_audio/core/models/surah.dart';
 import 'package:deen_audio/core/models/track.dart';
 import 'package:deen_audio/core/providers/foundation_providers.dart';
+import 'package:deen_audio/core/sync/sync_service.dart';
 import 'package:deen_audio/core/theme/app_theme.dart';
+import 'package:deen_audio/features/account/data/account_state.dart';
+import 'package:deen_audio/features/account/providers/account_providers.dart';
 import 'package:deen_audio/features/adhkar/data/adhkar_repository.dart';
 import 'package:deen_audio/features/adhkar/providers/adhkar_providers.dart';
 import 'package:deen_audio/features/downloads/providers/download_actions.dart';
@@ -56,6 +59,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support/downloads_screen_harness.dart';
 import 'support/empty_settings_repository.dart';
 import 'support/fake_quran_search.dart';
+import 'support/preview_account.dart';
 import 'support/reading_fixture.dart';
 
 final _write = Platform.environment['DESIGN_RENDER'] == '1';
@@ -308,6 +312,13 @@ MediaItem _media(_Rec rec, _Np np) => switch (np) {
   ),
   _ => MediaItem(id: '2', title: '36. Yaseen', artist: 'Mishary Alafasy'),
 };
+final _signedIn = AccountState(
+  phase: AccountPhase.signedIn,
+  serverUrl: 'https://sync.example.org',
+  email: 'amina@example.org',
+  syncStatus: SyncStatus.idle,
+  lastSyncedAt: _clock.subtract(const Duration(minutes: 4)),
+);
 
 List<Override> _overrides({
   bool empty = false,
@@ -316,12 +327,17 @@ List<Override> _overrides({
   bool athan = false,
   bool queued = false,
   ({int surah, int ayah}) lastRead = (surah: 1, ayah: 1),
+  AccountState? account,
 }) => [
   athanPlayingProvider.overrideWith((ref) => Stream.value(athan)),
   athanSourceProvider.overrideWith((ref) async => AthanSource.downloaded),
   deviceSettingsRepositoryProvider.overrideWithValue(_Device()),
   prayerAlertSettingsProvider.overrideWith((ref) => _Alerts()),
   ..._recitation(rec),
+  accountControllerProvider.overrideWith(
+    (ref) => PreviewAccountController(account ?? _signedIn),
+  ),
+  accountClockProvider.overrideWithValue(() => _clock),
   readingTrackerProvider.overrideWithValue(
     ReadingSessionTracker(
       sink: NoReadingSink(),
@@ -444,6 +460,7 @@ Future<void> _render(
   bool queued = false,
   ({int surah, int ayah}) lastRead = (surah: 1, ayah: 1),
   List<Override> extra = const [],
+  AccountState? account,
   Future<void> Function()? after,
 }) async {
   tester.view.physicalSize = const Size(1200, 760);
@@ -462,6 +479,7 @@ Future<void> _render(
             athan: athan,
             queued: queued,
             lastRead: lastRead,
+            account: account,
           ),
           ...extra,
         ],
@@ -799,6 +817,48 @@ void main() {
         (tester) async =>
             _render(tester, 'settings', AppRoutes.settings, theme: t),
       );
+      // Settings → Account, scrolled into view: signed in, no server, and
+      // the email-code sign-in dialog.
+      Future<void> showAccount(WidgetTester tester) async {
+        await tester.ensureVisible(find.text('ACCOUNT & SYNC'));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+
+      testWidgets('settings account', (tester) async {
+        await _render(
+          tester,
+          'settings-account',
+          AppRoutes.settings,
+          theme: t,
+          after: () => showAccount(tester),
+        );
+      });
+      testWidgets('settings account off', (tester) async {
+        await _render(
+          tester,
+          'settings-account-off',
+          AppRoutes.settings,
+          theme: t,
+          account: const AccountState(phase: AccountPhase.noServer),
+          after: () => showAccount(tester),
+        );
+      });
+      testWidgets('settings sign in', (tester) async {
+        await _render(
+          tester,
+          'settings-signin',
+          AppRoutes.settings,
+          theme: t,
+          account: const AccountState(
+            phase: AccountPhase.signedOut,
+            serverUrl: 'https://sync.example.org',
+          ),
+          after: () async {
+            await showAccount(tester);
+            await tester.tap(find.text('Sign in'));
+          },
+        );
+      });
     });
   }
 }

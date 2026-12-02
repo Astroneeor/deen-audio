@@ -67,6 +67,11 @@ dependencies:
   # Athan / prayer notifications (owner approved). Shown by the running app;
   # see lib/core/notifications/.
   flutter_local_notifications: ^22.3.3
+  # Optional accounts + sync against the owner's self-hosted Supabase.
+  # Only SupabaseClient is used (no Supabase.initialize singleton); the
+  # session is kept in device_settings. See docs/superpowers/specs/
+  # 2026-12-01-accounts-and-sync-design.md.
+  supabase_flutter: ^2.18.3
 
 dev_dependencies:
   flutter_test:

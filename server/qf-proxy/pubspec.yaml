@@ -1,0 +1,15 @@
+name: qf_proxy
+description: >-
+  Tiny caching proxy for Deen Audio: holds the Quran Foundation API client
+  secret and forwards allow-listed GET content endpoints.
+version: 0.1.0
+publish_to: 'none'
+
+environment:
+  sdk: '>=3.5.0 <4.0.0'
+
+dependencies:
+  http: ^1.2.0
+
+dev_dependencies:
+  test: ^1.25.0

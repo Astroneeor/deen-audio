@@ -1,9 +1,17 @@
 # Sync readiness
 
-Deen Audio has no accounts and no server today. This note records how the
-local SQLite database is laid out so that adding sync later is an addition,
-not a migration. **Nothing here is built yet** apart from the local columns and
-the no-op interfaces listed under "What exists today".
+> **Update 2026-12-01:** optional accounts and sync are now built against a
+> self-hosted Supabase: see
+> `docs/superpowers/specs/2026-12-01-accounts-and-sync-design.md`,
+> `supabase/` (server schema, RLS) and `server/` (how to run it). The
+> layout below is unchanged; the "Intended server mapping" became real with
+> one addition, a server-assigned `server_updated_at` used as the pull
+> cursor. `LocalAuthSession` is now only used by tests; the app runs with
+> `AccountAuthSession`, and `NoopSyncService` remains for code outside the
+> account feature.
+
+This note records how the local SQLite database is laid out so that adding
+sync was an addition, not a migration.
 
 Design source: `docs/superpowers/specs/2026-11-13-data-foundation-and-downloads-design.md`,
 section "Sync-ready records".
@@ -82,3 +90,7 @@ with this layout.
 2. Anything device-specific (paths, caches, progress): a plain table in
    `device_tables.dart`, never synced.
 3. Store every timestamp with `UtcDateTimeConverter`.
+4. To sync it: add the same table to a new file in `supabase/migrations/`
+   (copy a `create table` block, then `select public.sync_enable(...)`) and
+   add one line, `db.<table>.synced(),`, to
+   `lib/core/sync/sync_registry.dart`.

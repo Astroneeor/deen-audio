@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/theme/app_theme.dart';
+import '../features/account/ui/account_sync_scope.dart';
 import '../features/downloads/providers/download_providers.dart';
 import '../features/settings/providers/appearance_providers.dart';
 import '../features/prayer/providers/athan_providers.dart';
@@ -49,13 +50,16 @@ class _DeenAudioAppState extends ConsumerState<DeenAudioApp> {
       darkTheme: choice == ThemeChoice.layl ? AppTheme.layl : AppTheme.night,
       themeMode: choice.mode,
       routerConfig: router,
+      debugShowCheckedModeBanner: false,
+      // Desktop window/tray host, star-speck texture, and the optional
+      // account scope (restores a saved session and syncs in the background;
+      // does nothing without a server or an account).
       builder: (context, child) => DesktopShellHost(
         child: SakinaTexture(
           specks: ref.watch(starSpecksProvider),
-          child: child ?? const SizedBox.shrink(),
+          child: AccountSyncScope(child: child ?? const SizedBox.shrink()),
         ),
       ),
-      debugShowCheckedModeBanner: false,
     );
   }
 }

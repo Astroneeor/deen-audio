@@ -86,7 +86,7 @@ Future<void> main() async {
 
 typedef _Foundation = ({
   AppDatabase db,
-  LocalAuthSession session,
+  AccountAuthSession session,
   IoFileStore files,
   StartupState startup,
   PlaybackStore playback,
@@ -105,7 +105,8 @@ Future<_Foundation> _openFoundation() async {
     final settings = SettingsRepository(db, SyncStamper(session: session));
     return (
       db: db,
-      session: session,
+      // Signed out until the account controller restores a saved session.
+      session: AccountAuthSession(deviceId: deviceId),
       files: files,
       startup: await StartupState.read(settings),
       playback: PlaybackStore(settings, DeviceSettingsRepository(db)),
