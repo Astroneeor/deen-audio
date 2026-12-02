@@ -6,7 +6,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(22);
+select plan(30);
 
 -- Fixture users (same ids as seed.sql).
 insert into auth.users (id, email, aud, role, created_at, updated_at) values
@@ -157,12 +157,52 @@ update playlists set user_id = '00000000-0000-4000-8000-000000000b0b'
 select is((select count(*) from playlists), 1::bigint,
   'a row cannot be handed to another user');
 
+-- ── Hadith bookmarks ────────────────────────────────────────────────────────
+select pg_temp.as_user('00000000-0000-4000-8000-00000000a11c');
+
+select lives_ok($$
+  insert into hadith_bookmarks (id, device_id, updated_at, hadith_key)
+  values ('50000000-0000-4000-8000-000000000001',
+          'd0000000-0000-4000-8000-00000000000a',
+          '2026-12-01T10:00:00Z', 'hadeethenc-en:3')
+$$, 'alice bookmarks a hadith');
+
+select throws_ok($$
+  insert into hadith_bookmarks (id, device_id, updated_at, hadith_key)
+  values ('50000000-0000-4000-8000-000000000002',
+          'd0000000-0000-4000-8000-00000000000a',
+          '2026-12-01T10:00:00Z', 'hadeethenc-en:3')
+$$, '23505', null, 'hadith_key is unique per user');
+
+-- Stale tombstone (older updated_at): the live bookmark is kept.
+update hadith_bookmarks set deleted_at = '2026-12-01T09:00:00Z',
+  updated_at = '2026-12-01T09:00:00Z'
+  where id = '50000000-0000-4000-8000-000000000001';
+select is((select deleted_at from hadith_bookmarks
+           where id = '50000000-0000-4000-8000-000000000001'),
+  null, 'an older hadith bookmark write does not win');
+
+select throws_ok($$ delete from hadith_bookmarks $$, '42501', null,
+  'hadith bookmarks cannot be hard-deleted');
+
+select pg_temp.as_user('00000000-0000-4000-8000-000000000b0b');
+select is((select count(*) from hadith_bookmarks), 0::bigint,
+  'bob sees none of alice''s hadith bookmarks');
+select lives_ok($$
+  insert into hadith_bookmarks (id, device_id, updated_at, hadith_key)
+  values ('60000000-0000-4000-8000-000000000001',
+          'd0000000-0000-4000-8000-00000000000b',
+          '2026-12-01T10:00:00Z', 'hadeethenc-en:3')
+$$, 'bob may bookmark the same hadith as alice');
+
 -- ── Anonymous access ────────────────────────────────────────────────────────
 select set_config('role', 'anon', true);
 select throws_ok($$ select * from bookmarks $$, '42501', null,
   'anon cannot read sync tables');
-select is((select schema_version from server_info), 1,
+select is((select schema_version from server_info), 2,
   'anon can read server_info');
+select throws_ok($$ select * from hadith_bookmarks $$, '42501', null,
+  'anon cannot read hadith bookmarks');
 select throws_ok($$ select public.delete_my_account() $$, '42501', null,
   'anon cannot call delete_my_account');
 
@@ -177,10 +217,13 @@ select is((select count(*) from bookmarks
            where user_id = '00000000-0000-4000-8000-00000000a11c')
         + (select count(*) from playlists
            where user_id = '00000000-0000-4000-8000-00000000a11c')
+        + (select count(*) from hadith_bookmarks
+           where user_id = '00000000-0000-4000-8000-00000000a11c')
         + (select count(*) from auth.users
            where id = '00000000-0000-4000-8000-00000000a11c'),
   0::bigint, 'account deletion removes all of alice''s rows');
--- (bob's bookmark survives)
+select is((select count(*) from hadith_bookmarks), 1::bigint,
+  'bob''s hadith bookmark survives alice''s account deletion');
 
 select * from finish();
 rollback;

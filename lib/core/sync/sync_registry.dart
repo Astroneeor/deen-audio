@@ -11,11 +11,13 @@ const localOnlySettingKeys = {'prayer.location'};
 /// Adding a sync-ready table (one that uses `SyncColumns` and has a matching
 /// server table in supabase/migrations) is one line here.
 List<SyncTable> syncTables(AppDatabase db) => [
-      db.settings.synced(
-          localOnly: (row) => localOnlySettingKeys.contains(row['key'])),
-      db.bookmarks.synced(),
-      db.playlists.synced(),
-      db.playlistItems.synced(),
-      db.trackStates.synced(),
-      db.readingSessions.synced(),
-    ];
+  db.settings.synced(
+    localOnly: (row) => localOnlySettingKeys.contains(row['key']),
+  ),
+  db.bookmarks.synced(),
+  db.playlists.synced(),
+  db.playlistItems.synced(),
+  db.trackStates.synced(),
+  db.readingSessions.synced(),
+  db.hadithBookmarks.synced(),
+];
