@@ -17,9 +17,11 @@ class AdhkarScreen extends ConsumerWidget {
 
     return DefaultTabController(
       length: 2,
+      initialIndex: ref.read(adhkarTabProvider),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          const _FollowTabRequests(),
           // ── Header ──────────────────────────────────────────────────────────
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 20, 16, 12),
@@ -67,5 +69,46 @@ class AdhkarScreen extends ConsumerWidget {
         ],
       ),
     );
+  }
+}
+
+/// Invisible: moves the tabs when [adhkarTabProvider] changes (Home's
+/// "today's adhkar" card), and records the user's own tab choice there.
+class _FollowTabRequests extends ConsumerStatefulWidget {
+  const _FollowTabRequests();
+
+  @override
+  ConsumerState<_FollowTabRequests> createState() => _FollowTabRequestsState();
+}
+
+class _FollowTabRequestsState extends ConsumerState<_FollowTabRequests> {
+  TabController? _tabs;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _tabs?.removeListener(_record);
+    _tabs = DefaultTabController.of(context)..addListener(_record);
+  }
+
+  void _record() {
+    final i = _tabs!.index;
+    if (!_tabs!.indexIsChanging && ref.read(adhkarTabProvider) != i) {
+      ref.read(adhkarTabProvider.notifier).state = i;
+    }
+  }
+
+  @override
+  void dispose() {
+    _tabs?.removeListener(_record);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen<int>(adhkarTabProvider, (_, i) {
+      if (_tabs != null && _tabs!.index != i) _tabs!.animateTo(i);
+    });
+    return const SizedBox.shrink();
   }
 }
