@@ -4,6 +4,7 @@ import 'dart:convert';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:deen_audio/core/audio/queue_manager.dart';
+import 'package:deen_audio/core/models/track.dart';
 import 'package:deen_audio/features/downloads/data/download_repository.dart';
 import 'package:deen_audio/features/downloads/data/download_service.dart';
 import 'package:deen_audio/features/downloads/data/timings_fetcher.dart';
@@ -12,8 +13,10 @@ import 'package:deen_audio/features/quran/providers/quran_providers.dart';
 import 'package:deen_audio/features/recitation/data/recitation_finder.dart';
 import 'package:deen_audio/features/recitation/data/timings_repository.dart';
 import 'package:deen_audio/features/recitation/providers/recitation_controller.dart';
+import 'package:deen_audio/features/recitation/providers/recitation_notice.dart';
 import 'package:deen_audio/features/recitation/providers/recitation_providers.dart';
 import 'package:deen_audio/features/recitation/providers/reciter_providers.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/fake_download_server.dart';
@@ -249,6 +252,51 @@ void main() {
     );
     final t = await h.container.read(surahTimingsProvider.future);
     expect(t!.spans.map((s) => s.ayah), [1, 2, 3]);
+  });
+
+  group('notice', () {
+    Future<RecitationNotice?> noticeFor(
+      List<Track> tracks, {
+      bool timings = false,
+      AsyncValue<TimingsResult>? fetch,
+    }) async {
+      final h = RecitationHarness(tracks);
+      addTearDown(h.dispose);
+      if (timings) await h.saveTimings(fatihaTimings());
+      await h.ready();
+      if (fetch != null) {
+        h.container
+                .read(timingsFetchProvider('test-reciter-001').notifier)
+                .state =
+            fetch;
+      }
+      await h.container.read(surahTimingsProvider.future);
+      return h.container.read(recitationNoticeProvider);
+    }
+
+    test('says what is missing, and nothing when all is there', () async {
+      expect(await noticeFor([quranTrack(2)]), RecitationNotice.notDownloaded);
+      expect(
+        await noticeFor([
+          quranTrack(1, artist: 'Test Reciter', downloaded: false),
+        ]),
+        RecitationNotice.scannedOnly,
+      );
+      expect(await noticeFor([quranTrack(1)]), RecitationNotice.timingsMissing);
+      expect(
+        await noticeFor([
+          quranTrack(1),
+        ], fetch: const AsyncData(TimingsResult.audioMismatch)),
+        RecitationNotice.olderRecording,
+      );
+      expect(
+        await noticeFor([
+          quranTrack(1),
+        ], fetch: const AsyncData(TimingsResult.failed)),
+        RecitationNotice.timingsFailed,
+      );
+      expect(await noticeFor([quranTrack(1)], timings: true), isNull);
+    });
   });
 
   group('TimingsRepository', () {

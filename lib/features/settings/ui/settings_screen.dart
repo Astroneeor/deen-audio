@@ -7,6 +7,7 @@ import 'font_size_tile.dart';
 import 'theme_tile.dart';
 import 'library_folder_tile.dart';
 import 'location_tile.dart';
+import 'reciter_tile.dart';
 
 /// Settings screen — library folder, prayer location, Quran font size, about
 /// (with the content sources' attribution).
@@ -34,7 +35,10 @@ class SettingsScreen extends ConsumerWidget {
           const SizedBox(height: 24),
 
           // ── Quran ───────────────────────────────────────────────────────────
-          _section(context, 'Quran', [const FontSizeTile()]),
+          _section(context, 'Quran', [
+            const FontSizeTile(),
+            const DefaultReciterTile(),
+          ]),
           const SizedBox(height: 24),
 
           // ── About ────────────────────────────────────────────────────────────

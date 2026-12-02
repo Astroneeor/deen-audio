@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/sakina_tokens.dart';
+import '../../recitation/providers/recitation_providers.dart';
 import '../providers/quran_providers.dart';
 import 'ayah_reader.dart';
 import 'surah_list.dart';
@@ -18,6 +19,9 @@ class QuranScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Open the next surah when the recitation moves on to it.
+    ref.watch(recitationFollowProvider);
+
     // Restore last-read surah on first load.
     ref.listen(lastReadProvider, (_, next) {
       next.whenData((pos) {
