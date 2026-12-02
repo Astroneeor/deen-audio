@@ -16,8 +16,8 @@ class AudioPlayerService {
 
   final DeenAudioHandler _handler;
 
-  /// Volume / speed steps of the keyboard shortcuts.
-  static const volumeStep = 0.05;
+  /// Volume / speed steps of the keyboard shortcuts and menus.
+  static const volumeStep = 0.05, speedStep = 0.05;
 
   /// Where held arrow keys are heading; see [seekBy].
   Duration? _pendingSeek;

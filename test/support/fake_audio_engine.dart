@@ -24,6 +24,10 @@ class FakeAudioEngine implements AudioEngine {
   EngineProcessing _processing = EngineProcessing.idle;
   EngineLoop loop = EngineLoop.off;
 
+  /// Whether a seek reports its new position at once (a real player takes
+  /// a moment, and may report old positions first).
+  bool reportSeeks = true;
+
   @override
   Stream<Duration> get positionStream => _position.stream;
   @override
@@ -138,7 +142,7 @@ class FakeAudioEngine implements AudioEngine {
           : 'seek ${position.inSeconds} @$index',
     );
     if (index != null) _index.add(index);
-    _position.add(position);
+    if (reportSeeks) _position.add(position);
   }
 
   @override

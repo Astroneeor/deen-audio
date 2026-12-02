@@ -6,9 +6,80 @@ enum PlaybackShortcut {
   togglePlay, // Space
   seekForward, // →
   seekBackward, // ←
-  next, // N
+  next, // N, Shift+→
+  previous, // P, Shift+←
+  volumeUp, // ↑
+  volumeDown, // ↓
+  toggleMute, // M
   toggleShuffle, // S
+  cycleRepeat, // R
+  speedUp, // Shift+. (>)
+  speedDown, // Shift+, (<)
+  showHelp, // ?
 }
+
+/// The shortcuts as shown in the cheat sheet: keys, then what they do.
+const playbackShortcutHelp = <(String, String)>[
+  ('Space', 'Play / pause'),
+  ('← / →', 'Seek 10 seconds back / forward'),
+  ('P or Shift+←', 'Previous track'),
+  ('N or Shift+→', 'Next track'),
+  ('↑ / ↓', 'Volume up / down'),
+  ('M', 'Mute / unmute'),
+  ('S', 'Shuffle on / off'),
+  ('R', 'Repeat: off, all, one'),
+  ('Shift+. / Shift+,', 'Faster / slower (0.05×)'),
+  ('Ctrl+F or Ctrl+K', 'Search the Quran'),
+  ('?', 'Show these shortcuts'),
+];
+
+/// Shortcuts a held key repeats; the rest fire once per press.
+const _repeating = {
+  PlaybackShortcut.seekForward,
+  PlaybackShortcut.seekBackward,
+  PlaybackShortcut.volumeUp,
+  PlaybackShortcut.volumeDown,
+  PlaybackShortcut.speedUp,
+  PlaybackShortcut.speedDown,
+};
+
+/// The shortcut for [event], given whether Shift is held; null for other
+/// keys. Shifted punctuation can arrive as either key (`.` or `>`),
+/// depending on the platform and layout, so both are accepted.
+PlaybackShortcut? playbackShortcutFor(KeyEvent event, {required bool shift}) {
+  final k = event.logicalKey;
+  final ch = event.character;
+  if (k == LogicalKeyboardKey.question || ch == '?') {
+    return PlaybackShortcut.showHelp;
+  }
+  if (k == LogicalKeyboardKey.greater || ch == '>') {
+    return PlaybackShortcut.speedUp;
+  }
+  if (k == LogicalKeyboardKey.less || ch == '<') {
+    return PlaybackShortcut.speedDown;
+  }
+  if (shift) {
+    if (k == LogicalKeyboardKey.slash) return PlaybackShortcut.showHelp;
+    if (k == LogicalKeyboardKey.period) return PlaybackShortcut.speedUp;
+    if (k == LogicalKeyboardKey.comma) return PlaybackShortcut.speedDown;
+    if (k == LogicalKeyboardKey.arrowLeft) return PlaybackShortcut.previous;
+    if (k == LogicalKeyboardKey.arrowRight) return PlaybackShortcut.next;
+  }
+  return _plainKeys[k];
+}
+
+final _plainKeys = <LogicalKeyboardKey, PlaybackShortcut>{
+  LogicalKeyboardKey.space: PlaybackShortcut.togglePlay,
+  LogicalKeyboardKey.arrowRight: PlaybackShortcut.seekForward,
+  LogicalKeyboardKey.arrowLeft: PlaybackShortcut.seekBackward,
+  LogicalKeyboardKey.arrowUp: PlaybackShortcut.volumeUp,
+  LogicalKeyboardKey.arrowDown: PlaybackShortcut.volumeDown,
+  LogicalKeyboardKey.keyN: PlaybackShortcut.next,
+  LogicalKeyboardKey.keyP: PlaybackShortcut.previous,
+  LogicalKeyboardKey.keyM: PlaybackShortcut.toggleMute,
+  LogicalKeyboardKey.keyS: PlaybackShortcut.toggleShuffle,
+  LogicalKeyboardKey.keyR: PlaybackShortcut.cycleRepeat,
+};
 
 /// Listens for the app-wide playback keys around [child] and reports them
 /// through [onShortcut].
@@ -22,7 +93,7 @@ enum PlaybackShortcut {
 ///
 /// Otherwise the key is consumed, so it cannot *also* activate whichever
 /// button happens to hold keyboard focus or move focus around. Holding a key
-/// repeats seeking only.
+/// repeats seeking, volume and speed only.
 class PlaybackShortcutScope extends StatefulWidget {
   final ValueChanged<PlaybackShortcut> onShortcut;
   final Widget child;
@@ -38,14 +109,6 @@ class PlaybackShortcutScope extends StatefulWidget {
 }
 
 class _PlaybackShortcutScopeState extends State<PlaybackShortcutScope> {
-  static final _keys = <LogicalKeyboardKey, PlaybackShortcut>{
-    LogicalKeyboardKey.space: PlaybackShortcut.togglePlay,
-    LogicalKeyboardKey.arrowRight: PlaybackShortcut.seekForward,
-    LogicalKeyboardKey.arrowLeft: PlaybackShortcut.seekBackward,
-    LogicalKeyboardKey.keyN: PlaybackShortcut.next,
-    LogicalKeyboardKey.keyS: PlaybackShortcut.toggleShuffle,
-  };
-
   /// Never takes focus itself; it only sees keys bubbling up from [child].
   final _node = FocusNode(
     debugLabel: 'PlaybackShortcutScope',
@@ -82,10 +145,10 @@ class _PlaybackShortcutScopeState extends State<PlaybackShortcutScope> {
     if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
       return KeyEventResult.ignored;
     }
-    final shortcut = _keys[event.logicalKey];
+    final keyboard = HardwareKeyboard.instance;
+    final shortcut = playbackShortcutFor(event, shift: keyboard.isShiftPressed);
     if (shortcut == null) return KeyEventResult.ignored;
 
-    final keyboard = HardwareKeyboard.instance;
     if (keyboard.isControlPressed ||
         keyboard.isAltPressed ||
         keyboard.isMetaPressed) {
@@ -99,10 +162,9 @@ class _PlaybackShortcutScopeState extends State<PlaybackShortcutScope> {
       return KeyEventResult.ignored;
     }
 
-    final seeking =
-        shortcut == PlaybackShortcut.seekForward ||
-        shortcut == PlaybackShortcut.seekBackward;
-    if (event is KeyDownEvent || seeking) widget.onShortcut(shortcut);
+    if (event is KeyDownEvent || _repeating.contains(shortcut)) {
+      widget.onShortcut(shortcut);
+    }
     return KeyEventResult.handled;
   }
 

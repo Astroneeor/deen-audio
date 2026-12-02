@@ -56,8 +56,9 @@ Widget _app(
 }
 
 void main() {
-  testWidgets('keys map to playback shortcuts when nothing is in the way',
-      (tester) async {
+  testWidgets('keys map to playback shortcuts when nothing is in the way', (
+    tester,
+  ) async {
     final fired = <PlaybackShortcut>[];
     await tester.pumpWidget(_app(fired));
 
@@ -77,8 +78,9 @@ void main() {
     ]);
   });
 
-  testWidgets('typing in a text field never triggers shortcuts',
-      (tester) async {
+  testWidgets('typing in a text field never triggers shortcuts', (
+    tester,
+  ) async {
     final fired = <PlaybackShortcut>[];
     await tester.pumpWidget(_app(fired));
     await tester.tap(find.byKey(const Key('field')));
@@ -97,8 +99,9 @@ void main() {
     expect(fired, isEmpty);
   });
 
-  testWidgets('shortcuts are silent while a dialog is open, back afterwards',
-      (tester) async {
+  testWidgets('shortcuts are silent while a dialog is open, back afterwards', (
+    tester,
+  ) async {
     final fired = <PlaybackShortcut>[];
     await tester.pumpWidget(_app(fired));
     await tester.tap(find.text('dialog'));
@@ -114,8 +117,9 @@ void main() {
     expect(fired, [PlaybackShortcut.next]);
   });
 
-  testWidgets('shortcuts are silent while a bottom sheet is open',
-      (tester) async {
+  testWidgets('shortcuts are silent while a bottom sheet is open', (
+    tester,
+  ) async {
     final fired = <PlaybackShortcut>[];
     await tester.pumpWidget(_app(fired));
     await tester.tap(find.text('sheet'));
@@ -127,8 +131,9 @@ void main() {
     expect(fired, isEmpty);
   });
 
-  testWidgets('held keys repeat seeking only; modifier combos are ignored',
-      (tester) async {
+  testWidgets('held keys repeat seeking only; modifier combos are ignored', (
+    tester,
+  ) async {
     final fired = <PlaybackShortcut>[];
     await tester.pumpWidget(_app(fired));
 
@@ -151,8 +156,9 @@ void main() {
     expect(fired, isEmpty);
   });
 
-  testWidgets('a shortcut key does not also activate the focused button',
-      (tester) async {
+  testWidgets('a shortcut key does not also activate the focused button', (
+    tester,
+  ) async {
     final fired = <PlaybackShortcut>[];
     var pressed = 0;
     await tester.pumpWidget(_app(fired, onButton: () => pressed++));
@@ -162,9 +168,10 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.pump();
     expect(
-        FocusManager.instance.primaryFocus?.context
-            ?.findAncestorWidgetOfExactType<TextButton>(),
-        isNotNull);
+      FocusManager.instance.primaryFocus?.context
+          ?.findAncestorWidgetOfExactType<TextButton>(),
+      isNotNull,
+    );
 
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
@@ -179,14 +186,16 @@ void main() {
     expect(pressed, 0, reason: 'Space must only toggle playback');
   });
 
-  testWidgets('a focused slider keeps the arrow keys for itself',
-      (tester) async {
+  testWidgets('a focused slider keeps the arrow keys for itself', (
+    tester,
+  ) async {
     final fired = <PlaybackShortcut>[];
     final sliderFocus = FocusNode();
     addTearDown(sliderFocus.dispose);
     final moved = <double>[];
     await tester.pumpWidget(
-        _app(fired, sliderFocus: sliderFocus, onSlider: moved.add));
+      _app(fired, sliderFocus: sliderFocus, onSlider: moved.add),
+    );
     sliderFocus.requestFocus();
     await tester.pump();
 
@@ -194,5 +203,56 @@ void main() {
 
     expect(moved, isNotEmpty);
     expect(fired, isEmpty);
+  });
+
+  testWidgets('the wider set: previous, volume, mute, repeat, speed, help', (
+    tester,
+  ) async {
+    final fired = <PlaybackShortcut>[];
+    await tester.pumpWidget(_app(fired));
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyP);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyM);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyR);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.sendKeyEvent(LogicalKeyboardKey.period);
+    await tester.sendKeyEvent(LogicalKeyboardKey.comma);
+    await tester.sendKeyEvent(LogicalKeyboardKey.slash);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    // Unshifted punctuation is not a shortcut.
+    await tester.sendKeyEvent(LogicalKeyboardKey.period);
+
+    expect(fired, [
+      PlaybackShortcut.previous,
+      PlaybackShortcut.volumeUp,
+      PlaybackShortcut.volumeDown,
+      PlaybackShortcut.toggleMute,
+      PlaybackShortcut.cycleRepeat,
+      PlaybackShortcut.previous,
+      PlaybackShortcut.next,
+      PlaybackShortcut.speedUp,
+      PlaybackShortcut.speedDown,
+      PlaybackShortcut.showHelp,
+    ]);
+  });
+
+  testWidgets('held volume keys repeat; held R does not', (tester) async {
+    final fired = <PlaybackShortcut>[];
+    await tester.pumpWidget(_app(fired));
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowUp);
+    await tester.sendKeyRepeatEvent(LogicalKeyboardKey.arrowUp);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowUp);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.keyR);
+    await tester.sendKeyRepeatEvent(LogicalKeyboardKey.keyR);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.keyR);
+    expect(fired, [
+      PlaybackShortcut.volumeUp,
+      PlaybackShortcut.volumeUp,
+      PlaybackShortcut.cycleRepeat,
+    ]);
   });
 }

@@ -5,6 +5,7 @@ import '../../core/audio/audio_player_service.dart';
 import '../../core/theme/sakina_tokens.dart';
 import '../../features/library/ui/player_bar.dart';
 import '../../features/quran/ui/search/open_quran_search.dart';
+import 'playback_shortcut_actions.dart';
 import 'playback_shortcut_scope.dart';
 import 'sidebar.dart';
 
@@ -13,45 +14,31 @@ import 'sidebar.dart';
 ///   ──────────────────────
 ///   Persistent PlayerBar
 ///
-/// Also wires the global keyboard shortcuts (see [PlaybackShortcutScope] for
-/// when they are suppressed):
-///   Space      → play / pause
-///   ← / →      → seek ±10 s
-///   N           → next track
-///   S           → toggle shuffle
-///   Ctrl+F / K  → Quran search (see [QuranSearchShortcuts])
+/// Also wires the global keyboard shortcuts (listed in
+/// [playbackShortcutHelp], shown with "?"; see [PlaybackShortcutScope] for
+/// when they are suppressed) and Ctrl+F / K for Quran search (see
+/// [QuranSearchShortcuts]).
 class AppScaffold extends ConsumerWidget {
   final Widget child;
 
   const AppScaffold({super.key, required this.child});
 
-  void _onShortcut(WidgetRef ref, PlaybackShortcut shortcut) {
-    final svc = ref.read(audioPlayerServiceProvider);
-    final position = ref.read(positionProvider).valueOrNull ?? Duration.zero;
-
-    switch (shortcut) {
-      case PlaybackShortcut.togglePlay:
-        final playing =
-            ref.read(playbackStateProvider).valueOrNull?.playing ?? false;
-        playing ? svc.pause() : svc.resume();
-      case PlaybackShortcut.seekForward:
-        svc.seek(position + const Duration(seconds: 10));
-      case PlaybackShortcut.seekBackward:
-        final target = position - const Duration(seconds: 10);
-        svc.seek(target.isNegative ? Duration.zero : target);
-      case PlaybackShortcut.next:
-        svc.skipNext();
-      case PlaybackShortcut.toggleShuffle:
-        final shuffled =
-            ref.read(queueStateProvider).valueOrNull?.shuffleEnabled ?? false;
-        svc.setShuffleEnabled(!shuffled);
+  void _onShortcut(
+    BuildContext context,
+    WidgetRef ref,
+    PlaybackShortcut shortcut,
+  ) {
+    if (shortcut == PlaybackShortcut.showHelp) {
+      showPlaybackShortcutsSheet(context);
+      return;
     }
+    PlaybackShortcutActions(ref.read(audioPlayerServiceProvider)).run(shortcut);
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return QuranSearchShortcuts(child: PlaybackShortcutScope(
-      onShortcut: (shortcut) => _onShortcut(ref, shortcut),
+      onShortcut: (shortcut) => _onShortcut(context, ref, shortcut),
       child: Scaffold(
         backgroundColor: context.sk.bg,
         body: Column(

@@ -1,48 +1,22 @@
 import 'package:audio_service/audio_service.dart';
-// Flutter 3.24+ exports its own RepeatMode from repeating_animation_builder;
-// hide it so our queue_manager.dart's RepeatMode is unambiguous.
-import 'package:flutter/material.dart' hide RepeatMode;
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/audio/audio_player_service.dart';
-import '../../../core/audio/queue_manager.dart';
 import '../../../core/theme/sakina_tokens.dart';
 import 'player_bar_controls.dart';
+import 'player_bar_extras.dart';
 
 /// Persistent bottom player bar shown on every screen via [AppScaffold].
-class PlayerBar extends ConsumerStatefulWidget {
+///
+/// Watches nothing itself: track info, the transport buttons, the seek row
+/// and the extras each watch only what they show, so a position tick
+/// repaints the seek row alone.
+class PlayerBar extends StatelessWidget {
   const PlayerBar({super.key});
 
   @override
-  ConsumerState<PlayerBar> createState() => _PlayerBarState();
-}
-
-class _PlayerBarState extends ConsumerState<PlayerBar> {
-  /// Non-null only while the user is actively dragging the seek slider.
-  double? _seekDrag;
-
-  @override
   Widget build(BuildContext context) {
-    final playback = ref.watch(playbackStateProvider).valueOrNull;
-    final track = ref.watch(currentTrackProvider).valueOrNull;
-    final position = ref.watch(positionProvider).valueOrNull ?? Duration.zero;
-    final duration = ref.watch(durationProvider).valueOrNull ?? Duration.zero;
-    final volume = ref.watch(volumeProvider).valueOrNull ?? 1.0;
-    final queue =
-        ref.watch(queueStateProvider).valueOrNull ?? const QueueState();
-
-    final isPlaying = playback?.playing ?? false;
-    final isLoading =
-        playback?.processingState == AudioProcessingState.loading ||
-        playback?.processingState == AudioProcessingState.buffering;
-    final hasTrack = track != null;
-    final svc = ref.read(audioPlayerServiceProvider);
-
-    // While dragging, show the dragged position; otherwise show stream position.
-    final displayPos = _seekDrag != null
-        ? Duration(milliseconds: (_seekDrag! * duration.inMilliseconds).round())
-        : position;
-
     return Container(
       color: context.sk.surface,
       child: Column(
@@ -54,53 +28,20 @@ class _PlayerBarState extends ConsumerState<PlayerBar> {
             child: Row(
               children: [
                 // ── Left: track info ─────────────────────────────────────────
-                Expanded(flex: 3, child: _TrackInfo(track: track)),
-
-                // ── Centre: controls + seek ───────────────────────────────────
-                Expanded(
-                  flex: 5,
-                  child: PlayerBarControls(
-                    isPlaying: isPlaying,
-                    isLoading: isLoading,
-                    hasTrack: hasTrack,
-                    position: displayPos,
-                    duration: duration,
-                    seekValue: _seekDrag,
-                    onPlayPause: hasTrack
-                        ? () => isPlaying ? svc.pause() : svc.resume()
-                        : null,
-                    onSkipPrev: hasTrack ? svc.skipPrevious : null,
-                    onSkipNext: hasTrack ? svc.skipNext : null,
-                    onSeekChanged: (v) => setState(() => _seekDrag = v),
-                    onSeekEnd: (v) {
-                      setState(() => _seekDrag = null);
-                      svc.seek(
-                        Duration(
-                          milliseconds: (v * duration.inMilliseconds).round(),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-
-                // ── Right: shuffle / repeat / volume ──────────────────────────
                 Expanded(
                   flex: 3,
-                  child: PlayerBarExtras(
-                    volume: volume,
-                    shuffleEnabled: queue.shuffleEnabled,
-                    repeatMode: queue.repeatMode,
-                    onVolumeChanged: svc.setVolume,
-                    onShuffleTap: () =>
-                        svc.setShuffleEnabled(!queue.shuffleEnabled),
-                    onRepeatTap: () {
-                      final next =
-                          RepeatMode.values[(queue.repeatMode.index + 1) %
-                              RepeatMode.values.length];
-                      svc.setRepeatMode(next);
-                    },
+                  child: Consumer(
+                    builder: (context, ref, _) => _TrackInfo(
+                      track: ref.watch(currentTrackProvider).valueOrNull,
+                    ),
                   ),
                 ),
+
+                // ── Centre: controls + seek ───────────────────────────────────
+                const Expanded(flex: 5, child: PlayerBarControls()),
+
+                // ── Right: speed / sleep / shuffle / repeat / volume ─────────
+                const Expanded(flex: 4, child: PlayerBarExtras()),
               ],
             ),
           ),
