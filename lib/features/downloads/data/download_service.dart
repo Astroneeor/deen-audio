@@ -44,6 +44,7 @@ class DownloadService {
 
   /// Store roots: downloaded audio, and content files (hadith, …).
   static const audioDir = 'audio', contentDir = 'content';
+
   /// The store directory holding [pack]'s files.
   static String dirFor(CatalogPack pack) =>
       '${pack.kind.isImported ? contentDir : audioDir}/${pack.id}';

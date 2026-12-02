@@ -84,7 +84,7 @@ class ContentPackInstaller {
       await for (final chunk in _files.openRead(relativePath)) {
         bytes.add(chunk);
       }
-      var data = await _parse(pack, bytes.takeBytes());
+      var data = await _parse(_runner, pack, bytes.takeBytes());
       if (pack.format == PackFormat.hadeethencCsv) {
         _set(pack.id, const InstallProgress(InstallPhase.categories));
         final (categories, links) = await _categories().fetch(
@@ -124,11 +124,16 @@ class ContentPackInstaller {
     }
   }
 
-  Future<HadithImport> _parse(CatalogPack pack, Uint8List bytes) {
+  /// Static, so the isolate closures capture only plain values.
+  static Future<HadithImport> _parse(
+    BackgroundRunner runner,
+    CatalogPack pack,
+    Uint8List bytes,
+  ) {
     final id = pack.id, title = pack.title, titleAr = pack.titleArabic;
     final language = pack.language ?? 'en', version = pack.version ?? '';
     return switch (pack.format) {
-      PackFormat.hadeethencCsv => _runner(
+      PackFormat.hadeethencCsv => runner(
         () => HadeethEncParser.parse(
           utf8.decode(bytes),
           collectionId: id,
@@ -136,7 +141,7 @@ class ContentPackInstaller {
           language: language,
         ),
       ),
-      PackFormat.fawazEdition => _runner(
+      PackFormat.fawazEdition => runner(
         () => FawazEditionParser.parse(
           utf8.decode(bytes),
           collectionId: id,

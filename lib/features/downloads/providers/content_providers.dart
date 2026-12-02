@@ -28,9 +28,8 @@ final contentPackInstallerProvider = Provider<ContentPackInstaller>((ref) {
     files: ref.watch(fileStoreProvider),
     hadith: ref.watch(hadithImporterProvider),
     store: ref.watch(contentPackStoreProvider),
-    categories: () => HadeethEncCategoryFetcher(
-      client: ref.read(downloadHttpClientProvider),
-    ),
+    categories: () =>
+        HadeethEncCategoryFetcher(client: ref.read(downloadHttpClientProvider)),
   );
   ref.onDispose(installer.dispose);
   return installer;

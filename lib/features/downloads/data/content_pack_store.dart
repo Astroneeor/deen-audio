@@ -13,11 +13,9 @@ class ContentPackStore {
   final DateTime Function() _now;
 
   /// Every installed pack, live.
-  Stream<List<InstalledPack>> watchAll() =>
-      (_db.select(_db.contentPacks)
-            ..orderBy([(t) => OrderingTerm.asc(t.title)]))
-          .map(_pack)
-          .watch();
+  Stream<List<InstalledPack>> watchAll() => (_db.select(
+    _db.contentPacks,
+  )..orderBy([(t) => OrderingTerm.asc(t.title)])).map(_pack).watch();
 
   Future<List<InstalledPack>> all() =>
       _db.select(_db.contentPacks).map(_pack).get();
@@ -65,16 +63,13 @@ class ContentPackStore {
     String id, {
     String? latestVersion,
     String? syncToken,
-  }) =>
-      (_db.update(_db.contentPacks)..where((t) => t.id.equals(id))).write(
-        ContentPacksCompanion(
-          checkedAt: Value(_now().toUtc()),
-          latestVersion: Value(latestVersion),
-          syncToken: syncToken == null
-              ? const Value.absent()
-              : Value(syncToken),
-        ),
-      );
+  }) => (_db.update(_db.contentPacks)..where((t) => t.id.equals(id))).write(
+    ContentPacksCompanion(
+      checkedAt: Value(_now().toUtc()),
+      latestVersion: Value(latestVersion),
+      syncToken: syncToken == null ? const Value.absent() : Value(syncToken),
+    ),
+  );
 
   Future<void> remove(String id) =>
       (_db.delete(_db.contentPacks)..where((t) => t.id.equals(id))).go();

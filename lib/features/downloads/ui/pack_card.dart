@@ -6,6 +6,7 @@ import '../data/catalog.dart';
 import '../providers/download_actions.dart';
 import '../providers/download_providers.dart';
 import '../providers/pack_view.dart';
+import 'content_pack_status.dart';
 import 'pack_files_sheet.dart';
 import 'pack_menu.dart';
 
@@ -66,6 +67,7 @@ class PackCard extends ConsumerWidget {
                   '${progress.done} of ${progress.total} ${packUnit(pack)}',
                   style: TextStyle(color: context.sk.textMuted, fontSize: 12),
                 ),
+                if (pack.kind.isImported) ContentPackStatus(pack: pack),
                 if (failure != null) ...[
                   const SizedBox(height: 4),
                   Text(
