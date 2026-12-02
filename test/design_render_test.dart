@@ -39,6 +39,7 @@ import 'package:deen_audio/features/playlists/providers/playlist_providers.dart'
 import 'package:deen_audio/features/quran/providers/bookmark_providers.dart';
 import 'package:deen_audio/features/quran/providers/quran_providers.dart';
 import 'package:deen_audio/features/quran/providers/quran_search_providers.dart';
+import 'package:deen_audio/features/quran/ui/ayah_reader_header.dart';
 import 'package:deen_audio/features/reading/data/reading_session_tracker.dart';
 import 'package:deen_audio/features/reading/providers/reading_providers.dart';
 import 'package:deen_audio/features/recitation/data/recitation_finder.dart';
@@ -604,6 +605,25 @@ void main() {
           theme: t,
           rec: _Rec.reciting,
           extra: _playerExtras,
+        );
+        // At 1200 px the running hifz loop collapses to an icon: the surah
+        // name is shown in full, and with the real fonts (DESIGN_RENDER=1;
+        // the default test font's glyphs are far wider) so is the reciting
+        // label.
+        for (final label in ['Al-Faatiha', if (_write) 'Reciting ayah 3']) {
+          final text = find.descendant(
+            of: find.byType(AyahReaderHeader),
+            matching: find.text(label),
+          );
+          expect(
+            tester.renderObject<RenderParagraph>(text).didExceedMaxLines,
+            isFalse,
+            reason: label,
+          );
+        }
+        expect(
+          find.byTooltip('Repeating Ayah 3 · 2/5. Click to stop'),
+          findsOneWidget,
         );
         await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
         await tester.sendKeyEvent(LogicalKeyboardKey.slash);

@@ -11,9 +11,12 @@ import 'hifz_dialog.dart';
 /// Reader header control for hifz repeat: while no loop runs, a repeat
 /// button with quick picks for the ayah being recited and a custom range;
 /// while one runs, what is repeating and a stop button. Hidden when the
-/// open surah's recitation has no ayah timings.
+/// open surah's recitation has no ayah timings. [compact] (a narrow reader
+/// header) shows a running loop as one icon, its details in the tooltip.
 class HifzControls extends ConsumerWidget {
-  const HifzControls({super.key});
+  const HifzControls({super.key, this.compact = false});
+
+  final bool compact;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -21,7 +24,9 @@ class HifzControls extends ConsumerWidget {
     final loop = ref.watch(hifzControllerProvider);
     if (timings == null || timings.spans.isEmpty) return const SizedBox();
     final hifz = ref.read(hifzControllerProvider.notifier);
-    if (loop != null) return _ActiveLoop(loop: loop, onStop: hifz.stop);
+    if (loop != null) {
+      return _ActiveLoop(loop: loop, onStop: hifz.stop, compact: compact);
+    }
 
     final ayahs = [for (final s in timings.spans) s.ayah];
     return Builder(
@@ -70,12 +75,18 @@ class HifzControls extends ConsumerWidget {
   );
 }
 
-/// "Ayah 3 · 2/5" (or "Ayahs 2–4 · play 3"), with a stop button.
+/// "Ayah 3 · 2/5" (or "Ayahs 2–4 · play 3"), with a stop button; when
+/// [compact], only the repeat icon (tooltip "Repeating …", click stops).
 class _ActiveLoop extends StatelessWidget {
-  const _ActiveLoop({required this.loop, required this.onStop});
+  const _ActiveLoop({
+    required this.loop,
+    required this.onStop,
+    this.compact = false,
+  });
 
   final HifzLoop loop;
   final VoidCallback onStop;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -87,14 +98,28 @@ class _ActiveLoop extends StatelessWidget {
     final count = loop.times == null
         ? 'play $play'
         : '${play.clamp(1, loop.times!)}/${loop.times}';
+    final frame = BoxDecoration(
+      color: sk.raised,
+      borderRadius: SakinaShape.radius,
+      border: Border.all(color: sk.brass),
+    );
+    if (compact) {
+      return DecoratedBox(
+        decoration: frame,
+        child: PlayerButton(
+          tooltip: 'Repeating $what · $count. Click to stop',
+          icon: Icons.repeat_on_rounded,
+          iconSize: 16,
+          size: 30,
+          active: true,
+          onPressed: onStop,
+        ),
+      );
+    }
     return Container(
       height: 32,
       padding: const EdgeInsets.only(left: SakinaShape.space2),
-      decoration: BoxDecoration(
-        color: sk.raised,
-        borderRadius: SakinaShape.radius,
-        border: Border.all(color: sk.brass),
-      ),
+      decoration: frame,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
