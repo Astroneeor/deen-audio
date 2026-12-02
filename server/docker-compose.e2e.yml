@@ -1,0 +1,14 @@
+# Local test overlay: catches the code emails in Mailpit instead of sending
+# them (web UI and API on 127.0.0.1:54381). Used by
+# test/sync_supabase_e2e_test.dart; see README.md, "Testing the stack".
+services:
+  mailpit:
+    image: axllent/mailpit:v1.21
+    ports:
+      - 127.0.0.1:54381:8025
+  auth:
+    environment:
+      GOTRUE_SMTP_HOST: mailpit
+      GOTRUE_SMTP_PORT: "1025"
+      GOTRUE_SMTP_USER: ""
+      GOTRUE_SMTP_PASS: ""
