@@ -13,8 +13,25 @@ import 'hadith_import.dart';
 /// Only the Arabic editions are used (the English ones are copies of
 /// commercial translations). Sections become categories; the scholars'
 /// grades are kept with their names. Entries without text are skipped.
+/// With [searchJson] (the same collection's no-diacritics edition,
+/// `ara-*1`), its text is what Arabic search indexes, matched by number.
 class FawazEditionParser {
   FawazEditionParser._();
+
+  /// hadithnumber → text of an edition (for the search edition).
+  static Map<String, String> _texts(String json) {
+    final root = jsonDecode(json);
+    final list = root is Map<String, dynamic> ? root['hadiths'] : null;
+    if (list is! List)
+      throw const FormatException('Search edition: no hadiths');
+    return {
+      for (final raw in list)
+        if (raw is Map<String, dynamic>)
+          if ((_number(raw['hadithnumber']), nonEmpty(raw['text'] as String?))
+              case (final n?, final t?))
+            n: t,
+    };
+  }
 
   static HadithImport parse(
     String json, {
@@ -22,7 +39,11 @@ class FawazEditionParser {
     required String title,
     String? titleArabic,
     required String version,
+    String? searchJson,
   }) {
+    final search = searchJson == null
+        ? const <String, String>{}
+        : _texts(searchJson);
     final root = jsonDecode(json);
     if (root is! Map<String, dynamic>) {
       throw const FormatException('Edition root must be an object');
@@ -60,6 +81,7 @@ class FawazEditionParser {
             ],
           ),
           rows.length,
+          searchTextArabic: search[number],
         ),
       );
       if (section != null && section > 0) {

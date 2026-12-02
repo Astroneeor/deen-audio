@@ -1,6 +1,5 @@
 import 'package:flutter/services.dart';
 
-import '../../../core/config/content_flags.dart';
 import 'catalog.dart';
 
 /// Where the download catalog comes from. This step ships the bundled one
@@ -10,16 +9,13 @@ abstract class CatalogLoader {
 }
 
 /// Loads the catalog bundled at [assetPath], followed by the packs of
-/// [extraAssets] (by default the six-book hadith packs, only when
-/// [ContentFlags.sixBookPacks] is on).
+/// [extraAssets] (none by default; for packs kept apart behind a flag).
 class AssetCatalogLoader implements CatalogLoader {
   const AssetCatalogLoader({
     this.assetPath = 'assets/catalog/catalog.json',
-    this.extraAssets = const [if (ContentFlags.sixBookPacks) sixBooksAsset],
+    this.extraAssets = const [],
     this.bundle,
   });
-
-  static const sixBooksAsset = 'assets/catalog/catalog_six_books.json';
 
   final String assetPath;
   final List<String> extraAssets;

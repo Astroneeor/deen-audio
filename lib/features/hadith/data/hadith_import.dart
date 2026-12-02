@@ -21,10 +21,12 @@ class CategoryImport {
 /// A hadith to import, with its search text already folded (so the costly
 /// part runs on the parsing isolate, not the UI isolate).
 class HadithImportRow {
-  HadithImportRow(this.hadith, this.sortOrder)
+  /// [searchTextArabic], when given, is indexed for Arabic search instead
+  /// of the displayed text (e.g. an edition without diacritics).
+  HadithImportRow(this.hadith, this.sortOrder, {String? searchTextArabic})
     : searchArabic = [
         hadith.titleArabic,
-        hadith.textArabic,
+        searchTextArabic ?? hadith.textArabic,
       ].whereType<String>().map(arabicIndexText).join(' '),
       searchEnglish = [
         hadith.title,

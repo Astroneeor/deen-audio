@@ -51,7 +51,8 @@ class Catalog {
   /// missing or outside 1–114, or a `timingsUrl` that is not http(s) or is
   /// on a file that is not a reciter file. An imported pack
   /// ([PackKind.isImported]) needs a version, attribution, a known format and
-  /// exactly one file; update URLs must contain `{version}`.
+  /// one file (an Arabic edition may add a second, its search edition);
+  /// update URLs must contain `{version}`.
   static Catalog parse(String json) {
     final root = jsonDecode(json);
     if (root is! Map<String, dynamic>) {
@@ -83,8 +84,14 @@ class Catalog {
       if (formatName != null && format.isEmpty) {
         throw FormatException('Pack $id: unknown format');
       }
-      if (imported && files.length != 1) {
-        throw FormatException('Pack $id: an imported pack has one file');
+      // One file; an Arabic edition may add its no-diacritics edition
+      // second, used only for search.
+      final maxFiles = format.firstOrNull == PackFormat.fawazEdition ? 2 : 1;
+      if (imported && (files.isEmpty || files.length > maxFiles)) {
+        throw FormatException(
+          'Pack $id: an imported pack has one file'
+          '${maxFiles == 2 ? ' (plus an optional search edition)' : ''}',
+        );
       }
       packs.add(
         CatalogPack(

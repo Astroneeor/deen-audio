@@ -63,9 +63,14 @@ final downloadServiceProvider = FutureProvider<DownloadService>((ref) async {
     catalog: catalog,
     onFileDone: (pack, file, path) {
       _logged(registerDownloadedFile(library(), pack, file, path));
-      // Hadith packs are imported into the content tables once downloaded.
+      // Hadith packs are imported into the content tables once all their
+      // files are downloaded.
       if (pack.kind.isImported) {
-        _logged(ref.read(contentPackInstallerProvider).install(pack, path));
+        _logged(
+          ref
+              .read(contentPackInstallerProvider)
+              .installWhenComplete(pack, (f) => DownloadService.pathFor(pack, f)),
+        );
       }
     },
     onFileRemoved: (file) {

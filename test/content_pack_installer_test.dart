@@ -11,6 +11,7 @@ import 'package:deen_audio/features/downloads/data/download_service.dart';
 import 'package:deen_audio/features/hadith/data/hadeethenc_categories.dart';
 import 'package:deen_audio/features/hadith/data/hadith_importer.dart';
 import 'package:deen_audio/features/hadith/data/hadith_repository.dart';
+import 'package:deen_audio/features/quran/data/search_query.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -103,6 +104,66 @@ void main() {
   tearDown(() async {
     await installer.dispose();
     await db.close();
+  });
+
+  test('an Arabic pack imports once both editions are there, searching '
+      'the no-diacritics one and keeping the grades', () async {
+    final pack = CatalogPack(
+      id: 'fawaz-ara-test',
+      kind: PackKind.hadithCollection,
+      title: 'Test',
+      sourceName: 'fawazahmed0/hadith-api',
+      sourceUrl: 'https://github.com/fawazahmed0/hadith-api',
+      version: 'df57907',
+      attribution: 'fawazahmed0/hadith-api (Unlicense)',
+      language: 'ar',
+      format: PackFormat.fawazEdition,
+      files: [
+        for (final n in ['ara-test', 'ara-test1'])
+          CatalogFile(
+            id: n,
+            title: n,
+            url: Uri.parse('https://cdn.example/$n.min.json'),
+            fileName: '$n.min.json',
+          ),
+      ],
+    );
+    String edition(String text) => jsonEncode({
+      'metadata': {
+        'name': 'Test',
+        'sections': {'1': 'Book'},
+      },
+      'hadiths': [
+        {
+          'hadithnumber': 1,
+          'text': text,
+          'grades': [
+            {'name': 'Al-Albani', 'grade': 'Sahih'},
+          ],
+          'reference': {'book': 1, 'hadith': 1},
+        },
+      ],
+    });
+    String at(CatalogFile f) => DownloadService.pathFor(pack, f);
+    Future<void> put(CatalogFile f, String text) async {
+      final sink = await files.openAppend(at(f));
+      sink.add(utf8.encode(edition(text)));
+      await sink.close();
+    }
+
+    await put(pack.files.first, 'إِنَّمَا الأَعْمَالُ');
+    await installer.installWhenComplete(pack, at);
+    expect(await store.get(pack.id), isNull, reason: 'search edition missing');
+
+    await put(pack.files.last, 'انما الاعمال بالنيات');
+    await installer.installWhenComplete(pack, at);
+    final repo = HadithRepository(db);
+    final h = (await repo.byKey('fawaz-ara-test:1'))!;
+    expect(h.textArabic, 'إِنَّمَا الأَعْمَالُ', reason: 'shown as published');
+    expect(h.grades.single.scholar, 'Al-Albani');
+    // Only the search edition has this word.
+    final hits = await repo.search(QuranSearchQuery.parse('بالنيات'));
+    expect(hits.map((x) => x.key), ['fawaz-ara-test:1']);
   });
 
   test('content packs are stored under content/, audio under audio/', () {

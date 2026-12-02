@@ -79,7 +79,7 @@ class ContentPackActions {
   /// or interrupted import).
   Future<void> reinstall(CatalogPack pack) => _ref
       .read(contentPackInstallerProvider)
-      .install(pack, DownloadService.pathFor(pack, pack.files.single));
+      .installWhenComplete(pack, (f) => DownloadService.pathFor(pack, f));
 
   /// Checks the pack's source for a newer version.
   Future<UpdateCheck> checkForUpdate(InstalledPack pack) =>

@@ -63,8 +63,8 @@ const appCredits = [
   ),
   Credit(
     'Hadith AR',
-    'fawazahmed0/hadith-api · The Unlicense (public domain) · downloaded '
-        'on request',
+    'fawazahmed0/hadith-api (Unlicense) · the six books, Muwatta Malik, '
+        'Nawawi 40 and Qudsi 40 in Arabic, downloaded on request',
     'https://github.com/fawazahmed0/hadith-api',
   ),
   Credit(

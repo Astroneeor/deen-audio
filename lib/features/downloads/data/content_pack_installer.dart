@@ -70,21 +70,48 @@ class ContentPackInstaller {
   /// Imports [pack] from the file at [relativePath] in the store. A second
   /// call while one runs returns the running import. Never throws: a failure
   /// is reported through [progress] and logged.
-  Future<void> install(CatalogPack pack, String relativePath) =>
-      _running[pack.id] ??= _install(pack, relativePath).whenComplete(() {
+  Future<void> install(
+    CatalogPack pack,
+    String relativePath, {
+    String? searchPath,
+  }) => _running[pack.id] ??= _install(pack, relativePath, searchPath)
+      .whenComplete(() {
         // Not `=> remove(...)`: that returns this very future, and
         // whenComplete would wait on it forever.
         _running.remove(pack.id);
       });
 
-  Future<void> _install(CatalogPack pack, String relativePath) async {
+  /// Imports [pack] once every one of its files is downloaded (the files
+  /// at [pathOf]); does nothing while one is still missing.
+  Future<void> installWhenComplete(
+    CatalogPack pack,
+    String Function(CatalogFile file) pathOf,
+  ) async {
+    final paths = [for (final f in pack.files) pathOf(f)];
+    for (final p in paths) {
+      if (!await _files.exists(p)) return;
+    }
+    await install(pack, paths.first, searchPath: paths.elementAtOrNull(1));
+  }
+
+  Future<Uint8List> _read(String path) async {
+    final bytes = BytesBuilder(copy: false);
+    await for (final chunk in _files.openRead(path)) {
+      bytes.add(chunk);
+    }
+    return bytes.takeBytes();
+  }
+
+  Future<void> _install(
+    CatalogPack pack,
+    String relativePath,
+    String? searchPath,
+  ) async {
     try {
       _set(pack.id, const InstallProgress(InstallPhase.parsing));
-      final bytes = BytesBuilder(copy: false);
-      await for (final chunk in _files.openRead(relativePath)) {
-        bytes.add(chunk);
-      }
-      var data = await _parse(_runner, pack, bytes.takeBytes());
+      final main = await _read(relativePath);
+      final search = searchPath == null ? null : await _read(searchPath);
+      var data = await _parse(_runner, pack, main, search);
       if (pack.format == PackFormat.hadeethencCsv) {
         _set(pack.id, const InstallProgress(InstallPhase.categories));
         final (categories, links) = await _categories().fetch(
@@ -129,6 +156,7 @@ class ContentPackInstaller {
     BackgroundRunner runner,
     CatalogPack pack,
     Uint8List bytes,
+    Uint8List? searchBytes,
   ) {
     final id = pack.id, title = pack.title, titleAr = pack.titleArabic;
     final language = pack.language ?? 'en', version = pack.version ?? '';
@@ -148,6 +176,7 @@ class ContentPackInstaller {
           title: title,
           titleArabic: titleAr,
           version: version,
+          searchJson: searchBytes == null ? null : utf8.decode(searchBytes),
         ),
       ),
       null => throw ArgumentError('Pack ${pack.id} has no format'),

@@ -157,6 +157,36 @@ void main() {
     );
   });
 
+  test('only an Arabic edition pack may add a second (search) file', () {
+    String pack(String format, int files) => editedFixture((j) {
+      final pack = (j['packs'] as List).last as Map<String, dynamic>;
+      final list = pack['files'] as List;
+      final first = Map<String, dynamic>.of(list.first as Map<String, dynamic>);
+      pack.addAll({
+        'kind': 'hadithCollection',
+        'version': '1',
+        'attribution': 'Source',
+        'format': format,
+        'files': [
+          for (var i = 0; i < files; i++)
+            {...first, 'id': 'f$i', 'fileName': 'f$i.json'},
+        ],
+      });
+    });
+    expect(
+      Catalog.parse(pack('fawaz-edition', 2)).packs.last.files,
+      hasLength(2),
+    );
+    expect(
+      () => Catalog.parse(pack('fawaz-edition', 3)),
+      throwsFormatException,
+    );
+    expect(
+      () => Catalog.parse(pack('hadeethenc-csv', 2)),
+      throwsFormatException,
+    );
+  });
+
   group('bundled assets/catalog/catalog.json', () {
     late Catalog bundled;
     setUpAll(
@@ -168,8 +198,11 @@ void main() {
     test('parses, holds reciter and hadith packs with attribution', () {
       expect(bundled.packs, isNotEmpty);
       for (final p in bundled.packs) {
-        expect(p.kind, isIn([PackKind.quranReciter, PackKind.hadithCollection]),
-            reason: p.id);
+        expect(
+          p.kind,
+          isIn([PackKind.quranReciter, PackKind.hadithCollection]),
+          reason: p.id,
+        );
         expect(p.sourceName, isNotEmpty);
         expect(Uri.parse(p.sourceUrl).isScheme('https'), isTrue);
         expect(p.licenceNote, isNotEmpty, reason: p.id);
@@ -185,26 +218,45 @@ void main() {
         expect(p.version, isNotEmpty, reason: p.id);
         expect(p.attribution, isNotEmpty, reason: p.id);
         expect(p.format, isNotNull, reason: p.id);
-        expect(p.files.single.checksumAlgo, 'sha256', reason: p.id);
-        expect(p.files.single.url.isScheme('https'), isTrue, reason: p.id);
+        for (final f in p.files) {
+          expect(f.checksumAlgo, 'sha256', reason: f.id);
+          expect(f.url.isScheme('https'), isTrue, reason: f.id);
+        }
       }
       final henc = bundled.pack('hadeethenc-en')!;
       expect(henc.updateCheckUrl, contains('{version}'));
       expect(henc.files.single.url.toString(), contains('v${henc.version}'));
     });
 
-    test('the six books stay out of catalog.json (behind a flag)', () {
-      final six = Catalog.parse(
-        File(AssetCatalogLoader.sixBooksAsset).readAsStringSync(),
-      );
-      expect(six.packs, hasLength(7));
-      for (final p in six.packs) {
-        expect(bundled.pack(p.id), isNull, reason: p.id);
+    test('the Arabic collections are pinned, with their search editions', () {
+      const commit = 'df57907be35291c91ad6a6691180e22ca9920784';
+      for (final name in [
+        'bukhari',
+        'muslim',
+        'abudawud',
+        'tirmidhi',
+        'nasai',
+        'ibnmajah',
+        'malik',
+        'nawawi',
+        'qudsi',
+      ]) {
+        final p = bundled.pack('fawaz-ara-$name')!;
         expect(p.language, 'ar');
+        expect(p.attribution, 'fawazahmed0/hadith-api (Unlicense)');
+        expect(p.files.map((f) => f.url.path.split('/').last), [
+          'ara-$name.min.json',
+          'ara-${name}1.min.json',
+        ]);
+        for (final f in p.files) {
+          expect(f.url.toString(), contains('@$commit/'), reason: f.id);
+        }
       }
-      expect(Catalog.merge(bundled, six).packs, hasLength(
-        bundled.packs.length + 7,
-      ));
+      expect(
+        bundled.packs.where((p) => p.id.startsWith('fawaz-eng')),
+        isEmpty,
+        reason: 'English editions stay out',
+      );
       expect(() => Catalog.merge(bundled, bundled), throwsFormatException);
     });
 

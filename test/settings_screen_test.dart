@@ -170,7 +170,7 @@ void main() {
       'Hisn al-Muslim',
       'وقف لله تعالى',
       'HadeethEnc.com',
-      'The Unlicense',
+      'fawazahmed0/hadith-api (Unlicense)',
       'Noto Naskh Arabic',
     ]) {
       expect(find.textContaining(source), findsOneWidget, reason: source);
