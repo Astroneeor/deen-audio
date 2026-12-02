@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/theme/app_theme.dart';
 import '../features/downloads/providers/download_providers.dart';
+import '../features/prayer/providers/athan_providers.dart';
 import '../features/settings/providers/settings_providers.dart';
 import 'router.dart';
 
@@ -16,6 +17,8 @@ class DeenAudioApp extends ConsumerWidget {
     // unfinished by the last session as paused (starting nothing) and keeps
     // the Library in step with finished downloads. Failures are logged.
     startDownloadService(ref);
+    // Prayer alerts run while the app is open (in a window or the tray).
+    startAthanAlerts(ref, openPrayerScreen: () => router.go(AppRoutes.prayer));
     return MaterialApp.router(
       title: 'Deen Audio',
       theme: AppTheme.manuscript,

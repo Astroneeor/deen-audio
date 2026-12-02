@@ -25,7 +25,7 @@ final prayerScheduleProvider = Provider<PrayerSchedule?>((ref) {
 
   final now = ref.watch(clockProvider)();
   final coords = Coordinates(loc.latitude!, loc.longitude!);
-  final params = _calcParams(loc.calculationMethod);
+  final params = calculationParameters(loc.calculationMethod);
 
   PrayerSchedule? schedule;
   try {
@@ -63,7 +63,8 @@ final qiblahDirectionProvider = Provider<double?>((ref) {
 });
 
 /// Maps a persisted method id (see [prayerCalculationMethods]) to adhan.
-CalculationParameters _calcParams(String method) {
+/// Shared by the schedule and the athan alerts.
+CalculationParameters calculationParameters(String method) {
   switch (method) {
     case 'northAmerica':
       return CalculationMethod.north_america.getParameters();
