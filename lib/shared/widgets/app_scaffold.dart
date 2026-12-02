@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/audio/audio_player_service.dart';
 import '../../core/theme/sakina_tokens.dart';
 import '../../features/library/ui/player_bar.dart';
+import '../../features/now_playing/ui/now_playing_layer.dart';
 import '../../features/quran/ui/search/open_quran_search.dart';
 import 'playback_shortcut_scope.dart';
 import 'sidebar.dart';
@@ -61,7 +62,7 @@ class AppScaffold extends ConsumerWidget {
                 children: [
                   const Sidebar(),
                   VerticalDivider(width: 1, color: context.sk.rule),
-                  Expanded(child: child),
+                  Expanded(child: NowPlayingLayer(child: child)),
                 ],
               ),
             ),

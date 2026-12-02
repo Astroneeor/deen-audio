@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/audio/audio_player_service.dart';
 import '../../../core/audio/queue_manager.dart';
 import '../../../core/theme/sakina_tokens.dart';
+import '../../now_playing/ui/now_playing_layer.dart';
 import 'player_bar_controls.dart';
 
 /// Persistent bottom player bar shown on every screen via [AppScaffold].
@@ -54,7 +55,11 @@ class _PlayerBarState extends ConsumerState<PlayerBar> {
             child: Row(
               children: [
                 // ── Left: track info ─────────────────────────────────────────
-                Expanded(flex: 3, child: _TrackInfo(track: track)),
+                // Track info opens the now-playing view (DESIGN).
+                Expanded(
+                  flex: 3,
+                  child: NowPlayingOpener(child: _TrackInfo(track: track)),
+                ),
 
                 // ── Centre: controls + seek ───────────────────────────────────
                 Expanded(
