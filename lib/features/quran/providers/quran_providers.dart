@@ -5,6 +5,7 @@ import '../../../core/providers/foundation_providers.dart';
 import '../../../core/models/ayah.dart';
 import '../../../core/models/bookmark.dart';
 import '../../../core/models/surah.dart';
+import '../../reading/data/visible_ayahs.dart';
 import '../data/quran_repository.dart';
 
 // ── Repository ────────────────────────────────────────────────────────────────
@@ -92,8 +93,8 @@ class ShowTranslationNotifier extends StateNotifier<bool> {
 /// Whether to show English translations beneath each ayah (persisted).
 final showTranslationProvider =
     StateNotifierProvider<ShowTranslationNotifier, bool>(
-  (ref) => ShowTranslationNotifier(ref.watch(settingsRepositoryProvider)),
-);
+      (ref) => ShowTranslationNotifier(ref.watch(settingsRepositoryProvider)),
+    );
 
 // ── Bookmarks ─────────────────────────────────────────────────────────────────
 
@@ -107,7 +108,9 @@ final bookmarkedAyahsProvider = FutureProvider<Set<int>>((ref) async {
   // Re-evaluate when bookmarks change.
   ref.watch(bookmarksStreamProvider);
   final surahNumber = ref.watch(selectedSurahNumberProvider);
-  return ref.watch(quranRepositoryProvider).getBookmarkedAyahNumbers(surahNumber);
+  return ref
+      .watch(quranRepositoryProvider)
+      .getBookmarkedAyahNumbers(surahNumber);
 });
 
 // ── Last-read position ────────────────────────────────────────────────────────
@@ -117,3 +120,10 @@ final lastReadProvider = FutureProvider<({int surah, int ayah})>((ref) async {
   final pos = await ref.watch(quranRepositoryProvider).getLastRead();
   return pos ?? (surah: 1, ayah: 1);
 });
+
+// ── What is on screen ─────────────────────────────────────────────────────────
+
+/// The ayahs on screen in the reader, measured from the laid-out list by the
+/// reader itself (null while nothing is shown). The one shared source for
+/// last-read saving and reading tracking.
+final visibleAyahsProvider = StateProvider<VisibleAyahs?>((ref) => null);

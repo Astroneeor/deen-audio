@@ -42,15 +42,24 @@ final quranSearchResultsProvider =
       return ref.watch(quranSearchRepositoryProvider).search(query);
     });
 
-/// A request for the reader to scroll to and briefly highlight one ayah.
-/// [serial] tells two requests for the same ayah apart.
+/// A request for the reader to scroll to (and, if [highlight], briefly
+/// highlight) one ayah. [serial] tells two requests for the same ayah apart.
 @immutable
 class AyahFocusRequest {
-  const AyahFocusRequest(this.surahNumber, this.ayahNumber, this.serial);
+  const AyahFocusRequest(
+    this.surahNumber,
+    this.ayahNumber,
+    this.serial, {
+    this.highlight = true,
+  });
 
   final int surahNumber;
   final int ayahNumber;
   final int serial;
+
+  /// False for a quiet reveal (restoring the last-read ayah): the ayah is
+  /// put at the top without a highlight or an animation.
+  final bool highlight;
 
   bool isFor(int surah, int ayah) => surah == surahNumber && ayah == ayahNumber;
 }
@@ -74,6 +83,18 @@ class QuranSearchActions {
       surahNumber,
       ayahNumber,
       ++_serial,
+    );
+  }
+
+  /// Opens [surahNumber] in the reader with [ayahNumber] at the top, quietly
+  /// (last-read restore, Home's "Continue reading").
+  void revealAyah(int surahNumber, int ayahNumber) {
+    _ref.read(selectedSurahNumberProvider.notifier).state = surahNumber;
+    _ref.read(ayahFocusRequestProvider.notifier).state = AyahFocusRequest(
+      surahNumber,
+      ayahNumber,
+      ++_serial,
+      highlight: false,
     );
   }
 }

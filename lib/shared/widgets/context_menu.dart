@@ -69,7 +69,14 @@ class _Row extends StatelessWidget {
           color: enabled ? context.sk.textMuted : color,
         ),
         const SizedBox(width: SakinaShape.space3),
-        Text(action.label, style: TextStyle(fontSize: 13, color: color)),
+        Flexible(
+          child: Text(
+            action.label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 13, color: color),
+          ),
+        ),
       ],
     );
   }
