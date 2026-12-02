@@ -56,7 +56,8 @@ List<HighlightSpan> highlightArabic(String text, List<String> terms) {
   for (var i = 0; i < words.length; i++) {
     if (i > 0) b.plain(' ');
     final word = words[i];
-    final hit = terms.isNotEmpty &&
+    final hit =
+        terms.isNotEmpty &&
         arabicIndexForms(word).any((f) => terms.any(f.startsWith));
     hit ? b.match(word) : b.plain(word);
   }
@@ -66,12 +67,41 @@ List<HighlightSpan> highlightArabic(String text, List<String> terms) {
 final _latinWord = RegExp(r'[\p{L}\p{N}]+', unicode: true);
 
 const _latinFold = {
-  'à': 'a', 'á': 'a', 'â': 'a', 'ä': 'a', 'ã': 'a', 'å': 'a', 'ā': 'a',
-  'è': 'e', 'é': 'e', 'ê': 'e', 'ë': 'e', 'ē': 'e',
-  'ì': 'i', 'í': 'i', 'î': 'i', 'ï': 'i', 'ī': 'i',
-  'ò': 'o', 'ó': 'o', 'ô': 'o', 'ö': 'o', 'õ': 'o', 'ō': 'o',
-  'ù': 'u', 'ú': 'u', 'û': 'u', 'ü': 'u', 'ū': 'u',
-  'ç': 'c', 'ñ': 'n', 'ṣ': 's', 'ṭ': 't', 'ḥ': 'h', 'ḍ': 'd', 'ẓ': 'z',
+  'à': 'a',
+  'á': 'a',
+  'â': 'a',
+  'ä': 'a',
+  'ã': 'a',
+  'å': 'a',
+  'ā': 'a',
+  'è': 'e',
+  'é': 'e',
+  'ê': 'e',
+  'ë': 'e',
+  'ē': 'e',
+  'ì': 'i',
+  'í': 'i',
+  'î': 'i',
+  'ï': 'i',
+  'ī': 'i',
+  'ò': 'o',
+  'ó': 'o',
+  'ô': 'o',
+  'ö': 'o',
+  'õ': 'o',
+  'ō': 'o',
+  'ù': 'u',
+  'ú': 'u',
+  'û': 'u',
+  'ü': 'u',
+  'ū': 'u',
+  'ç': 'c',
+  'ñ': 'n',
+  'ṣ': 's',
+  'ṭ': 't',
+  'ḥ': 'h',
+  'ḍ': 'd',
+  'ẓ': 'z',
 };
 
 String _foldLatin(String w) =>
@@ -88,7 +118,8 @@ List<HighlightSpan> highlightLatin(String text, List<String> terms) {
     final folded = _foldLatin(word);
     var len = 0;
     for (final t in terms) {
-      if (t.length > len && folded.length == word.length &&
+      if (t.length > len &&
+          folded.length == word.length &&
           folded.startsWith(t)) {
         len = t.length;
       }

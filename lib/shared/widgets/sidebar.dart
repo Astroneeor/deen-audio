@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/router.dart';
 import '../../core/theme/sakina_tokens.dart';
 import '../../core/theme/sakina_ornament.dart';
+import '../../features/quran/ui/search/open_quran_search.dart';
 
 class _NavItem {
   final String label;
@@ -74,6 +75,7 @@ class Sidebar extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.only(top: 8),
               children: [
+                const QuranSearchButton(),
                 for (final item in _navItems)
                   _SidebarItem(
                     item: item,

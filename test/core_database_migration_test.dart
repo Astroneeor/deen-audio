@@ -32,39 +32,59 @@ AppDatabase _openV1Install() {
     File('assets/quran/translation_en.json').readAsStringSync(),
   );
   final ddl = File('test/fixtures/schema_v1.sql').readAsStringSync();
-  return AppDatabase(NativeDatabase.memory(setup: (sqlite.Database raw) {
-    if (raw.userVersion != 0) return;
-    for (final stmt in ddl.split(';\n').where((s) => s.trim().isNotEmpty)) {
-      raw.execute(stmt);
-    }
-    raw.execute('BEGIN');
-    final surah = raw.prepare('INSERT INTO surahs VALUES (?, ?, ?, ?, ?, ?)');
-    for (final s in data.surahs) {
-      surah.execute([
-        s.number, s.name, s.englishName, s.englishNameTranslation,
-        s.numberOfAyahs, s.revelationType,
-      ]);
-    }
-    final ayah = raw.prepare('INSERT INTO ayahs VALUES (?, ?, ?, ?)');
-    for (final a in data.ayahs) {
-      ayah.execute(
-          [a.surahNumber, a.ayahNumber, a.arabicText, a.translation]);
-    }
-    raw.execute("INSERT INTO device_settings VALUES "
-        "('quran.dataVersion', '${QuranRepository.dataVersion}')");
-    raw.execute("INSERT INTO bookmarks (id, updated_at, device_id, "
-        "surah_number, ayah_number) VALUES ('b1', 0, 'device-1', 2, 255)");
-    raw.execute('COMMIT');
-    surah.dispose();
-    ayah.dispose();
-    raw.userVersion = 1;
-  }));
+  return AppDatabase(
+    NativeDatabase.memory(
+      setup: (sqlite.Database raw) {
+        if (raw.userVersion != 0) return;
+        for (final stmt in ddl.split(';\n').where((s) => s.trim().isNotEmpty)) {
+          raw.execute(stmt);
+        }
+        raw.execute('BEGIN');
+        final surah = raw.prepare(
+          'INSERT INTO surahs VALUES (?, ?, ?, ?, ?, ?)',
+        );
+        for (final s in data.surahs) {
+          surah.execute([
+            s.number,
+            s.name,
+            s.englishName,
+            s.englishNameTranslation,
+            s.numberOfAyahs,
+            s.revelationType,
+          ]);
+        }
+        final ayah = raw.prepare('INSERT INTO ayahs VALUES (?, ?, ?, ?)');
+        for (final a in data.ayahs) {
+          ayah.execute([
+            a.surahNumber,
+            a.ayahNumber,
+            a.arabicText,
+            a.translation,
+          ]);
+        }
+        raw.execute(
+          "INSERT INTO device_settings VALUES "
+          "('quran.dataVersion', '${QuranRepository.dataVersion}')",
+        );
+        raw.execute(
+          "INSERT INTO bookmarks (id, updated_at, device_id, "
+          "surah_number, ayah_number) VALUES ('b1', 0, 'device-1', 2, 255)",
+        );
+        raw.execute('COMMIT');
+        surah.close();
+        ayah.close();
+        raw.userVersion = 1;
+      },
+    ),
+  );
 }
 
 Future<Map<String, String>> _schema(AppDatabase db) async {
   final rows = await db
-      .customSelect("SELECT name, sql FROM sqlite_master "
-          "WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%'")
+      .customSelect(
+        "SELECT name, sql FROM sqlite_master "
+        "WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%'",
+      )
       .get();
   return {for (final r in rows) r.read<String>('name'): r.read<String>('sql')};
 }
@@ -73,31 +93,35 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
-  test('the v1 fixture is the v1 schema: every v2 table but the index',
-      () async {
-    final fresh = testDatabase();
-    addTearDown(fresh.close);
-    final v2 = await _schema(fresh);
-    final ddl = File('test/fixtures/schema_v1.sql').readAsStringSync();
-    for (final entry in v2.entries) {
-      if (entry.key.startsWith('ayah_search')) continue;
-      expect(ddl, contains(entry.value), reason: entry.key);
-    }
-  });
+  test(
+    'the v1 fixture is the v1 schema: every v2 table but the index',
+    () async {
+      final fresh = testDatabase();
+      addTearDown(fresh.close);
+      final v2 = await _schema(fresh);
+      final ddl = File('test/fixtures/schema_v1.sql').readAsStringSync();
+      for (final entry in v2.entries) {
+        if (entry.key.startsWith('ayah_search')) continue;
+        expect(ddl, contains(entry.value), reason: entry.key);
+      }
+    },
+  );
 
   test('upgrading v1 → v2 creates and fills the search index', () async {
     final db = _openV1Install();
     addTearDown(db.close);
 
-    final version =
-        await db.customSelect('PRAGMA user_version').getSingle();
+    final version = await db.customSelect('PRAGMA user_version').getSingle();
     expect(version.read<int>('user_version'), 2);
     expect((await db.select(db.ayahSearch).get()).length, 6236);
 
-    final hits = await QuranSearchRepository(db)
-        .search(QuranSearchQuery.parse('الرحمن الرحيم'));
-    expect(hits.hits.map((h) => '${h.surahNumber}:${h.ayahNumber}'),
-        contains('1:1'));
+    final hits = await QuranSearchRepository(
+      db,
+    ).search(QuranSearchQuery.parse('الرحمن الرحيم'));
+    expect(
+      hits.hits.map((h) => '${h.surahNumber}:${h.ayahNumber}'),
+      contains('1:1'),
+    );
   });
 
   test('after the upgrade the schema equals a fresh v2 install', () async {
@@ -115,10 +139,15 @@ void main() {
     expect(bookmarks.single.surahNumber, 2);
     expect(bookmarks.single.ayahNumber, 255);
 
-    final stamper =
-        SyncStamper(session: const LocalAuthSession(deviceId: 'device-1'));
-    final repo = QuranRepository(db, stamper, SettingsRepository(db, stamper),
-        DeviceSettingsRepository(db));
+    final stamper = SyncStamper(
+      session: const LocalAuthSession(deviceId: 'device-1'),
+    );
+    final repo = QuranRepository(
+      db,
+      stamper,
+      SettingsRepository(db, stamper),
+      DeviceSettingsRepository(db),
+    );
     expect(await repo.isSeeded(), isTrue);
   });
 

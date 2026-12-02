@@ -35,8 +35,10 @@ void main() {
   group('arabicIndexForms', () {
     test('includes the dagger-alef spelling as a plain alef', () {
       // "al-'alamin": Uthmani writes the long a as a dagger alef.
-      expect(arabicIndexForms('ٱلْعَـٰلَمِينَ'),
-          containsAll(['العلمين', 'العالمين']));
+      expect(
+        arabicIndexForms('ٱلْعَـٰلَمِينَ'),
+        containsAll(['العلمين', 'العالمين']),
+      );
     });
 
     test('adds forms without attached waw/fa/bi and the article', () {

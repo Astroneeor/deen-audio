@@ -21,10 +21,15 @@ void main() {
 
   setUpAll(() async {
     db = testDatabase();
-    final stamper =
-        SyncStamper(session: const LocalAuthSession(deviceId: 'device-1'));
-    quran = QuranRepository(db, stamper, SettingsRepository(db, stamper),
-        DeviceSettingsRepository(db));
+    final stamper = SyncStamper(
+      session: const LocalAuthSession(deviceId: 'device-1'),
+    );
+    quran = QuranRepository(
+      db,
+      stamper,
+      SettingsRepository(db, stamper),
+      DeviceSettingsRepository(db),
+    );
     await quran.seed();
     search = QuranSearchRepository(db);
   });
@@ -33,8 +38,9 @@ void main() {
   Future<AyahSearchResults> find(String q) =>
       search.search(QuranSearchQuery.parse(q));
 
-  List<String> refs(AyahSearchResults r) =>
-      [for (final h in r.hits) '${h.surahNumber}:${h.ayahNumber}'];
+  List<String> refs(AyahSearchResults r) => [
+    for (final h in r.hits) '${h.surahNumber}:${h.ayahNumber}',
+  ];
 
   test('seeding fills the index with every ayah', () async {
     expect((await db.select(db.ayahSearch).get()).length, 6236);
@@ -70,9 +76,9 @@ void main() {
   });
 
   test('hits carry surah names and the untouched ayah text', () async {
-    final hit = (await find('العالمين'))
-        .hits
-        .firstWhere((h) => h.surahNumber == 1 && h.ayahNumber == 2);
+    final hit = (await find(
+      'العالمين',
+    )).hits.firstWhere((h) => h.surahNumber == 1 && h.ayahNumber == 2);
     final ayah = (await quran.getAyahs(1))[1];
     expect(hit.arabicText, ayah.arabicText);
     expect(hit.translation, ayah.translation);
@@ -93,8 +99,18 @@ void main() {
 
   test('query time on the full Quran stays under 50 ms', () async {
     const queries = [
-      'mercy', 'pa', 'the', 'Allah', 'Lord of the worlds', 'patience',
-      'الله', 'الر', 'رحمة', 'الذين امنوا', 'يا ايها', 'كتب',
+      'mercy',
+      'pa',
+      'the',
+      'Allah',
+      'Lord of the worlds',
+      'patience',
+      'الله',
+      'الر',
+      'رحمة',
+      'الذين امنوا',
+      'يا ايها',
+      'كتب',
     ];
     for (final q in queries) {
       await find(q); // warm up
@@ -111,9 +127,11 @@ void main() {
     final worst = times.values.reduce((a, b) => a > b ? a : b);
     final mean = times.values.reduce((a, b) => a + b) / times.length;
     // ignore: avoid_print
-    print('Quran search query time (ms): '
-        '${times.map((k, v) => MapEntry(k, v.toStringAsFixed(2)))} '
-        'mean ${mean.toStringAsFixed(2)}, worst ${worst.toStringAsFixed(2)}');
+    print(
+      'Quran search query time (ms): '
+      '${times.map((k, v) => MapEntry(k, v.toStringAsFixed(2)))} '
+      'mean ${mean.toStringAsFixed(2)}, worst ${worst.toStringAsFixed(2)}',
+    );
     expect(worst, lessThan(50));
   });
 }

@@ -19,19 +19,16 @@ class QuranSearchRepository {
   }) async {
     if (query.isEmpty) return AyahSearchResults.empty;
     final rows = await _db.searchAyahs(query.toFtsMatch(), limit + 1).get();
-    return AyahSearchResults(
-      [
-        for (final r in rows.take(limit))
-          AyahSearchHit(
-            surahNumber: r.surahNumber,
-            ayahNumber: r.ayahNumber,
-            surahName: r.surahName,
-            surahEnglishName: r.englishName,
-            arabicText: r.arabicText,
-            translation: r.translation,
-          ),
-      ],
-      hasMore: rows.length > limit,
-    );
+    return AyahSearchResults([
+      for (final r in rows.take(limit))
+        AyahSearchHit(
+          surahNumber: r.surahNumber,
+          ayahNumber: r.ayahNumber,
+          surahName: r.surahName,
+          surahEnglishName: r.englishName,
+          arabicText: r.arabicText,
+          translation: r.translation,
+        ),
+    ], hasMore: rows.length > limit);
   }
 }

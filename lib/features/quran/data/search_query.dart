@@ -31,19 +31,33 @@ class QuranSearchQuery {
       }
     }
     return QuranSearchQuery._(
-      [for (final (a, t) in order) if (a) t],
-      [for (final (a, t) in order) if (!a) t],
+      [
+        for (final (a, t) in order)
+          if (a) t,
+      ],
+      [
+        for (final (a, t) in order)
+          if (!a) t,
+      ],
       order,
     );
   }
 
   bool get isEmpty => _order.isEmpty;
 
+  /// Equal when the terms are: extra spaces or punctuation do not re-search.
+  @override
+  bool operator ==(Object other) =>
+      other is QuranSearchQuery && other.toFtsMatch() == toFtsMatch();
+
+  @override
+  int get hashCode => toFtsMatch().hashCode;
+
   /// The FTS5 MATCH expression: every term must match, Arabic terms in the
   /// `arabic` column and Latin terms in `translation`, each as a prefix.
   /// Terms hold only letters and digits, so quoting cannot be broken.
   String toFtsMatch() => [
-        for (final (arabic, term) in _order)
-          '${arabic ? 'arabic' : 'translation'} : "$term"*',
-      ].join(' AND ');
+    for (final (arabic, term) in _order)
+      '${arabic ? 'arabic' : 'translation'} : "$term"*',
+  ].join(' AND ');
 }

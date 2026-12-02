@@ -35,14 +35,18 @@ void main() {
 
   group('highlightLatin', () {
     test('marks the matched prefix of each matching word', () {
-      final spans = highlightLatin('The Entirely Merciful, the merciless',
-          const ['merc', 'the']);
+      final spans = highlightLatin(
+        'The Entirely Merciful, the merciless',
+        const ['merc', 'the'],
+      );
       expect(_marked(spans), '[The] Entirely [Merc]iful, [the] [merc]iless');
     });
 
     test('ignores Latin diacritics when matching', () {
-      expect(_marked(highlightLatin('between Ṣafā and', const ['safa'])),
-          'between [Ṣafā] and');
+      expect(
+        _marked(highlightLatin('between Ṣafā and', const ['safa'])),
+        'between [Ṣafā] and',
+      );
     });
 
     test('no terms means no marks', () {
@@ -55,8 +59,7 @@ void main() {
       const ayah = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ';
       final spans = highlightArabic(ayah, const ['الرحم']);
       expect(spans.map((s) => s.text).join(), ayah);
-      expect(_marked(spans),
-          'بِسْمِ ٱللَّهِ [ٱلرَّحْمَـٰنِ] ٱلرَّحِيمِ');
+      expect(_marked(spans), 'بِسْمِ ٱللَّهِ [ٱلرَّحْمَـٰنِ] ٱلرَّحِيمِ');
     });
 
     test('matches a word with an attached proclitic', () {

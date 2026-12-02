@@ -29,8 +29,7 @@ const _fold = <int, int>{
 };
 
 /// True if [s] contains any letter of the Arabic block.
-bool containsArabic(String s) =>
-    s.runes.any((c) => c >= 0x0600 && c <= 0x06FF);
+bool containsArabic(String s) => s.runes.any((c) => c >= 0x0600 && c <= 0x06FF);
 
 String _normalize(String s, {required bool daggerAsAlef}) {
   final out = StringBuffer();
@@ -86,5 +85,5 @@ Set<String> arabicIndexForms(String word) {
 /// The text stored in the Arabic column of the search index for one ayah:
 /// every index form of every word, separated by spaces.
 String arabicIndexText(String ayahText) => [
-      for (final word in ayahText.split(' ')) ...arabicIndexForms(word),
-    ].join(' ');
+  for (final word in ayahText.split(' ')) ...arabicIndexForms(word),
+].join(' ');
