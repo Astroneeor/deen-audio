@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/router.dart';
 import '../../../core/models/track.dart';
 import '../../../core/theme/sakina_tokens.dart';
+import '../../../shared/widgets/star_specks.dart';
 import '../providers/library_providers.dart';
 
 /// Shown in place of the track list when there is nothing to list:
@@ -51,45 +52,48 @@ class LibraryEmptyState extends ConsumerWidget {
     }
 
     // Scrolls rather than overflowing when the window is very short.
-    return Center(
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.folder_open_outlined,
-              size: 64,
-              color: context.sk.accentText.withValues(alpha: 0.35),
-            ),
-            const SizedBox(height: 20),
-            Text('Your library is empty', style: context.display(20)),
-            const SizedBox(height: 8),
-            Text(
-              'Download recitations, or choose a folder of your own audio\n'
-              '(for example ~/HalalAudio/) to import it.',
-              style: TextStyle(color: context.sk.textMuted, fontSize: 13),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 24),
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: 12,
-              runSpacing: 8,
-              children: [
-                ElevatedButton.icon(
-                  onPressed: () =>
-                      ref.read(scanNotifierProvider.notifier).pickAndScan(),
-                  icon: const Icon(Icons.folder_open_outlined, size: 18),
-                  label: const Text('Choose a folder'),
-                ),
-                OutlinedButton.icon(
-                  onPressed: () => context.go(AppRoutes.downloads),
-                  icon: const Icon(Icons.download_outlined, size: 18),
-                  label: const Text('Browse downloads'),
-                ),
-              ],
-            ),
-          ],
+    return StarSpecks(
+      seed: 5,
+      child: Center(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.folder_open_outlined,
+                size: 64,
+                color: context.sk.accentText.withValues(alpha: 0.35),
+              ),
+              const SizedBox(height: 20),
+              Text('Your library is empty', style: context.display(20)),
+              const SizedBox(height: 8),
+              Text(
+                'Download recitations, or choose a folder of your own audio\n'
+                '(for example ~/HalalAudio/) to import it.',
+                style: TextStyle(color: context.sk.textMuted, fontSize: 13),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 24),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 12,
+                runSpacing: 8,
+                children: [
+                  ElevatedButton.icon(
+                    onPressed: () =>
+                        ref.read(scanNotifierProvider.notifier).pickAndScan(),
+                    icon: const Icon(Icons.folder_open_outlined, size: 18),
+                    label: const Text('Choose a folder'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () => context.go(AppRoutes.downloads),
+                    icon: const Icon(Icons.download_outlined, size: 18),
+                    label: const Text('Browse downloads'),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );

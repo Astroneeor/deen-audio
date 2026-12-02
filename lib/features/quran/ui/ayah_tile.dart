@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../core/models/ayah.dart';
 import '../../../core/theme/sakina_tokens.dart';
 import '../../../core/theme/app_fonts.dart';
+import '../../../shared/widgets/sakina_glow.dart';
+import '../../../shared/widgets/star_specks.dart';
 
 /// A single ayah row: number badge, bookmark toggle, Arabic text, translation.
 /// While it is being recited it is marked (brass edge, soft malachite wash);
@@ -91,18 +93,23 @@ class AyahTile extends StatelessWidget {
               icon: Icon(isBookmarked ? Icons.bookmark : Icons.bookmark_border),
               color: isBookmarked ? context.sk.brassText : context.sk.textMuted,
               iconSize: 16,
-              splashRadius: 14,
+              // Compact: a full 48 px target here pushed the Arabic down.
+              visualDensity: VisualDensity.compact,
+              constraints: const BoxConstraints.tightFor(width: 32, height: 32),
+              padding: EdgeInsets.zero,
               tooltip: isBookmarked ? 'Remove bookmark' : 'Bookmark ayah',
             ),
           ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: SakinaShape.space2),
 
-        // Arabic text (right-to-left)
+        // Arabic text (right-to-left); glows while recited or reached from
+        // search (see SakinaGlowScope in AyahJumpTarget).
         Directionality(
           textDirection: TextDirection.rtl,
-          child: Text(
+          child: SakinaGlowText(
             ayah.arabicText,
+            active: isReciting,
             textAlign: TextAlign.right,
             style: TextStyle(
               fontFamily: AppFonts.quranText,
@@ -162,31 +169,34 @@ class EmptyAyahsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.menu_book_outlined,
-            size: 56,
-            color: context.sk.brassText.withValues(alpha: 0.3),
-          ),
-          const SizedBox(height: 20),
-          Text(
-            "This surah couldn't be loaded.",
-            style: TextStyle(
-              color: context.sk.text,
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
+    return StarSpecks(
+      seed: 17,
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.menu_book_outlined,
+              size: 56,
+              color: context.sk.brassText.withValues(alpha: 0.3),
             ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Try another surah, or restart the app.',
-            style: TextStyle(color: context.sk.textMuted, fontSize: 12),
-            textAlign: TextAlign.center,
-          ),
-        ],
+            const SizedBox(height: 20),
+            Text(
+              "This surah couldn't be loaded.",
+              style: TextStyle(
+                color: context.sk.text,
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Try another surah, or restart the app.',
+              style: TextStyle(color: context.sk.textMuted, fontSize: 12),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
       ),
     );
   }

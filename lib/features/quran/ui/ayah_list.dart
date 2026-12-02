@@ -65,7 +65,7 @@ class AyahList extends ConsumerWidget {
           itemCount: ayahs.length,
           separatorBuilder: (_, __) => Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: Divider(height: 20, color: context.sk.rule),
+            child: Divider(height: 16, color: context.sk.ruleSoft),
           ),
           itemBuilder: (_, i) {
             final ayah = ayahs[i];

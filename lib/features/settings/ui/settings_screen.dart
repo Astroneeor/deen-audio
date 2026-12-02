@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/sakina_tokens.dart';
+import '../../../shared/widgets/sakina_label.dart';
 import 'credit_tiles.dart';
 import 'font_size_tile.dart';
 import 'theme_tile.dart';
@@ -64,15 +65,7 @@ class SettingsScreen extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          title.toUpperCase(),
-          style: TextStyle(
-            color: context.sk.brassText,
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 1.2,
-          ),
-        ),
+        SakinaLabel(title),
         const SizedBox(height: 10),
         Container(
           decoration: BoxDecoration(
@@ -87,7 +80,7 @@ class SettingsScreen extends ConsumerWidget {
                 if (i < children.length - 1)
                   Divider(
                     height: 1,
-                    color: context.sk.rule,
+                    color: context.sk.ruleSoft,
                     indent: 16,
                     endIndent: 16,
                   ),

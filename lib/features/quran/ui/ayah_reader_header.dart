@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_fonts.dart';
 import '../../../core/theme/sakina_tokens.dart';
+import '../../../shared/widgets/sakina_glow.dart';
 import '../../recitation/providers/recitation_providers.dart';
 import '../../recitation/ui/recitation_controls.dart';
 import '../providers/quran_providers.dart';
@@ -33,8 +34,9 @@ class AyahReaderHeader extends ConsumerWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (surah != null) ...[
-                  Text(
+                  SakinaGlowText(
                     surah.name,
+                    strength: 0.6,
                     textDirection: TextDirection.rtl,
                     style: TextStyle(
                       fontFamily: AppFonts.quranText,

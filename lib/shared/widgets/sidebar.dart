@@ -5,6 +5,7 @@ import '../../app/router.dart';
 import '../../core/theme/sakina_tokens.dart';
 import '../../core/theme/sakina_ornament.dart';
 import '../../features/quran/ui/search/open_quran_search.dart';
+import 'star_specks.dart';
 
 class _NavItem {
   final String label;
@@ -67,7 +68,8 @@ class Sidebar extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildHeader(context),
+          // A few star specks over the wordmark (Appearance can turn off).
+          StarSpecks(seed: 11, density: 3, child: _buildHeader(context)),
           const SakinaBand(),
           const SizedBox(height: SakinaShape.space2),
           // Scrolls instead of overflowing when the window is very short.

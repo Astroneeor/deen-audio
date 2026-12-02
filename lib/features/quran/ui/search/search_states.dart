@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/text/arabic_search_text.dart';
 import '../../../../core/theme/sakina_ornament.dart';
 import '../../../../core/theme/sakina_tokens.dart';
+import '../../../../shared/widgets/star_specks.dart';
 
 /// Shown before anything is typed: what can be searched, and a few words to
 /// start from.
@@ -76,29 +77,33 @@ class _Calm extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sk = context.sk;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 36),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SakinaStar(size: 22, color: sk.brass),
-          const SizedBox(height: SakinaShape.space4),
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: context.display(SakinaType.lg - 2),
-          ),
-          const SizedBox(height: SakinaShape.space2),
-          Text(
-            body,
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: SakinaType.sm, color: sk.textMuted),
-          ),
-          if (extra != null) ...[
-            const SizedBox(height: SakinaShape.space5),
-            extra!,
+    return StarSpecks(
+      seed: 23,
+      density: 2,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 36),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SakinaStar(size: 22, color: sk.brass),
+            const SizedBox(height: SakinaShape.space4),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: context.display(SakinaType.lg - 2),
+            ),
+            const SizedBox(height: SakinaShape.space2),
+            Text(
+              body,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: SakinaType.sm, color: sk.textMuted),
+            ),
+            if (extra != null) ...[
+              const SizedBox(height: SakinaShape.space5),
+              extra!,
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

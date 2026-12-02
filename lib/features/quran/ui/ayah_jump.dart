@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/models/ayah.dart';
 import '../../../core/theme/sakina_tokens.dart';
+import '../../../shared/widgets/sakina_glow.dart';
 import '../providers/quran_search_providers.dart';
 
 /// Wraps the reader's ayah list and scrolls it to the ayah named by
@@ -202,7 +203,8 @@ class _AyahJumpTargetState extends ConsumerState<AyahJumpTarget> {
             ),
           ),
         ),
-        widget.child,
+        // The ayah's Arabic also glows while it is marked.
+        SakinaGlowScope(lit: _lit, child: widget.child),
       ],
     );
   }
