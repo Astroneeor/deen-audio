@@ -35,6 +35,9 @@ class LibraryScreen extends ConsumerWidget {
                     emptyFilter: _libraryHasTracks(ref)
                         ? ref.watch(trackTypeFilterProvider)
                         : null,
+                    emptyFavourites:
+                        _libraryHasTracks(ref) &&
+                        ref.watch(favouritesOnlyProvider),
                   )
                 : _TrackList(tracks: tracks),
             loading: () => const _TrackListSkeleton(),
@@ -147,12 +150,18 @@ class _TrackList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView.separated(
+    // Fixed-height rows: the list lays out by arithmetic, not by measuring.
+    return ListView.builder(
       itemCount: tracks.length,
-      separatorBuilder: (_, __) =>
-          Divider(height: 1, color: context.sk.rule, indent: 72),
-      itemBuilder: (_, i) =>
-          TrackListTile(track: tracks[i], queue: tracks, index: i),
+      itemExtent: TrackListTile.height,
+      itemBuilder: (_, i) => TrackListTile(
+        key: ValueKey(
+          tracks[i].trackKey.isEmpty ? tracks[i].filePath : tracks[i].trackKey,
+        ),
+        track: tracks[i],
+        queue: tracks,
+        index: i,
+      ),
     );
   }
 }

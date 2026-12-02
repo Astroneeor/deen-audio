@@ -16,7 +16,7 @@ import 'track_state_writer.dart';
 /// sync. Both are joined into [Track] on read.
 class LibraryRepository {
   LibraryRepository(this._db, SyncStamper stamper, this._files)
-      : _states = TrackStateWriter(_db, stamper);
+    : _states = TrackStateWriter(_db, stamper);
 
   final AppDatabase _db;
   final FileStore _files;
@@ -37,7 +37,10 @@ class LibraryRepository {
     final sorted = _db
         .select(_db.tracks)
         .watch()
-        .map((rows) => [for (final r in rows) _toTrack(r, base)]..sort(compareTracks));
+        .map(
+          (rows) =>
+              [for (final r in rows) _toTrack(r, base)]..sort(compareTracks),
+        );
     yield* Rx.combineLatest2(sorted, _states.watch(), _applyStates);
   }
 
@@ -46,8 +49,9 @@ class LibraryRepository {
 
   Future<int> count() async {
     final n = countAll();
-    return (await (_db.selectOnly(_db.tracks)..addColumns([n])).getSingle())
-        .read(n)!;
+    return (await (_db.selectOnly(
+      _db.tracks,
+    )..addColumns([n])).getSingle()).read(n)!;
   }
 
   Track _toTrack(TrackRow t, String base) {
@@ -94,74 +98,75 @@ class LibraryRepository {
     List<Track> scanned, {
     required String libraryRoot,
     Iterable<String> keepUnder = const [],
-  }) =>
-      _db.transaction(() async {
-        final old = {
-          for (final r in await (_db.select(_db.tracks)
-                ..where((t) => t.source.equals(TrackSourceKind.scanned.name)))
-              .get())
-            r.trackKey: r,
-        };
-        final fresh = {
-          for (final t in scanned) libraryKey(t.filePath, libraryRoot): t,
-        };
+  }) => _db.transaction(() async {
+    final old = {
+      for (final r in await (_db.select(
+        _db.tracks,
+      )..where((t) => t.source.equals(TrackSourceKind.scanned.name))).get())
+        r.trackKey: r,
+    };
+    final fresh = {
+      for (final t in scanned) libraryKey(t.filePath, libraryRoot): t,
+    };
 
-        final inserts = <TracksCompanion>[];
-        final updates = <(int, TracksCompanion)>[];
-        for (final e in fresh.entries) {
-          final t = e.value;
-          final prev = old.remove(e.key);
-          if (prev == null) {
-            inserts.add(TracksCompanion.insert(
-              title: t.title,
-              artist: Value(t.artist),
-              type: t.type.name,
-              filePath: t.filePath,
-              durationMs: Value(t.duration),
-              surahNumber: Value(t.surahNumber),
-              trackKey: e.key,
-              source: TrackSourceKind.scanned.name,
-            ));
-            continue;
-          }
-          final duration = t.duration == 0 ? prev.durationMs : t.duration;
-          final surah = t.surahNumber ?? prev.surahNumber;
-          // A rescan mostly finds files unchanged: write only real changes.
-          if (prev.title == t.title &&
-              prev.artist == t.artist &&
-              prev.type == t.type.name &&
-              prev.filePath == t.filePath &&
-              prev.durationMs == duration &&
-              prev.surahNumber == surah) {
-            continue;
-          }
-          updates.add((
-            prev.id,
-            TracksCompanion(
-              title: Value(t.title),
-              artist: Value(t.artist),
-              type: Value(t.type.name),
-              filePath: Value(t.filePath),
-              durationMs: Value(duration),
-              surahNumber: Value(surah),
-            ),
-          ));
-        }
-        // One prepared batch instead of an awaited statement per file.
-        await _db.batch((b) {
-          b.insertAll(_db.tracks, inserts);
-          for (final (id, row) in updates) {
-            b.update(_db.tracks, row, where: (t) => t.id.equals(id));
-          }
-        });
+    final inserts = <TracksCompanion>[];
+    final updates = <(int, TracksCompanion)>[];
+    for (final e in fresh.entries) {
+      final t = e.value;
+      final prev = old.remove(e.key);
+      if (prev == null) {
+        inserts.add(
+          TracksCompanion.insert(
+            title: t.title,
+            artist: Value(t.artist),
+            type: t.type.name,
+            filePath: t.filePath,
+            durationMs: Value(t.duration),
+            surahNumber: Value(t.surahNumber),
+            trackKey: e.key,
+            source: TrackSourceKind.scanned.name,
+          ),
+        );
+        continue;
+      }
+      final duration = t.duration == 0 ? prev.durationMs : t.duration;
+      final surah = t.surahNumber ?? prev.surahNumber;
+      // A rescan mostly finds files unchanged: write only real changes.
+      if (prev.title == t.title &&
+          prev.artist == t.artist &&
+          prev.type == t.type.name &&
+          prev.filePath == t.filePath &&
+          prev.durationMs == duration &&
+          prev.surahNumber == surah) {
+        continue;
+      }
+      updates.add((
+        prev.id,
+        TracksCompanion(
+          title: Value(t.title),
+          artist: Value(t.artist),
+          type: Value(t.type.name),
+          filePath: Value(t.filePath),
+          durationMs: Value(duration),
+          surahNumber: Value(surah),
+        ),
+      ));
+    }
+    // One prepared batch instead of an awaited statement per file.
+    await _db.batch((b) {
+      b.insertAll(_db.tracks, inserts);
+      for (final (id, row) in updates) {
+        b.update(_db.tracks, row, where: (t) => t.id.equals(id));
+      }
+    });
 
-        // What is left in `old` was not seen by this scan.
-        final gone = [
-          for (final r in old.values)
-            if (!keepUnder.any((dir) => p.isWithin(dir, r.filePath))) r.id,
-        ];
-        await (_db.delete(_db.tracks)..where((r) => r.id.isIn(gone))).go();
-      });
+    // What is left in `old` was not seen by this scan.
+    final gone = [
+      for (final r in old.values)
+        if (!keepUnder.any((dir) => p.isWithin(dir, r.filePath))) r.id,
+    ];
+    await (_db.delete(_db.tracks)..where((r) => r.id.isIn(gone))).go();
+  });
 
   // ── Downloaded tracks ─────────────────────────────────────────────────────
 
@@ -173,28 +178,29 @@ class LibraryRepository {
     required TrackType type,
     required String relativePath,
     String? surahNumber,
-  }) =>
-      _db.into(_db.tracks).insert(
-            TracksCompanion.insert(
-              title: title,
-              artist: Value(artist),
-              type: type.name,
-              filePath: relativePath,
-              surahNumber: Value(surahNumber),
-              trackKey: 'dl:$catalogFileId',
-              source: TrackSourceKind.downloaded.name,
-            ),
-            onConflict: DoUpdate(
-              (_) => TracksCompanion(
-                title: Value(title),
-                artist: Value(artist),
-                type: Value(type.name),
-                filePath: Value(relativePath),
-                surahNumber: Value(surahNumber),
-              ),
-              target: [_db.tracks.trackKey],
-            ),
-          );
+  }) => _db
+      .into(_db.tracks)
+      .insert(
+        TracksCompanion.insert(
+          title: title,
+          artist: Value(artist),
+          type: type.name,
+          filePath: relativePath,
+          surahNumber: Value(surahNumber),
+          trackKey: 'dl:$catalogFileId',
+          source: TrackSourceKind.downloaded.name,
+        ),
+        onConflict: DoUpdate(
+          (_) => TracksCompanion(
+            title: Value(title),
+            artist: Value(artist),
+            type: Value(type.name),
+            filePath: Value(relativePath),
+            surahNumber: Value(surahNumber),
+          ),
+          target: [_db.tracks.trackKey],
+        ),
+      );
 
   /// Which of [catalogFileIds] already have a downloaded track.
   Future<Set<String>> downloadedFileIds(Iterable<String> catalogFileIds) async {
@@ -205,17 +211,17 @@ class LibraryRepository {
 
   /// Removes the track of a deleted download. Its favourite/last-played state
   /// is kept, so a re-download restores it.
-  Future<void> removeDownloadedTrack(String catalogFileId) => (_db
-          .delete(_db.tracks)
-        ..where((t) => t.trackKey.equals('dl:$catalogFileId')))
-      .go();
+  Future<void> removeDownloadedTrack(String catalogFileId) => (_db.delete(
+    _db.tracks,
+  )..where((t) => t.trackKey.equals('dl:$catalogFileId'))).go();
 
   // ── User state ────────────────────────────────────────────────────────────
 
   /// Records a measured duration (ms) for [track].
   Future<void> updateDuration(Track track, int milliseconds) =>
-      (_db.update(_db.tracks)..where((t) => t.id.equals(track.id)))
-          .write(TracksCompanion(durationMs: Value(milliseconds)));
+      (_db.update(_db.tracks)..where((t) => t.id.equals(track.id))).write(
+        TracksCompanion(durationMs: Value(milliseconds)),
+      );
 
   /// Flips the stored favourite flag of [track] (in `track_states`).
   ///

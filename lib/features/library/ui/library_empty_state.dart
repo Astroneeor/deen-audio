@@ -16,10 +16,15 @@ class LibraryEmptyState extends ConsumerWidget {
   /// tracks of that type; null otherwise.
   final TrackType? emptyFilter;
 
+  /// True when the library has tracks but none is a favourite (with the
+  /// Favourites filter on).
+  final bool emptyFavourites;
+
   const LibraryEmptyState({
     super.key,
     required this.isScanning,
     this.emptyFilter,
+    this.emptyFavourites = false,
   });
 
   @override
@@ -35,6 +40,26 @@ class LibraryEmptyState extends ConsumerWidget {
             ),
             SizedBox(height: 20),
             Text('Scanning…', style: TextStyle(color: context.sk.textMuted)),
+          ],
+        ),
+      );
+    }
+
+    if (emptyFavourites) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.favorite_border, size: 40, color: context.sk.brass),
+            const SizedBox(height: SakinaShape.space4),
+            Text('No favourites yet', style: context.display(18)),
+            const SizedBox(height: SakinaShape.space2),
+            Text(
+              emptyFilter == null
+                  ? 'Tap the heart on a track to keep it here.'
+                  : 'No ${emptyFilter!.label} favourites yet.',
+              style: TextStyle(color: context.sk.textMuted, fontSize: 13),
+            ),
           ],
         ),
       );

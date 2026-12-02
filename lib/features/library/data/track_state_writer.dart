@@ -43,39 +43,39 @@ class TrackStateWriter {
     String key, {
     bool Function(TrackStateRow? existing)? isFavorite,
     DateTime? lastPlayed,
-  }) =>
-      _db.transaction(() async {
-        final existing = await (_db.select(_db.trackStates)
-              ..where((t) => t.trackKey.equals(key)))
-            .getSingleOrNull();
-        final revive = existing != null && existing.deletedAt != null;
-        final favourite = isFavorite?.call(revive ? null : existing);
-        final stamp = TrackStatesCompanion(
-          isFavorite: favourite != null
-              ? Value(favourite)
-              : revive
-                  ? const Value(false)
-                  : const Value.absent(),
-          lastPlayed: lastPlayed != null
-              ? Value(lastPlayed)
-              : revive
-                  ? const Value(null)
-                  : const Value.absent(),
-          updatedAt: Value(_stamper.nowUtc()),
-          deletedAt: const Value(null),
-          deviceId: Value(_stamper.deviceId),
-          userId: Value(_stamper.userId),
-        );
-        if (existing == null) {
-          await _db.into(_db.trackStates).insert(stamp.copyWith(
-                id: Value(_stamper.newId()),
-                trackKey: Value(key),
-              ));
-        } else {
-          await (_db.update(_db.trackStates)
-                ..where((t) => t.id.equals(existing.id)))
-              .write(stamp);
-        }
-        return favourite;
-      });
+  }) => _db.transaction(() async {
+    final existing = await (_db.select(
+      _db.trackStates,
+    )..where((t) => t.trackKey.equals(key))).getSingleOrNull();
+    final revive = existing != null && existing.deletedAt != null;
+    final favourite = isFavorite?.call(revive ? null : existing);
+    final stamp = TrackStatesCompanion(
+      isFavorite: favourite != null
+          ? Value(favourite)
+          : revive
+          ? const Value(false)
+          : const Value.absent(),
+      lastPlayed: lastPlayed != null
+          ? Value(lastPlayed)
+          : revive
+          ? const Value(null)
+          : const Value.absent(),
+      updatedAt: Value(_stamper.nowUtc()),
+      deletedAt: const Value(null),
+      deviceId: Value(_stamper.deviceId),
+      userId: Value(_stamper.userId),
+    );
+    if (existing == null) {
+      await _db
+          .into(_db.trackStates)
+          .insert(
+            stamp.copyWith(id: Value(_stamper.newId()), trackKey: Value(key)),
+          );
+    } else {
+      await (_db.update(
+        _db.trackStates,
+      )..where((t) => t.id.equals(existing.id))).write(stamp);
+    }
+    return favourite;
+  });
 }
