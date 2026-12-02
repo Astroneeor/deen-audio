@@ -51,7 +51,7 @@ class _AyahReaderState extends ConsumerState<AyahReader> {
   bool _measureQueued = false;
 
   // Following the recitation.
-  static const _followScroll = Duration(milliseconds: 260);
+  static const _followScroll = SakinaShape.settle;
   static const _userScrollGrace = Duration(seconds: 4);
   DateTime? _userScrolledAt;
 

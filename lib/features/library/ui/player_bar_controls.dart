@@ -1,210 +1,90 @@
-// ignore_for_file: avoid_positional_boolean_parameters
-import 'package:flutter/material.dart' hide RepeatMode;
+import 'package:audio_service/audio_service.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/audio/queue_manager.dart';
+import '../../../core/audio/audio_player_service.dart';
 import '../../../core/theme/sakina_tokens.dart';
-import '../../../shared/utils/duration_formatter.dart';
-import 'queue/queue_panel_host.dart';
+import 'player_bar_seek.dart';
+import 'player_button.dart';
 
-/// Centre panel: skip prev/next, play-pause, seek slider + time display.
+/// Centre panel: previous / play-pause / next above the seek row. Only the
+/// seek row ([PlayerBarSeek]) watches the position; the buttons rebuild
+/// only when what they show changes.
 class PlayerBarControls extends StatelessWidget {
-  final bool isPlaying;
-  final bool isLoading;
-  final bool hasTrack;
-  final Duration position;
-  final Duration duration;
-  final double? seekValue;
-  final VoidCallback? onPlayPause;
-  final VoidCallback? onSkipPrev;
-  final VoidCallback? onSkipNext;
-  final ValueChanged<double> onSeekChanged;
-  final ValueChanged<double> onSeekEnd;
-
-  const PlayerBarControls({
-    super.key,
-    required this.isPlaying,
-    required this.isLoading,
-    required this.hasTrack,
-    required this.position,
-    required this.duration,
-    required this.seekValue,
-    required this.onPlayPause,
-    required this.onSkipPrev,
-    required this.onSkipNext,
-    required this.onSeekChanged,
-    required this.onSeekEnd,
-  });
+  const PlayerBarControls({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final maxMs = duration.inMilliseconds.toDouble();
-    final posMs = position.inMilliseconds.toDouble().clamp(
-      0.0,
-      maxMs > 0 ? maxMs : 1.0,
-    );
-    final sliderValue = maxMs > 0 ? (seekValue ?? posMs / maxMs) : 0.0;
-
-    return Column(
+    return const Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        // ── Buttons ───────────────────────────────────────────────────────
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            IconButton(
-              onPressed: onSkipPrev,
-              icon: const Icon(Icons.skip_previous_rounded),
-              color: onSkipPrev != null
-                  ? context.sk.textMuted
-                  : context.sk.textMuted,
-              iconSize: 22,
-              splashRadius: 18,
-            ),
-            const SizedBox(width: 4),
-            GestureDetector(
-              onTap: onPlayPause,
-              child: Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: hasTrack ? context.sk.accentFill : context.sk.raised,
-                  borderRadius: SakinaShape.radius,
-                ),
-                child: isLoading
-                    ? Padding(
-                        padding: EdgeInsets.all(10),
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: context.sk.onAccent,
-                        ),
-                      )
-                    : Icon(
-                        isPlaying
-                            ? Icons.pause_rounded
-                            : Icons.play_arrow_rounded,
-                        color: hasTrack
-                            ? context.sk.onAccent
-                            : context.sk.textMuted,
-                        size: 22,
-                      ),
-              ),
-            ),
-            const SizedBox(width: 4),
-            IconButton(
-              onPressed: onSkipNext,
-              icon: const Icon(Icons.skip_next_rounded),
-              color: onSkipNext != null
-                  ? context.sk.textMuted
-                  : context.sk.textMuted,
-              iconSize: 22,
-              splashRadius: 18,
-            ),
-          ],
-        ),
-        // ── Seek row ──────────────────────────────────────────────────────
-        Row(
-          children: [
-            Text(
-              formatDuration(position),
-              style: TextStyle(color: context.sk.textMuted, fontSize: 10),
-            ),
-            Expanded(
-              child: SliderTheme(
-                data: SliderTheme.of(context).copyWith(
-                  trackHeight: 2,
-                  thumbShape: const RoundSliderThumbShape(
-                    enabledThumbRadius: 5,
-                  ),
-                  overlayShape: const RoundSliderOverlayShape(
-                    overlayRadius: 12,
-                  ),
-                ),
-                child: Slider(
-                  value: sliderValue.clamp(0.0, 1.0),
-                  onChanged: hasTrack ? onSeekChanged : null,
-                  onChangeEnd: hasTrack ? onSeekEnd : null,
-                ),
-              ),
-            ),
-            Text(
-              formatDuration(duration),
-              style: TextStyle(color: context.sk.textMuted, fontSize: 10),
-            ),
-          ],
-        ),
+        PlayerBarTransport(),
+        SizedBox(height: SakinaShape.space1),
+        PlayerBarSeek(),
       ],
     );
   }
 }
 
-// ── Right panel: shuffle, repeat, volume ─────────────────────────────────────
-
-/// Right panel: shuffle toggle, repeat cycle, volume slider.
-class PlayerBarExtras extends StatelessWidget {
-  final double volume;
-  final bool shuffleEnabled;
-  final RepeatMode repeatMode;
-  final ValueChanged<double> onVolumeChanged;
-  final VoidCallback onShuffleTap;
-  final VoidCallback onRepeatTap;
-
-  const PlayerBarExtras({
-    super.key,
-    required this.volume,
-    required this.shuffleEnabled,
-    required this.repeatMode,
-    required this.onVolumeChanged,
-    required this.onShuffleTap,
-    required this.onRepeatTap,
-  });
+/// Previous, play / pause and next.
+class PlayerBarTransport extends ConsumerWidget {
+  const PlayerBarTransport({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final repeatIcon = switch (repeatMode) {
-      RepeatMode.none => Icons.repeat_rounded,
-      RepeatMode.one => Icons.repeat_one_rounded,
-      RepeatMode.all => Icons.repeat_rounded,
-    };
-    final repeatActive = repeatMode != RepeatMode.none;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hasTrack = ref.watch(
+      currentTrackProvider.select((t) => t.valueOrNull != null),
+    );
+    final playing = ref.watch(
+      playbackStateProvider.select((s) => s.valueOrNull?.playing ?? false),
+    );
+    final loading = ref.watch(
+      playbackStateProvider.select(
+        (s) => switch (s.valueOrNull?.processingState) {
+          AudioProcessingState.loading ||
+          AudioProcessingState.buffering => true,
+          _ => false,
+        },
+      ),
+    );
+    final hasNext = ref.watch(
+      queueStateProvider.select((q) => q.valueOrNull?.hasNext ?? false),
+    );
+    final svc = ref.read(audioPlayerServiceProvider);
 
     return Row(
-      mainAxisAlignment: MainAxisAlignment.end,
+      mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        IconButton(
-          onPressed: onShuffleTap,
-          icon: const Icon(Icons.shuffle_rounded),
-          color: shuffleEnabled ? context.sk.accentText : context.sk.textMuted,
-          iconSize: 18,
-          splashRadius: 16,
-          tooltip: 'Shuffle',
+        PlayerButton(
+          tooltip: 'Previous (P)',
+          icon: Icons.skip_previous_rounded,
+          iconSize: 22,
+          onPressed: hasTrack ? svc.skipPrevious : null,
         ),
-        IconButton(
-          onPressed: onRepeatTap,
-          icon: Icon(repeatIcon),
-          color: repeatActive ? context.sk.accentText : context.sk.textMuted,
-          iconSize: 18,
-          splashRadius: 16,
-          tooltip: switch (repeatMode) {
-            RepeatMode.none => 'Repeat off',
-            RepeatMode.one => 'Repeat one',
-            RepeatMode.all => 'Repeat all',
-          },
-        ),
-        const QueueToggleButton(),
-        Icon(Icons.volume_up_rounded, color: context.sk.textMuted, size: 16),
-        SizedBox(
-          width: 80,
-          child: SliderTheme(
-            data: SliderTheme.of(context).copyWith(
-              trackHeight: 2,
-              thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 4),
-              overlayShape: const RoundSliderOverlayShape(overlayRadius: 10),
-            ),
-            child: Slider(
-              value: volume.clamp(0.0, 1.0),
-              onChanged: onVolumeChanged,
+        const SizedBox(width: SakinaShape.space2),
+        PlayerButton(
+          tooltip: playing ? 'Pause (Space)' : 'Play (Space)',
+          filled: true,
+          size: 38,
+          iconSize: 22,
+          onPressed: hasTrack ? svc.togglePlay : null,
+          // A loading track dims its icon; no spinner.
+          child: AnimatedOpacity(
+            opacity: loading ? 0.55 : 1,
+            duration: SakinaShape.fade,
+            curve: SakinaShape.ease,
+            child: Icon(
+              playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+              size: 22,
             ),
           ),
+        ),
+        const SizedBox(width: SakinaShape.space2),
+        PlayerButton(
+          tooltip: 'Next (N)',
+          icon: Icons.skip_next_rounded,
+          iconSize: 22,
+          onPressed: hasNext ? svc.skipNext : null,
         ),
       ],
     );

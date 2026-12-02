@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/sakina_tokens.dart';
+import '../player_button.dart';
 import 'queue_panel.dart';
 
 /// Whether the queue panel is open (toggled from the player bar).
@@ -51,14 +52,11 @@ class QueueToggleButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final open = ref.watch(queuePanelOpenProvider);
-    return IconButton(
-      onPressed: () => ref.read(queuePanelOpenProvider.notifier).state = !open,
-      icon: const Icon(Icons.queue_music_rounded),
-      color: open ? context.sk.accentText : context.sk.textMuted,
-      iconSize: 18,
-      splashRadius: 16,
+    return PlayerButton(
       tooltip: open ? 'Hide queue' : 'Queue',
-      isSelected: open,
+      icon: Icons.queue_music_rounded,
+      active: open,
+      onPressed: () => ref.read(queuePanelOpenProvider.notifier).state = !open,
     );
   }
 }

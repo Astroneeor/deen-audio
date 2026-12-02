@@ -12,6 +12,7 @@ import 'package:audio_service/audio_service.dart';
 import 'package:deen_audio/app/router.dart';
 import 'package:deen_audio/core/audio/audio_player_service.dart';
 import 'package:deen_audio/core/audio/queue_manager.dart';
+import 'package:deen_audio/core/audio/sleep_timer.dart';
 import 'package:deen_audio/core/models/ayah.dart';
 import 'package:deen_audio/core/models/ayah_timings.dart';
 import 'package:deen_audio/core/models/bookmark.dart';
@@ -40,6 +41,7 @@ import 'package:deen_audio/features/quran/providers/quran_search_providers.dart'
 import 'package:deen_audio/features/reading/data/reading_session_tracker.dart';
 import 'package:deen_audio/features/reading/providers/reading_providers.dart';
 import 'package:deen_audio/features/recitation/data/recitation_finder.dart';
+import 'package:deen_audio/features/recitation/providers/hifz_controller.dart';
 import 'package:deen_audio/features/recitation/providers/recitation_providers.dart';
 import 'package:deen_audio/features/recitation/providers/reciter_providers.dart';
 import 'package:deen_audio/features/settings/providers/settings_providers.dart';
@@ -88,6 +90,28 @@ class _Svc implements AudioPlayerService {
   @override
   dynamic noSuchMethod(Invocation invocation) => null;
 }
+
+class _Sleep extends SleepTimerController {
+  _Sleep() : super(_Svc()) {
+    state = SleepTimerState(endsAt: DateTime.utc(2030));
+  }
+}
+
+class _Hifz extends HifzController {
+  _Hifz(super.ref) {
+    state = const HifzLoop(from: 3, to: 3, times: 5, completed: 1);
+  }
+}
+
+/// The player bar with speed, sleep timer and a hifz loop all active.
+final _playerExtras = <Override>[
+  speedProvider.overrideWith((ref) => Stream.value(1.25)),
+  sleepTimerProvider.overrideWith((ref) => _Sleep()),
+  sleepTimeLeftProvider.overrideWith(
+    (ref) => Stream.value(const Duration(minutes: 23, seconds: 14)),
+  ),
+  hifzControllerProvider.overrideWith((ref) => _Hifz(ref)),
+];
 
 class _QuranRepo implements QuranRepository {
   @override
@@ -419,6 +443,7 @@ Future<void> _render(
   bool athan = false,
   bool queued = false,
   ({int surah, int ayah}) lastRead = (surah: 1, ayah: 1),
+  List<Override> extra = const [],
   Future<void> Function()? after,
 }) async {
   tester.view.physicalSize = const Size(1200, 760);
@@ -429,14 +454,17 @@ Future<void> _render(
     RepaintBoundary(
       key: _shot,
       child: ProviderScope(
-        overrides: _overrides(
-          empty: empty,
-          rec: rec,
-          np: np,
-          athan: athan,
-          queued: queued,
-          lastRead: lastRead,
-        ),
+        overrides: [
+          ..._overrides(
+            empty: empty,
+            rec: rec,
+            np: np,
+            athan: athan,
+            queued: queued,
+            lastRead: lastRead,
+          ),
+          ...extra,
+        ],
         child: MaterialApp.router(
           routerConfig: r,
           theme: _themes[theme],
@@ -561,6 +589,22 @@ void main() {
           rec: _Rec.reciting,
         ),
       );
+      testWidgets('player extras and shortcuts', (tester) async {
+        await _render(
+          tester,
+          'player-extras',
+          AppRoutes.quran,
+          theme: t,
+          rec: _Rec.reciting,
+          extra: _playerExtras,
+        );
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+        await tester.sendKeyEvent(LogicalKeyboardKey.slash);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+        await tester.pumpAndSettle();
+        expect(find.text('Keyboard shortcuts'), findsOneWidget);
+        await _capture(tester, 'shortcuts', t);
+      });
       testWidgets(
         'quran not downloaded',
         (tester) async => _render(
