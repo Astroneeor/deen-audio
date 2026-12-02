@@ -18,3 +18,8 @@ with fixture statistics and before any reading has been recorded.
 follow-along (the recited ayah marked, the reciter picker and pause in the
 header, the same recitation in the player bar); `quran-not-downloaded-*`
 shows the inline prompt when the chosen reciter's surah is not downloaded.
+
+`library-rail-*` shows the sidebar collapsed to its 72 px icon rail
+(Ctrl+B), with the mini player (artwork placeholder, play / pause in a
+progress ring) above Settings. `settings-*` includes the Desktop section
+("Keep running in tray").
