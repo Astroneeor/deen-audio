@@ -60,7 +60,7 @@ Section: sound
 Priority: optional
 Architecture: $ARCH_DEB
 Installed-Size: $SIZE_KB
-Depends: libgtk-3-0t64 | libgtk-3-0, libmpv2
+Depends: libgtk-3-0t64 | libgtk-3-0, libmpv2, libayatana-appindicator3-1 | libappindicator3-1
 Maintainer: Deen Audio <noreply@users.noreply.github.com>
 Homepage: https://github.com/Astroneeor/deen-audio
 Description: Offline-first Islamic desktop audio player
@@ -92,7 +92,8 @@ HERE="\$(dirname "\$(readlink -f "\$0")")"
 exec "\$HERE/usr/bin/$BIN" "\$@"
 EOF
   chmod +x "$APPDIR/AppRun"
-  # Uses the host's GTK 3 and libmpv (not bundled), same as the tar.gz.
+  # Uses the host's GTK 3, libmpv and libayatana-appindicator3 (not
+  # bundled), same as the tar.gz.
   ARCH="$ARCH_APPIMAGE" APPIMAGE_EXTRACT_AND_RUN=1 "$APPIMAGETOOL" --no-appstream \
     "$APPDIR" "$DIST/$PKG-$VERSION-$ARCH_APPIMAGE.AppImage"
   echo "built $DIST/$PKG-$VERSION-$ARCH_APPIMAGE.AppImage"

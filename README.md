@@ -8,7 +8,8 @@ Offline-first Islamic desktop audio player — Spotify for halal content.
 - **Quran reader** — side-by-side surah list and ayah reader; Arabic text (RTL, Amiri font); English translation toggle; per-ayah bookmarks; last-read position restored on relaunch
 - **Adhkar** — morning and evening dhikr cards with Arabic text, transliteration, translation, and repetition count; built-in tasbih counter (33 / 99 / ∞ targets)
 - **Persistent player bar** — play/pause, previous/next, seek slider, shuffle, repeat, volume; OS media controls (Linux MPRIS, Windows SMTC, macOS Media Center)
-- **Keyboard shortcuts** — `Space` play/pause · `←/→` seek ±10 s · `N` next track · `S` toggle shuffle
+- **Keyboard shortcuts** — `Space` play/pause · `←/→` seek ±10 s · `N` next track · `S` toggle shuffle · `Ctrl+B` collapse sidebar
+- **Desktop shell** — window size, position and maximised state remembered per display; closes to the system tray (optional) with playback controls in the tray menu; collapsible sidebar with a mini player
 - **Settings** — change library folder, adjust Quran font size (persisted), rescan library
 - **Dark theme** — deep background with warm gold accent; shimmer loading skeletons; no ads, no internet required
 
@@ -23,7 +24,8 @@ Offline-first Islamic desktop audio player — Spotify for halal content.
 
 ```bash
 # Build toolchain
-sudo apt install clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev lld build-essential
+sudo apt install clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev lld build-essential \
+  libayatana-appindicator3-dev
 
 # Audio playback (needed to run the app, not to compile it)
 sudo apt install libmpv2
@@ -34,6 +36,8 @@ sudo apt install libmpv2
 - `build-essential` (`make` + a C compiler) is used by `media_kit_libs_linux`, which downloads and compiles mimalloc during the first build, so that build needs internet access.
 - SQLite needs no system package: `package:sqlite3`'s build hook downloads a prebuilt SQLite library for the target platform during the first `flutter run`/`build`/`test` (internet needed once; it is cached afterwards) and bundles it with the app. The same applies on macOS and Windows.
 - Media keys and the desktop media widget use MPRIS over the D-Bus session bus (`audio_service_mpris`); no extra package is needed on a standard desktop session.
+- The system tray icon (`tray_manager`) needs **libayatana-appindicator3**: the `-dev` package to build, and `libayatana-appindicator3-1` to run. The tray plugin links it directly, so the built app will not start without it (the `.deb` depends on it; tar.gz and AppImage users install it themselves). Older distros that only ship `libappindicator3-dev` / `libappindicator3-1` work too.
+- The tray icon is shown by a StatusNotifier host: KDE, XFCE, Cinnamon, MATE and Budgie have one; on GNOME enable the **AppIndicator and KStatusNotifierItem Support** extension (`gnome-shell-extension-appindicator` on Ubuntu, where it is on by default). Without a host the app logs `No system tray (StatusNotifier) host` and closing the window quits as usual instead of hiding to an invisible tray. The check uses `gdbus` (from `libglib2.0-bin`, present on standard desktops).
 
 ### macOS
 
@@ -176,8 +180,23 @@ Open the app → Library tab → **Scan Folder** → select `~/HalalAudio`.
 | `→` | Seek forward 10 s |
 | `N` | Next track |
 | `S` | Toggle shuffle |
+| `Ctrl+B` (`⌘B`) | Collapse / expand the sidebar |
+| `Ctrl+K` / `Ctrl+F` | Quran search |
 
-Shortcuts are suppressed when a text field has focus.
+Playback shortcuts are suppressed when a text field has focus.
+
+## Desktop window and tray
+
+- The window reopens at the size and position it had, per display, and
+  maximised if it was. If that display is gone it opens on one that is
+  connected, fitted to its screen. Minimum size 880 × 560.
+- Closing the window hides Deen Audio to the system tray while
+  **Settings → Desktop → Keep running in tray** is on (the default), so athan
+  and background recitation carry on. The tray menu has Show/Hide,
+  the current track, Play/Pause, Next, Previous and **Quit**, which really
+  quits. With the setting off, or on a desktop without a tray, closing quits.
+- The sidebar collapses to an icon rail (`Ctrl+B` or the « button) with a
+  mini player; the choice is remembered.
 
 ---
 
