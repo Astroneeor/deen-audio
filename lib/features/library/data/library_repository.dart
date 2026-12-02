@@ -1,11 +1,13 @@
 import 'package:drift/drift.dart';
 import 'package:path/path.dart' as p;
+import 'package:rxdart/rxdart.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/models/track.dart';
 import '../../../core/storage/file_store.dart';
 import '../../../core/sync/sync_stamper.dart';
 import 'track_order.dart';
+import 'track_state_writer.dart';
 
 /// Reads and writes the audio library in the SQLite [AppDatabase].
 ///
@@ -13,20 +15,34 @@ import 'track_order.dart';
 /// data (`track_states`, keyed by track key) so they survive rescans and can
 /// sync. Both are joined into [Track] on read.
 class LibraryRepository {
-  LibraryRepository(this._db, this._stamper, this._files);
+  LibraryRepository(this._db, SyncStamper stamper, this._files)
+      : _states = TrackStateWriter(_db, stamper);
 
   final AppDatabase _db;
-  final SyncStamper _stamper;
   final FileStore _files;
+  final TrackStateWriter _states;
 
   // ── Reads ─────────────────────────────────────────────────────────────────
 
   /// All tracks, in [compareTracks] order.
-  Future<List<Track>> getAllTracks() async => _toTracks(await _joined().get());
+  Future<List<Track>> getAllTracks() => watchAllTracks().first;
 
   /// Live list: emits now and after every change to tracks or their state.
-  Stream<List<Track>> watchAllTracks() =>
-      _joined().watch().asyncMap(_toTracks);
+  ///
+  /// Tracks and states are watched separately: a heart or a play only
+  /// re-reads the (small) state table and re-applies it to the already
+  /// sorted tracks, synchronously.
+  Stream<List<Track>> watchAllTracks() async* {
+    final base = await _files.basePath();
+    final sorted = _db
+        .select(_db.tracks)
+        .watch()
+        .map((rows) => [for (final r in rows) _toTrack(r, base)]..sort(compareTracks));
+    yield* Rx.combineLatest2(sorted, _states.watch(), _applyStates);
+  }
+
+  /// Live, non-deleted per-track state rows by track key.
+  Stream<Map<String, TrackStateRow>> watchStates() => _states.watch();
 
   Future<int> count() async {
     final n = countAll();
@@ -34,36 +50,32 @@ class LibraryRepository {
         .read(n)!;
   }
 
-  JoinedSelectStatement<HasResultSet, dynamic> _joined() =>
-      _db.select(_db.tracks).join([
-        leftOuterJoin(
-          _db.trackStates,
-          _db.trackStates.trackKey.equalsExp(_db.tracks.trackKey) &
-              _db.trackStates.deletedAt.isNull(),
-        ),
-      ]);
-
-  Future<List<Track>> _toTracks(List<TypedResult> rows) async {
-    final tracks = <Track>[];
-    for (final r in rows) {
-      final t = r.readTable(_db.tracks);
-      final s = r.readTableOrNull(_db.trackStates);
-      final downloaded = t.source == TrackSourceKind.downloaded.name;
-      tracks.add(Track()
-        ..id = t.id
-        ..title = t.title
-        ..artist = t.artist
-        ..type = TrackType.values.byName(t.type)
-        ..filePath = downloaded ? await _files.absolute(t.filePath) : t.filePath
-        ..duration = t.durationMs
-        ..surahNumber = t.surahNumber
-        ..trackKey = t.trackKey
-        ..source = TrackSourceKind.values.byName(t.source)
-        ..isFavorite = s?.isFavorite ?? false
-        ..lastPlayed = s?.lastPlayed);
-    }
-    return tracks..sort(compareTracks);
+  Track _toTrack(TrackRow t, String base) {
+    final downloaded = t.source == TrackSourceKind.downloaded.name;
+    return Track()
+      ..id = t.id
+      ..title = t.title
+      ..artist = t.artist
+      ..type = TrackType.values.byName(t.type)
+      ..filePath = downloaded
+          ? p.joinAll([base, ...normaliseStorePath(t.filePath).split('/')])
+          : t.filePath
+      ..duration = t.durationMs
+      ..surahNumber = t.surahNumber
+      ..trackKey = t.trackKey
+      ..source = TrackSourceKind.values.byName(t.source);
   }
+
+  static List<Track> _applyStates(
+    List<Track> tracks,
+    Map<String, TrackStateRow> states,
+  ) => [
+    for (final t in tracks)
+      if (states[t.trackKey] case final s?)
+        (t.copy(isFavorite: s.isFavorite)..lastPlayed = s.lastPlayed)
+      else
+        t,
+  ];
 
   // ── Scanned tracks ────────────────────────────────────────────────────────
 
@@ -94,32 +106,54 @@ class LibraryRepository {
           for (final t in scanned) libraryKey(t.filePath, libraryRoot): t,
         };
 
+        final inserts = <TracksCompanion>[];
+        final updates = <(int, TracksCompanion)>[];
         for (final e in fresh.entries) {
           final t = e.value;
           final prev = old.remove(e.key);
           if (prev == null) {
-            await _db.into(_db.tracks).insert(TracksCompanion.insert(
-                  title: t.title,
-                  artist: Value(t.artist),
-                  type: t.type.name,
-                  filePath: t.filePath,
-                  durationMs: Value(t.duration),
-                  surahNumber: Value(t.surahNumber),
-                  trackKey: e.key,
-                  source: TrackSourceKind.scanned.name,
-                ));
-          } else {
-            await (_db.update(_db.tracks)..where((r) => r.id.equals(prev.id)))
-                .write(TracksCompanion(
+            inserts.add(TracksCompanion.insert(
+              title: t.title,
+              artist: Value(t.artist),
+              type: t.type.name,
+              filePath: t.filePath,
+              durationMs: Value(t.duration),
+              surahNumber: Value(t.surahNumber),
+              trackKey: e.key,
+              source: TrackSourceKind.scanned.name,
+            ));
+            continue;
+          }
+          final duration = t.duration == 0 ? prev.durationMs : t.duration;
+          final surah = t.surahNumber ?? prev.surahNumber;
+          // A rescan mostly finds files unchanged: write only real changes.
+          if (prev.title == t.title &&
+              prev.artist == t.artist &&
+              prev.type == t.type.name &&
+              prev.filePath == t.filePath &&
+              prev.durationMs == duration &&
+              prev.surahNumber == surah) {
+            continue;
+          }
+          updates.add((
+            prev.id,
+            TracksCompanion(
               title: Value(t.title),
               artist: Value(t.artist),
               type: Value(t.type.name),
               filePath: Value(t.filePath),
-              durationMs: Value(t.duration == 0 ? prev.durationMs : t.duration),
-              surahNumber: Value(t.surahNumber ?? prev.surahNumber),
-            ));
-          }
+              durationMs: Value(duration),
+              surahNumber: Value(surah),
+            ),
+          ));
         }
+        // One prepared batch instead of an awaited statement per file.
+        await _db.batch((b) {
+          b.insertAll(_db.tracks, inserts);
+          for (final (id, row) in updates) {
+            b.update(_db.tracks, row, where: (t) => t.id.equals(id));
+          }
+        });
 
         // What is left in `old` was not seen by this scan.
         final gone = [
@@ -190,61 +224,23 @@ class LibraryRepository {
   /// was never stored (empty trackKey).
   Future<void> toggleFavorite(Track track) async {
     _requireKey(track);
-    track.isFavorite = await _writeState(track.trackKey,
-        isFavorite: (e) => !(e?.isFavorite ?? false)) as bool;
+    track.isFavorite = await _states.toggleFavorite(track.trackKey);
+  }
+
+  /// Stores [favourite] for [track] (used by the optimistic heart).
+  Future<void> setFavorite(Track track, bool favourite) {
+    _requireKey(track);
+    return _states.setFavorite(track.trackKey, favourite);
   }
 
   /// Records that [track] was just played. Throws [ArgumentError] if [track]
   /// was never stored (empty trackKey).
   Future<void> markPlayed(Track track) async {
     _requireKey(track);
-    final at = _stamper.nowUtc();
-    await _writeState(track.trackKey, lastPlayed: at);
-    track.lastPlayed = at;
+    track.lastPlayed = await _states.markPlayed(track.trackKey);
   }
 
   void _requireKey(Track track) => track.trackKey.isEmpty
       ? throw ArgumentError.value(track.title, 'track', 'has no trackKey')
       : null;
-
-  /// Creates or updates (reviving if soft-deleted) the state row of [key].
-  ///
-  /// [isFavorite] computes the new flag from the stored row (null if none or
-  /// a tombstone, whose old state is dropped: revival starts from defaults);
-  /// its result is returned, or null when not given.
-  Future<bool?> _writeState(
-    String key, {
-    bool Function(TrackStateRow? existing)? isFavorite,
-    DateTime? lastPlayed,
-  }) =>
-      _db.transaction(() async {
-        final existing = await (_db.select(_db.trackStates)
-              ..where((t) => t.trackKey.equals(key)))
-            .getSingleOrNull();
-        final revive = existing != null && existing.deletedAt != null;
-        final favourite = isFavorite?.call(revive ? null : existing);
-        final stamp = TrackStatesCompanion(
-          isFavorite: favourite != null
-              ? Value(favourite)
-              : revive ? const Value(false) : const Value.absent(),
-          lastPlayed: lastPlayed != null
-              ? Value(lastPlayed)
-              : revive ? const Value(null) : const Value.absent(),
-          updatedAt: Value(_stamper.nowUtc()),
-          deletedAt: const Value(null),
-          deviceId: Value(_stamper.deviceId),
-          userId: Value(_stamper.userId),
-        );
-        if (existing == null) {
-          await _db.into(_db.trackStates).insert(stamp.copyWith(
-                id: Value(_stamper.newId()),
-                trackKey: Value(key),
-              ));
-        } else {
-          await (_db.update(_db.trackStates)
-                ..where((t) => t.id.equals(existing.id)))
-              .write(stamp);
-        }
-        return favourite;
-      });
 }
