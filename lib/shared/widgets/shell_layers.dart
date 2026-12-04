@@ -15,9 +15,13 @@ import '../../features/now_playing/ui/now_playing_layer.dart';
 ///
 /// Dialogs, menus and the search are routes, so they sit above all three.
 ///
-/// Esc closes one layer at a time, top first: a dialog or the search (their
-/// routes handle it), then the queue panel, then the now-playing view. It
-/// works wherever keyboard focus is.
+/// Esc closes one thing at a time, top first: a dialog or the search (their
+/// routes handle it), then the queue panel where it lies over the content,
+/// then the now-playing view, and only then whatever the screen itself
+/// binds to Esc (an open hadith, say). It works wherever keyboard focus is.
+///
+/// A queue pinned beside the content in a wide window is not a layer: Esc
+/// passes it by, and its own buttons close it.
 class ShellLayers extends ConsumerStatefulWidget {
   const ShellLayers({super.key, required this.child});
 
@@ -28,32 +32,40 @@ class ShellLayers extends ConsumerStatefulWidget {
 }
 
 class _ShellLayersState extends ConsumerState<ShellLayers> {
+  // An early handler, not a HardwareKeyboard one: only here does "handled"
+  // keep the key from the focused widget, so one Esc closes one thing.
   @override
   void initState() {
     super.initState();
-    HardwareKeyboard.instance.addHandler(_onKey);
+    FocusManager.instance.addEarlyKeyEventHandler(_onKey);
   }
 
   @override
   void dispose() {
-    HardwareKeyboard.instance.removeHandler(_onKey);
+    FocusManager.instance.removeEarlyKeyEventHandler(_onKey);
     super.dispose();
   }
 
-  bool _onKey(KeyEvent event) {
+  KeyEventResult _onKey(KeyEvent event) {
     if (event is! KeyDownEvent ||
         event.logicalKey != LogicalKeyboardKey.escape) {
-      return false;
+      return KeyEventResult.ignored;
     }
-    if (!mounted || _popupOpen()) return false;
-    for (final layer in [queuePanelOpenProvider, nowPlayingOpenProvider]) {
+    if (!mounted || _popupOpen()) return KeyEventResult.ignored;
+    final width = context.size?.width;
+    final layers = [
+      if (width == null || !QueuePanelHost.pushes(width))
+        queuePanelOpenProvider,
+      nowPlayingOpenProvider,
+    ];
+    for (final layer in layers) {
       final open = ref.read(layer.notifier);
       if (open.state) {
         open.state = false;
-        return true;
+        return KeyEventResult.handled;
       }
     }
-    return false;
+    return KeyEventResult.ignored;
   }
 
   /// True when the route holding keyboard focus is a dialog, sheet or menu.

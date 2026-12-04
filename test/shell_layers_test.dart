@@ -3,9 +3,11 @@
 // and the order Esc closes things in.
 import 'package:deen_audio/app/router.dart';
 import 'package:deen_audio/core/desktop/desktop_window.dart';
+import 'package:deen_audio/core/desktop/window_geometry.dart';
 import 'package:deen_audio/features/library/ui/queue/queue_panel.dart';
 import 'package:deen_audio/features/library/ui/queue/queue_panel_host.dart';
 import 'package:deen_audio/features/now_playing/ui/now_playing_view.dart';
+import 'package:deen_audio/features/quran/ui/ayah_reader_header.dart';
 import 'package:deen_audio/features/reading/data/reading_session_tracker.dart';
 import 'package:deen_audio/features/reading/providers/reading_providers.dart';
 import 'package:deen_audio/shared/widgets/sidebar.dart';
@@ -14,7 +16,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:deen_audio/features/hadith/ui/hadith_detail_view.dart';
+
 import 'support/app_render_harness.dart';
+import 'support/fake_hadith.dart';
 
 final _nowPlaying = find.byKey(NowPlayingView.viewKey);
 final _queue = find.byType(QueuePanel);
@@ -211,9 +216,105 @@ void main() {
       return before - after;
     }
 
-    // 1280 - sidebar leaves 1059: 739 beside the panel is too little.
-    expect(await contentWidth(const Size(1280, 800)), 0);
     expect(await contentWidth(const Size(880, 560)), 0);
+    expect(await contentWidth(const Size(1024, 640)), 0);
+    // The default window: 1280 - sidebar leaves 1059, so 739 beside the panel.
+    expect(await contentWidth(defaultWindowSize), QueuePanel.width);
     expect(await contentWidth(const Size(1440, 900)), QueuePanel.width);
+  });
+
+  testWidgets('at the default window the queue leaves the reader header '
+      'and now playing\'s close button in reach', (tester) async {
+    await _shell(tester, AppRoutes.quran, size: defaultWindowSize);
+    await tester.tap(find.byTooltip('Queue'));
+    await _settle(tester);
+    expect(tester.takeException(), isNull);
+    expect(find.byTooltip('Close (Esc)').hitTestable(), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Close (Esc)'));
+    await _settle(tester);
+    expect(tester.takeException(), isNull);
+    expect(_queue, findsOneWidget);
+    final panelLeft = tester.getTopLeft(_queue).dx;
+    final header = find.byType(AyahReaderHeader);
+    expect(tester.getTopRight(header).dx, lessThanOrEqualTo(panelLeft));
+    final buttons = find.descendant(
+      of: header,
+      matching: find.byType(IconButton),
+    );
+    expect(buttons, findsWidgets);
+    for (final button in buttons.evaluate()) {
+      expect(find.byWidget(button.widget).hitTestable(), findsOneWidget);
+    }
+  });
+
+  testWidgets('where the queue lies over the content, a click beside it '
+      'closes it and nothing underneath is pressed', (tester) async {
+    await _shell(tester, AppRoutes.quran);
+    await tester.tap(find.byTooltip('Queue'));
+    await _settle(tester);
+    expect(_queue, findsOneWidget);
+
+    // Now playing's close button is under the panel's shade here.
+    await tester.tapAt(
+      tester.getCenter(find.byKey(const ValueKey('queue-host-content'))) -
+          const Offset(QueuePanel.width / 2 + 40, 0),
+    );
+    await _settle(tester);
+    expect(_queue, findsNothing);
+    expect(_nowPlaying, findsOneWidget);
+  });
+
+  testWidgets('with a hadith open under the queue, one Esc closes only the '
+      'queue and the next goes back to the list', (tester) async {
+    await _shell(tester, AppRoutes.hadith, nowPlaying: false);
+    for (final label in [
+      fixtureCollection.title,
+      'Virtues and Manners',
+      fixtureHadith.title!,
+    ]) {
+      await tester.tap(find.text(label).first);
+      await _settle(tester);
+    }
+    await tester.tap(find.byTooltip('Queue'));
+    await _settle(tester);
+    expect(find.byType(HadithDetailView), findsOneWidget);
+
+    await _esc(tester);
+    expect(_queue, findsNothing);
+    expect(find.byType(HadithDetailView), findsOneWidget);
+
+    await _esc(tester);
+    expect(find.byType(HadithDetailView), findsNothing);
+  });
+
+  testWidgets('a queue pinned beside the content is not a layer: Esc goes '
+      'to the screen and the queue stays', (tester) async {
+    await _shell(
+      tester,
+      AppRoutes.hadith,
+      size: const Size(1440, 900),
+      nowPlaying: false,
+    );
+    for (final label in [
+      fixtureCollection.title,
+      'Virtues and Manners',
+      fixtureHadith.title!,
+    ]) {
+      await tester.tap(find.text(label).first);
+      await _settle(tester);
+    }
+    await tester.tap(find.byTooltip('Queue'));
+    await _settle(tester);
+
+    await _esc(tester);
+    expect(find.byType(HadithDetailView), findsNothing);
+    expect(_queue, findsOneWidget);
+
+    await tester.tap(find.byTooltip('Open now playing'));
+    await _settle(tester);
+    await _esc(tester);
+    expect(_nowPlaying, findsNothing);
+    expect(_queue, findsOneWidget);
   });
 }
