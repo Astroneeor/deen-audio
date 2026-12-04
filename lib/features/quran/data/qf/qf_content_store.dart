@@ -12,15 +12,23 @@ class QfContentStore {
   final AppDatabase _db;
 
   /// Replaces every stored row of one resource with [rows] (a snapshot).
-  Future<void> replaceResource(QfGroup group, int id, List<QfRow> rows) =>
-      _db.transaction(() async {
-        await removeResource(group, id);
-        await _db.batch((b) {
-          for (final row in rows) {
-            _insert(b, id, row);
-          }
-        });
-      });
+  /// [record], when given, runs in the same transaction after the rows are
+  /// written (a first install records the pack there), so the rows and
+  /// their record are committed together or not at all.
+  Future<void> replaceResource(
+    QfGroup group,
+    int id,
+    List<QfRow> rows, {
+    Future<void> Function()? record,
+  }) => _db.transaction(() async {
+    await removeResource(group, id);
+    await _db.batch((b) {
+      for (final row in rows) {
+        _insert(b, id, row);
+      }
+    });
+    await record?.call();
+  });
 
   /// Inserts or replaces one row (ROW_CREATE / ROW_UPDATE).
   Future<void> upsertRow(int id, QfRow row) =>

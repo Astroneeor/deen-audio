@@ -103,6 +103,26 @@ void main() {
     expect(await content.translation(131, 1), isEmpty);
   });
 
+  test('the snapshot rows and the pack record are stored together: a quit '
+      'before the install finished leaves both, never rows alone', () async {
+    // The app dies while page 2 is fetched: no cleanup runs after that.
+    content = _DiesOnCleanup(db, () => log.any((r) => '${r.url}'.contains('page=2')));
+    final s = sync({
+      ...bootstrapRoutes(),
+      _boot: QfFixtures.page([
+        QfFixtures.mutation('RESOURCE_CREATE', snapshot: _snap),
+      ], next: '/api/v4/resources/sync?page=2'),
+    });
+    await expectLater(s.install(_resource), throwsA(anything));
+    expect(await content.translation(131, 1), hasLength(2));
+    final pack = (await packs.get('qf-translations-131'))!;
+    expect(pack.syncToken, isNull, reason: 'the next sync bootstraps again');
+    // The user can delete it.
+    content = QfContentStore(db);
+    await sync({}).remove(pack.id);
+    expect(await content.translation(131, 1), isEmpty);
+  });
+
   test(
     'a failed re-install keeps what an installed pack already has',
     () async {
@@ -219,4 +239,15 @@ void main() {
       1: ['w1', 'w2'],
     });
   });
+}
+
+/// A content store whose clean-up fails once [dead] says the app has quit.
+class _DiesOnCleanup extends QfContentStore {
+  _DiesOnCleanup(super.db, this.dead);
+  final bool Function() dead;
+
+  @override
+  Future<void> removeResource(QfGroup group, int id) => dead()
+      ? Future.error(StateError('the app has quit'))
+      : super.removeResource(group, id);
 }

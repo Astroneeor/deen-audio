@@ -76,51 +76,60 @@ class QfContentSync {
     await _bootstrap(r);
   }
 
-  /// A first install that fails part-way removes the rows it stored, so no
-  /// resource is left without the pack record that lets the user delete it.
+  /// The snapshot's rows and the pack record are committed together, so a
+  /// quit at any point leaves either nothing or a resource the user can see
+  /// and delete (its sync token comes last; without one the next sync
+  /// bootstraps again). A first install that fails part-way removes both.
   Future<void> _bootstrap(QfResource r) async {
     final installed = await _packs.get(r.packId) != null;
     try {
       var created = false;
-      final token = await _run(r.filter, null, (m) {
-        if (m.type == 'RESOURCE_CREATE') created = true;
-      });
-      if (!created) throw StateError('${r.name} is not available to download');
-      await _packs.markInstalled(
-        id: r.packId,
-        kind: kindOf(r.group),
-        title: r.name,
-        version: 'Quran.com',
-        attribution: [?r.authorName, credit].join(' · '),
-        sourceUrl: 'https://quran.com',
-        language: r.languageName,
-        syncToken: token,
+      final token = await _run(
+        r.filter,
+        null,
+        (m) => created |= m.type == 'RESOURCE_CREATE',
+        record: () => _packs.markInstalled(
+          id: r.packId,
+          kind: kindOf(r.group),
+          title: r.name,
+          version: 'Quran.com',
+          attribution: [?r.authorName, credit].join(' · '),
+          sourceUrl: 'https://quran.com',
+          language: r.languageName,
+        ),
       );
+      if (!created) throw StateError('${r.name} is not available to download');
+      await _packs.markChecked(r.packId, syncToken: token);
     } catch (_) {
-      if (!installed) await _content.removeResource(r.group, r.id);
+      if (!installed) {
+        await _content.removeResource(r.group, r.id);
+        await _packs.remove(r.packId);
+      }
       rethrow;
     }
   }
 
   /// Follows every page from the first and applies its changes in order;
-  /// returns the final page's sync token.
+  /// returns the final page's sync token. [record] is committed with each
+  /// snapshot's rows.
   Future<String?> _run(
     String filter,
     String? token,
-    void Function(QfMutation) seen,
-  ) async {
+    void Function(QfMutation) seen, {
+    Future<void> Function()? record,
+  }) async {
     var page = await _client.sync(resources: filter, syncToken: token);
     while (true) {
       for (final m in page.mutations) {
         seen(m);
-        await _apply(m);
+        await _apply(m, record);
       }
       if (!page.hasMore || page.nextPageUrl == null) return page.nextSyncToken;
       page = await _client.nextPage(page.nextPageUrl!);
     }
   }
 
-  Future<void> _apply(QfMutation m) async {
+  Future<void> _apply(QfMutation m, [Future<void> Function()? record]) async {
     final group = QfGroup.byName(m.group);
     if (group == null) return;
     switch (m.type) {
@@ -129,7 +138,12 @@ class QfContentSync {
         if (url == null) return;
         final bytes = await _client.snapshot(url);
         final snap = await _decode(_runner, group, bytes);
-        await _content.replaceResource(group, m.resourceId, snap.rows);
+        await _content.replaceResource(
+          group,
+          m.resourceId,
+          snap.rows,
+          record: record,
+        );
       case 'RESOURCE_DELETE':
         await _content.removeResource(group, m.resourceId);
         await _packs.remove(
