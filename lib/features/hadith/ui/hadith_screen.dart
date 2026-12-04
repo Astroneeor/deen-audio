@@ -78,7 +78,7 @@ class _HeaderState extends ConsumerState<_Header> {
       padding: const EdgeInsets.fromLTRB(24, 16, 16, 12),
       child: Row(
         children: [
-          Text('Hadith', style: context.display(26)),
+          Text('Hadith', style: context.display(SakinaType.xl)),
           const SizedBox(width: SakinaShape.space5),
           Expanded(
             child: ValueListenableBuilder(

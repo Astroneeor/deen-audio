@@ -118,8 +118,12 @@ class _CreditLineState extends ConsumerState<_CreditLine> {
             child: Text('Update to v${pack.latestVersion}'),
           )
         else if (pack.updateCheckUrl != null)
+          // A footer utility, not the screen's action: muted, so the
+          // accent stays on what the reader is doing (design README: the
+          // accent is for one or two things per screen).
           TextButton(
             onPressed: busy ? null : _check,
+            style: TextButton.styleFrom(foregroundColor: sk.textMuted),
             child: const Text('Check for updates'),
           ),
       ],

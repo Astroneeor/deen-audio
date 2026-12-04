@@ -5,7 +5,10 @@
 // docs/design/*.png so the design can be looked at without a desktop build.
 // Without it the same frames are still built and checked for layout errors.
 import 'package:deen_audio/app/router.dart';
+import 'package:deen_audio/core/network/quran_foundation/qf_config.dart';
 import 'package:deen_audio/features/account/data/account_state.dart';
+import 'package:deen_audio/features/quran/data/qf/qf_content_sync.dart';
+import 'package:deen_audio/features/quran/providers/qf_providers.dart';
 import 'package:deen_audio/features/quran/ui/ayah_reader_header.dart';
 import 'package:flutter/gestures.dart' show kSecondaryButton;
 import 'package:flutter/material.dart';
@@ -15,6 +18,12 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support/app_render_harness.dart';
 import 'support/fake_hadith.dart';
+
+/// Quran.com content sync that is never asked to do anything.
+class _NoSync implements QfContentSync {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -184,6 +193,13 @@ void main() {
           'downloads-quran-com',
           AppRoutes.downloads,
           theme: t,
+          // The shelf only exists in a build with Quran Foundation access.
+          extra: [
+            qfConfigProvider.overrideWithValue(
+              QfConfig.from(proxyUrl: 'https://qf.example.org'),
+            ),
+            qfContentSyncProvider.overrideWithValue(_NoSync()),
+          ],
           after: () async => tester.tap(find.text('Quran.com')),
         ),
       );

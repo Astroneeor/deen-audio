@@ -80,7 +80,7 @@ class _Header extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Library', style: context.display(26)),
+                Text('Library', style: context.display(SakinaType.xl)),
                 if (scanState.hasError)
                   Text(
                     scanState.error is NetworkFolderException

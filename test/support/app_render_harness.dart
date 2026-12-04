@@ -25,6 +25,7 @@ import 'package:deen_audio/features/account/providers/account_providers.dart';
 import 'package:deen_audio/features/downloads/data/download_models.dart';
 import 'package:deen_audio/features/downloads/providers/download_actions.dart';
 import 'package:deen_audio/features/downloads/providers/download_providers.dart';
+import 'package:deen_audio/features/home/providers/home_providers.dart';
 import 'package:deen_audio/features/library/data/library_scanner.dart';
 import 'package:deen_audio/features/library/providers/library_providers.dart';
 import 'package:deen_audio/features/playlists/providers/playlist_providers.dart';
@@ -44,6 +45,7 @@ import 'package:deen_audio/features/recitation/providers/hifz_controller.dart';
 import 'package:deen_audio/features/recitation/providers/recitation_providers.dart';
 import 'package:deen_audio/features/recitation/providers/reciter_providers.dart';
 import 'package:deen_audio/features/settings/providers/settings_providers.dart';
+import 'package:deen_audio/features/updates/providers/update_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -125,6 +127,8 @@ class _Loc extends LocationNotifier {
       latitude: 51.0447,
       longitude: -114.0719,
       calculationMethod: 'northAmerica',
+      placeName: 'Calgary, Canada',
+      methodChosen: true,
     );
   }
 }
@@ -250,6 +254,17 @@ List<Override> _recitation(RenderRec rec) => [
   reciterAvailabilityProvider.overrideWithValue({
     _afasy: {1, 36},
   }),
+  // A first launch: Home offers Al-Faatiha by the default reciter, streamed.
+  homeStarterProvider.overrideWithValue(
+    SurahRecitation(
+      reciter: _afasy,
+      surahNumber: 1,
+      queue: [
+        renderFatihaTrack.copy()
+          ..filePath = 'https://example.com/audio/qa-alafasy/001.mp3',
+      ],
+    ),
+  ),
   surahRecitationProvider.overrideWithValue(
     AsyncData(
       rec == RenderRec.notDownloaded
@@ -407,6 +422,7 @@ List<Override> renderOverrides({
   ...contentRenderOverrides(empty: empty),
   clockProvider.overrideWithValue(() => _clock),
   locationSettingsProvider.overrideWith((ref) => _Loc()),
+  updateCheckerProvider.overrideWithValue(null),
   catalogProvider.overrideWith((ref) async => fixtureCatalog),
   downloadItemsProvider.overrideWith(
     (ref) => Stream.value([
@@ -506,8 +522,11 @@ Future<void> captureFrame(
             as RenderRepaintBoundary;
     final img = await b.toImage(pixelRatio: 1);
     final bytes = await img.toByteData(format: ui.ImageByteFormat.png);
+    // DESIGN_RENDER_DIR sends the frames elsewhere, to look at a change
+    // without rewriting the checked-in ones.
+    final dir = Platform.environment['DESIGN_RENDER_DIR'] ?? 'docs/design';
     File(
-      'docs/design/$name-$theme.png',
+      '$dir/$name-$theme.png',
     ).writeAsBytesSync(bytes!.buffer.asUint8List());
   });
 }
