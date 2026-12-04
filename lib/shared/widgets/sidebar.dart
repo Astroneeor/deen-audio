@@ -7,6 +7,7 @@ import '../../core/desktop/desktop_providers.dart';
 import '../../core/theme/sakina_tokens.dart';
 import '../../core/theme/sakina_ornament.dart';
 import '../../features/quran/ui/search/open_quran_search.dart';
+import 'shell_layers.dart';
 import 'star_specks.dart';
 import 'sidebar_mini_player.dart';
 import 'sidebar_parts.dart';
@@ -115,24 +116,34 @@ class _SidebarBody extends StatelessWidget {
           StarSpecks(seed: 11, density: 3, child: SidebarHeader(rail: rail)),
           const SakinaBand(),
           const SizedBox(height: SakinaShape.space2),
-          // Scrolls instead of overflowing when the window is very short.
+          // In a short window the labelled entries tighten so that all of
+          // them stay in view (at the minimum window height the last ones
+          // were below the fold). If even that is not enough, and in the
+          // rail, the list scrolls.
           Expanded(
-            child: ListView(
-              padding: const EdgeInsets.only(top: 8),
-              children: [
-                if (rail) ...[
-                  const Center(child: SidebarToggleButton()),
-                  const SizedBox(height: SakinaShape.space1),
-                  const RailSearchButton(),
-                ] else
-                  const QuranSearchButton(),
-                for (final item in _navItems)
-                  _SidebarItem(
-                    item: item,
-                    isActive: location.startsWith(item.route),
-                    rail: rail,
-                  ),
-              ],
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final roomy = (_navItems.length + 1) * 44 + 8;
+                final dense = !rail && box.maxHeight < roomy;
+                return ListView(
+                  padding: const EdgeInsets.only(top: 8),
+                  children: [
+                    if (rail) ...[
+                      const Center(child: SidebarToggleButton()),
+                      const SizedBox(height: SakinaShape.space1),
+                      const RailSearchButton(),
+                    ] else
+                      QuranSearchButton(dense: dense),
+                    for (final item in _navItems)
+                      _SidebarItem(
+                        item: item,
+                        isActive: location.startsWith(item.route),
+                        rail: rail,
+                        dense: dense,
+                      ),
+                  ],
+                );
+              },
             ),
           ),
           if (rail) const SidebarMiniPlayer(),
@@ -149,10 +160,14 @@ class _SidebarItem extends StatelessWidget {
   final bool isActive;
   final bool rail;
 
+  /// Less padding, for a short window.
+  final bool dense;
+
   const _SidebarItem({
     required this.item,
     required this.isActive,
     this.rail = false,
+    this.dense = false,
   });
 
   @override
@@ -164,17 +179,17 @@ class _SidebarItem extends StatelessWidget {
         icon: isActive ? item.activeIcon : item.icon,
         color: color,
         active: isActive,
-        onTap: () => context.go(item.route),
+        onTap: () => showScreen(context, item.route),
       );
     }
     return InkWell(
-      onTap: () => context.go(item.route),
+      onTap: () => showScreen(context, item.route),
       borderRadius: SakinaShape.radius,
       child: AnimatedContainer(
         duration: SakinaShape.fade,
         curve: SakinaShape.ease,
         margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        padding: EdgeInsets.symmetric(horizontal: 12, vertical: dense ? 5 : 10),
         decoration: BoxDecoration(
           color: isActive ? context.sk.raised : Colors.transparent,
           borderRadius: SakinaShape.radius,

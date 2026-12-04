@@ -4,10 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/audio/audio_player_service.dart';
 import '../../core/theme/sakina_tokens.dart';
 import '../../features/library/ui/player_bar.dart';
-import '../../features/now_playing/ui/now_playing_layer.dart';
 import '../../features/quran/ui/search/open_quran_search.dart';
 import 'playback_shortcut_actions.dart';
 import 'playback_shortcut_scope.dart';
+import 'shell_layers.dart';
 import 'sidebar.dart';
 import 'sidebar_shortcuts.dart';
 
@@ -15,6 +15,9 @@ import 'sidebar_shortcuts.dart';
 ///   Sidebar | main content
 ///   ──────────────────────
 ///   Persistent PlayerBar
+///
+/// The main content is layered by [ShellLayers]: the screen, the
+/// now-playing view over it, and the queue panel on top.
 ///
 /// Also wires the global keyboard shortcuts (listed in
 /// [playbackShortcutHelp], shown with "?"; see [PlaybackShortcutScope] for
@@ -53,7 +56,7 @@ class AppScaffold extends ConsumerWidget {
                     children: [
                       const Sidebar(),
                       VerticalDivider(width: 1, color: context.sk.rule),
-                      Expanded(child: NowPlayingLayer(child: child)),
+                      Expanded(child: ShellLayers(child: child)),
                     ],
                   ),
                 ),

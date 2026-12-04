@@ -10,9 +10,12 @@ import '../providers/reading_providers.dart';
 /// ayahs are on screen, as the reader measures them ([visibleAyahsProvider]:
 /// the same source the last-read position uses).
 ///
-/// The reader counts as visible while this widget is mounted and [active]
-/// and the app is in front (lifecycle `resumed`); unmounting, deactivating,
-/// switching surah or the app going to the background hides it.
+/// The reader counts as visible while this widget is mounted, [active], on
+/// the tab being shown, and the app is in front (lifecycle `resumed`).
+/// Anything else hides it: unmounting, deactivating, switching surah, the
+/// app going to the background, and switching to another tab. Tabs are kept
+/// mounted when they are left, so that last case is read from [TickerMode],
+/// which the shell turns off for every tab but the one on screen.
 class ReadingTrackerScope extends ConsumerStatefulWidget {
   const ReadingTrackerScope({
     super.key,
@@ -22,7 +25,8 @@ class ReadingTrackerScope extends ConsumerStatefulWidget {
 
   final Widget child;
 
-  /// False while the reader is mounted but not shown (another pane on top).
+  /// False while the reader is mounted but not shown (another pane or the
+  /// now-playing view on top).
   final bool active;
 
   @override
@@ -35,6 +39,7 @@ class _ReadingTrackerScopeState extends ConsumerState<ReadingTrackerScope>
   late final ReadingSessionTracker _tracker; // ref is unusable in dispose()
   ({int surah, int first, int last})? _onScreen;
   bool _inFront = true;
+  bool _onShownTab = true;
 
   @override
   void initState() {
@@ -57,6 +62,16 @@ class _ReadingTrackerScopeState extends ConsumerState<ReadingTrackerScope>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final shown = TickerMode.valuesOf(context).enabled;
+    if (shown != _onShownTab) {
+      _onShownTab = shown;
+      _report();
+    }
+  }
+
+  @override
   void didUpdateWidget(ReadingTrackerScope old) {
     super.didUpdateWidget(old);
     if (old.active != widget.active) _report();
@@ -71,7 +86,7 @@ class _ReadingTrackerScopeState extends ConsumerState<ReadingTrackerScope>
 
   void _report() {
     final v = _onScreen;
-    if (_inFront && widget.active && v != null) {
+    if (_inFront && _onShownTab && widget.active && v != null) {
       _tracker.show(v.surah, v.first, v.last);
     } else {
       _tracker.hide();

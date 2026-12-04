@@ -6,11 +6,13 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/router.dart';
 import '../../../../core/theme/sakina_tokens.dart';
 import '../../../hadith/ui/hadith_search_section.dart';
+import '../../../now_playing/providers/now_playing_providers.dart';
 import '../../providers/quran_search_providers.dart';
 import 'quran_search_panel.dart';
 
 /// Opens the Quran search over the whole window. Choosing a result closes
-/// it, opens the reader and brings that ayah into view, highlighted.
+/// it (and the now-playing view, if that covers the screen), opens the
+/// reader and brings that ayah into view, highlighted.
 Future<void> showQuranSearch(BuildContext context) {
   final router = GoRouter.of(context);
   return showGeneralDialog<void>(
@@ -39,6 +41,7 @@ Future<void> showQuranSearch(BuildContext context) {
               builder: (_, ref, __) => QuranSearchPanel(
                 onOpen: (hit) {
                   Navigator.of(dialogContext).pop();
+                  ref.read(nowPlayingOpenProvider.notifier).state = false;
                   ref
                       .read(quranSearchActionsProvider)
                       .openAyah(hit.surahNumber, hit.ayahNumber);
@@ -46,6 +49,7 @@ Future<void> showQuranSearch(BuildContext context) {
                 },
                 onOpenHadith: (hadith) {
                   Navigator.of(dialogContext).pop();
+                  ref.read(nowPlayingOpenProvider.notifier).state = false;
                   openHadithFromSearch(ref, hadith);
                   router.go(AppRoutes.hadith);
                 },
@@ -131,7 +135,10 @@ class _QuranSearchShortcutsState extends State<QuranSearchShortcuts> {
 
 /// Sidebar entry that opens the search and shows its shortcut.
 class QuranSearchButton extends StatelessWidget {
-  const QuranSearchButton({super.key});
+  const QuranSearchButton({super.key, this.dense = false});
+
+  /// Less padding, for a short window.
+  final bool dense;
 
   @override
   Widget build(BuildContext context) {
@@ -142,7 +149,7 @@ class QuranSearchButton extends StatelessWidget {
       borderRadius: SakinaShape.radius,
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-        padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
+        padding: EdgeInsets.fromLTRB(16, dense ? 5 : 10, 12, dense ? 5 : 10),
         child: Row(
           children: [
             Icon(Icons.search, size: 18, color: sk.textMuted),

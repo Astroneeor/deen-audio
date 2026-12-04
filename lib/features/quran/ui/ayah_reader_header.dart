@@ -21,6 +21,11 @@ class AyahReaderHeader extends ConsumerWidget {
   /// full beside the reciter picker.
   static const _roomy = 860.0;
 
+  /// Header width below which the recitation controls move to a second
+  /// row, leaving the first to the surah name. A 1200 px window (670 here)
+  /// keeps the single row.
+  static const _stacked = 640.0;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final selectedNumber = ref.watch(selectedSurahNumberProvider);
@@ -32,86 +37,118 @@ class AyahReaderHeader extends ConsumerWidget {
         .firstOrNull;
     final reciting = ref.watch(recitingAyahProvider);
 
+    final title = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (surah != null) ...[
+          SakinaGlowText(
+            surah.name,
+            strength: 0.6,
+            textDirection: TextDirection.rtl,
+            // One line whatever the width: it must never wrap per glyph.
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontFamily: AppFonts.quranText,
+              fontSize: 22,
+              fontWeight: FontWeight.w700,
+              color: context.sk.accentText,
+            ),
+          ),
+          _SurahLine(
+            name: surah.englishName,
+            details:
+                '${surah.englishNameTranslation} · '
+                '${surah.numberOfAyahs} ayahs · '
+                '${surah.revelationType}',
+            reciting: reciting,
+          ),
+        ] else
+          Text(
+            'Select a surah',
+            style: TextStyle(color: context.sk.textMuted, fontSize: 14),
+          ),
+      ],
+    );
+    final text = [
+      const QuranResourceMenu(),
+      Tooltip(
+        message: showTranslation ? 'Hide translation' : 'Show translation',
+        child: IconButton(
+          onPressed: () =>
+              ref.read(showTranslationProvider.notifier).set(!showTranslation),
+          icon: Icon(
+            showTranslation ? Icons.translate : Icons.translate_outlined,
+          ),
+          color: showTranslation ? context.sk.accentText : context.sk.textMuted,
+          iconSize: 18,
+        ),
+      ),
+    ];
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
       child: LayoutBuilder(
-        builder: (context, box) => Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (surah != null) ...[
-                    SakinaGlowText(
-                      surah.name,
-                      strength: 0.6,
-                      textDirection: TextDirection.rtl,
-                      style: TextStyle(
-                        fontFamily: AppFonts.quranText,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w700,
-                        color: context.sk.accentText,
-                      ),
-                    ),
-                    _SurahLine(
-                      name: surah.englishName,
-                      details:
-                          '${surah.englishNameTranslation} · '
-                          '${surah.numberOfAyahs} ayahs · '
-                          '${surah.revelationType}',
-                      reciting: reciting,
-                    ),
-                  ] else
-                    Text(
-                      'Select a surah',
-                      style: TextStyle(
-                        color: context.sk.textMuted,
-                        fontSize: 14,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(width: SakinaShape.space4),
-            // Below [_roomy] the running hifz loop collapses to an icon (and
-            // takes no flex share), so the surah name keeps its room at
-            // 1200 px windows and smaller.
-            if (box.maxWidth < _roomy)
-              const HifzControls(compact: true)
-            else
-              const Flexible(child: HifzControls()),
-            const SizedBox(width: SakinaShape.space2),
-            const RecitationControls(),
-            const SizedBox(width: SakinaShape.space2),
-            const QuranResourceMenu(),
-            Tooltip(
-              message: showTranslation
-                  ? 'Hide translation'
-                  : 'Show translation',
-              child: IconButton(
-                onPressed: () => ref
-                    .read(showTranslationProvider.notifier)
-                    .set(!showTranslation),
-                icon: Icon(
-                  showTranslation ? Icons.translate : Icons.translate_outlined,
+        builder: (context, box) {
+          if (box.maxWidth < _stacked) {
+            // Too narrow for one row: the recitation controls get their own
+            // line (scaled down rather than cut off if even that is short).
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Expanded(child: title),
+                    ...text,
+                  ],
                 ),
-                color: showTranslation
-                    ? context.sk.accentText
-                    : context.sk.textMuted,
-                iconSize: 18,
-              ),
-            ),
-          ],
-        ),
+                const SizedBox(height: SakinaShape.space2),
+                const Align(
+                  alignment: Alignment.centerRight,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        HifzControls(compact: true),
+                        SizedBox(width: SakinaShape.space2),
+                        RecitationControls(),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            );
+          }
+          return Row(
+            children: [
+              Expanded(child: title),
+              const SizedBox(width: SakinaShape.space4),
+              // Below [_roomy] the running hifz loop collapses to an icon
+              // (and takes no flex share), so the surah name keeps its room
+              // at 1200 px windows and smaller.
+              if (box.maxWidth < _roomy)
+                const HifzControls(compact: true)
+              else
+                const Flexible(child: HifzControls()),
+              const SizedBox(width: SakinaShape.space2),
+              const RecitationControls(),
+              const SizedBox(width: SakinaShape.space2),
+              ...text,
+            ],
+          );
+        },
       ),
     );
   }
 }
 
 /// "Al-Faatiha · The Opening · 7 ayahs · Meccan" and, while reciting,
-/// "Reciting ayah 3". The name never truncates; the details give way first,
-/// and the reciting label only when even they are gone.
+/// "Reciting ayah 3". The details give way first, then the reciting label
+/// (dropped once there is no room for a readable part of it); the name is
+/// cut short only when the line is narrower than the name itself.
 class _SurahLine extends StatelessWidget {
   const _SurahLine({
     required this.name,
@@ -121,6 +158,9 @@ class _SurahLine extends StatelessWidget {
 
   final String name, details;
   final int? reciting;
+
+  /// The least room worth giving the reciting label.
+  static const _minReciting = 48.0;
 
   @override
   Widget build(BuildContext context) {
@@ -151,12 +191,24 @@ class _SurahLine extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, box) {
         const recitingGap = SakinaShape.space3 + 14 + SakinaShape.space1;
+        final nameWidth = width(name, nameStyle);
+        final showLabel =
+            label != null &&
+            box.maxWidth - nameWidth >= recitingGap + _minReciting;
         final taken =
-            width(name, nameStyle) +
-            (label == null ? 0 : recitingGap + width(label, recitingStyle));
+            nameWidth +
+            (showLabel ? recitingGap + width(label, recitingStyle) : 0);
         return Row(
           children: [
-            Text(name, maxLines: 1, style: nameStyle),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: box.maxWidth),
+              child: Text(
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: nameStyle,
+              ),
+            ),
             ConstrainedBox(
               constraints: BoxConstraints(
                 maxWidth: math.max(0, box.maxWidth - taken),
@@ -168,7 +220,7 @@ class _SurahLine extends StatelessWidget {
                 style: TextStyle(fontSize: 12, color: sk.textMuted),
               ),
             ),
-            if (label != null) ...[
+            if (showLabel) ...[
               const SizedBox(width: SakinaShape.space3),
               Icon(Icons.graphic_eq, size: 14, color: sk.nowMark),
               const SizedBox(width: SakinaShape.space1),

@@ -40,9 +40,13 @@ class HomeScreen extends ConsumerWidget {
                 children: [
                   const SakinaStar(size: 22),
                   const SizedBox(width: SakinaShape.space3),
-                  Text(
-                    'As-salāmu ʿalaykum',
-                    style: context.display(SakinaType.xl),
+                  Flexible(
+                    child: Text(
+                      'As-salāmu ʿalaykum',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.display(SakinaType.xl),
+                    ),
                   ),
                 ],
               ),

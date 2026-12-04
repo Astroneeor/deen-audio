@@ -1,3 +1,4 @@
+import 'package:deen_audio/app/branch_transition_stack.dart';
 import 'package:deen_audio/core/models/ayah.dart';
 import 'package:deen_audio/core/models/surah.dart';
 import 'package:deen_audio/core/providers/foundation_providers.dart';
@@ -60,6 +61,7 @@ List<Ayah> _ayahs(int surah) => [
 Future<(_Tracker, ProviderContainer)> _pump(
   WidgetTester tester, {
   ValueNotifier<bool>? active,
+  ValueNotifier<int>? tab,
 }) async {
   final tracker = _Tracker();
   final container = ProviderContainer(
@@ -80,10 +82,23 @@ Future<(_Tracker, ProviderContainer)> _pump(
       container: container,
       child: MaterialApp(
         home: Scaffold(
-          body: ValueListenableBuilder<bool>(
-            valueListenable: active ?? ValueNotifier(true),
-            builder: (_, on, __) =>
-                ReadingTrackerScope(active: on, child: const AyahReader()),
+          // Tabs are kept alive, as in the app's shell: tab 0 is the
+          // reader, tab 1 another screen.
+          body: ValueListenableBuilder<int>(
+            valueListenable: tab ?? ValueNotifier(0),
+            builder: (_, index, __) => BranchTransitionStack(
+              index: index,
+              children: [
+                ValueListenableBuilder<bool>(
+                  valueListenable: active ?? ValueNotifier(true),
+                  builder: (_, on, __) => ReadingTrackerScope(
+                    active: on,
+                    child: const AyahReader(),
+                  ),
+                ),
+                const Text('another tab'),
+              ],
+            ),
           ),
         ),
       ),
@@ -148,5 +163,50 @@ void main() {
     active.value = true;
     await tester.pump();
     expect(tracker.calls.last, startsWith('show 1:1-'));
+  });
+
+  testWidgets('switching to another tab hides the reader, coming back shows '
+      'it again', (tester) async {
+    final tab = ValueNotifier(0);
+    final (tracker, _) = await _pump(tester, tab: tab);
+    expect(tracker.calls.last, startsWith('show 1:1-'));
+
+    tab.value = 1;
+    await tester.pump();
+    expect(tracker.calls.last, 'hide');
+    await tester.pumpAndSettle();
+    expect(tracker.calls.last, 'hide');
+
+    tab.value = 0;
+    await tester.pumpAndSettle();
+    expect(tracker.calls.last, startsWith('show 1:1-'));
+  });
+
+  testWidgets('a surah opened while on another tab (recitation moving on) '
+      'is not credited until the reader is back', (tester) async {
+    final tab = ValueNotifier(0);
+    final (tracker, container) = await _pump(tester, tab: tab);
+    tab.value = 1;
+    await tester.pumpAndSettle();
+    final before = tracker.calls.length;
+
+    container.read(selectedSurahNumberProvider.notifier).state = 2;
+    await tester.pumpAndSettle();
+    expect(tracker.calls.skip(before), isNot(contains(startsWith('show'))));
+
+    tab.value = 0;
+    await tester.pumpAndSettle();
+    expect(tracker.calls.last, 'show 2:1-3');
+  });
+
+  testWidgets('the app coming back to the front does not credit a reader '
+      'on a hidden tab', (tester) async {
+    final tab = ValueNotifier(0);
+    final (tracker, _) = await _pump(tester, tab: tab);
+    tab.value = 1;
+    await tester.pumpAndSettle();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    expect(tracker.calls.last, 'hide');
   });
 }

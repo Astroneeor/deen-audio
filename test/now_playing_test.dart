@@ -11,6 +11,7 @@ import 'package:deen_audio/features/now_playing/ui/now_playing_layer.dart';
 import 'package:deen_audio/features/now_playing/ui/now_playing_view.dart';
 import 'package:deen_audio/features/quran/providers/quran_providers.dart';
 import 'package:deen_audio/features/recitation/providers/recitation_providers.dart';
+import 'package:deen_audio/shared/widgets/shell_layers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -139,7 +140,7 @@ void main() {
           home: Scaffold(
             body: Column(
               children: [
-                const Expanded(child: NowPlayingLayer(child: Text('content'))),
+                const Expanded(child: ShellLayers(child: Text('content'))),
                 const NowPlayingOpener(child: Text('track info')),
               ],
             ),
@@ -189,5 +190,15 @@ void main() {
     expect(find.text('Maher Zain'), findsOneWidget);
     expect(find.text('NASHEED'), findsOneWidget);
     expect(tester.takeException(), isNull);
+
+    // The title starts right of the brass strip (34% of the padded width),
+    // so it cannot run into a long artist name in the left column.
+    final view = tester.getRect(find.byKey(NowPlayingView.viewKey));
+    final strip = view.left + 40 + (view.width - 68) * 0.34;
+    expect(
+      tester.getTopLeft(find.text('Tala al-Badru Alayna')).dx,
+      greaterThan(strip),
+    );
+    expect(tester.getTopRight(find.text('Maher Zain')).dx, lessThan(strip));
   });
 }
