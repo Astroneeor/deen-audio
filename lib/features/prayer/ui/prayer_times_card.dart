@@ -164,41 +164,39 @@ class _PrayerRow extends StatelessWidget {
         children: [
           Icon(icon, color: color, size: 18),
           const SizedBox(width: 14),
-          Text(
-            name,
-            style: TextStyle(
-              color: color,
-              fontSize: 14,
-              fontWeight: isCurrent ? FontWeight.w700 : FontWeight.normal,
-            ),
-          ),
-          const SizedBox(width: 6),
+          // The name and the badge share what the fixed parts (icon, time,
+          // bell) leave: the name first, cut short only when even it does
+          // not fit, then the badge in the rest. Nothing here can overflow.
           Expanded(
-            child: isNext
-                ? Align(
-                    alignment: Alignment.centerLeft,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: context.sk.accentFill,
-                        borderRadius: SakinaShape.radius,
-                      ),
-                      child: Text(
-                        nextLabel,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: context.sk.onAccent,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
+            child: LayoutBuilder(
+              builder: (context, box) => Row(
+                children: [
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: box.maxWidth),
+                    child: Text(
+                      name,
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: color,
+                        fontSize: 14,
+                        fontWeight: isCurrent
+                            ? FontWeight.w700
+                            : FontWeight.normal,
                       ),
                     ),
-                  )
-                : const SizedBox.shrink(),
+                  ),
+                  if (isNext)
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: _NextBadge(nextLabel),
+                      ),
+                    ),
+                ],
+              ),
+            ),
           ),
           const SizedBox(width: 6),
           Text(
@@ -222,4 +220,31 @@ class _PrayerRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The "Next" pill beside the upcoming prayer's name.
+class _NextBadge extends StatelessWidget {
+  const _NextBadge(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(left: 6),
+    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+    decoration: BoxDecoration(
+      color: context.sk.accentFill,
+      borderRadius: SakinaShape.radius,
+    ),
+    child: Text(
+      label,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        color: context.sk.onAccent,
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+      ),
+    ),
+  );
 }

@@ -64,9 +64,10 @@ Future<void> _pump(
   await tester.pump();
 }
 
-/// The row (name + optional badge + time) for a prayer name.
+/// The row (name + optional badge + time + bell) for a prayer name: the
+/// second Row above the name (the first holds just the name and the badge).
 Finder _row(String name) =>
-    find.ancestor(of: find.text(name), matching: find.byType(Row)).first;
+    find.ancestor(of: find.text(name), matching: find.byType(Row)).at(1);
 
 void main() {
   testWidgets(
