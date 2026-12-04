@@ -27,6 +27,12 @@ class _Recording extends PreviewAccountController {
   }
 
   @override
+  Future<void> saveServer(String url, String anonKey,
+      {bool lanConfirmed = false}) async {
+    calls.add('server $url lan=$lanConfirmed');
+  }
+
+  @override
   Future<void> syncNow() async => calls.add('sync');
 
   @override
@@ -111,5 +117,36 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Sync server'), findsOneWidget);
     expect(find.text('Check and save'), findsOneWidget);
+  });
+
+  testWidgets('an http address on the home network asks for confirmation',
+      (tester) async {
+    await pump(tester, const AccountState(phase: AccountPhase.noServer));
+    await tester.tap(find.text('Set up server'));
+    await tester.pumpAndSettle();
+    const confirm = ValueKey('lan-confirm');
+    final address = find.widgetWithText(TextField, 'Server address');
+
+    await tester.enterText(address, 'https://sync.example.org');
+    await tester.pump();
+    expect(find.byKey(confirm), findsNothing);
+    await tester.enterText(address, 'http://sync.example.org');
+    await tester.pump();
+    expect(find.byKey(confirm), findsNothing,
+        reason: 'a public http address cannot be confirmed, only refused');
+
+    await tester.enterText(address, 'http://192.168.1.5:8000');
+    await tester.pump();
+    expect(find.byKey(confirm), findsOneWidget);
+    expect(find.textContaining('not encrypted'), findsOneWidget);
+    await tester.tap(find.byKey(confirm));
+    await tester.pump();
+
+    // Another address needs its own confirmation.
+    await tester.enterText(address, 'http://192.168.1.6:8000');
+    await tester.pump();
+    await tester.tap(find.text('Check and save'));
+    await tester.pumpAndSettle();
+    expect(ctrl.calls, ['server http://192.168.1.6:8000 lan=false']);
   });
 }
