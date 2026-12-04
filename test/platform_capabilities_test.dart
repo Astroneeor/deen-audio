@@ -338,18 +338,66 @@ void main() {
       expect(find.byType(Padding), findsNothing);
     });
 
-    testWidgets('keeps content out of the notch and home indicator', (
+    // The insets reach MediaQuery (not a Padding around the app), so the
+    // shell's bars can paint under the notch and home indicator while
+    // SafeArea keeps their content clear of them.
+    testWidgets('gives SafeArea the notch and home-indicator insets', (
       tester,
     ) async {
       final insets = ValueNotifier(EdgeInsets.zero);
-      await pump(tester, WebHost(safeArea: insets));
+      late EdgeInsets seen;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            webHostProvider.overrideWithValue(WebHost(safeArea: insets)),
+          ],
+          child: MaterialApp(
+            builder: (context, child) => WebHostScope(child: child!),
+            home: Builder(
+              builder: (context) {
+                seen = MediaQuery.paddingOf(context);
+                return const ColoredBox(
+                  key: ValueKey('edge'),
+                  color: Color(0xFF000000),
+                  child: SafeArea(
+                    child: SizedBox.expand(child: Text('content')),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      );
+      expect(seen, EdgeInsets.zero);
       expect(tester.getRect(find.text('content')).top, 0);
-      expect(tester.getRect(find.text('content')).bottom, 600);
 
       insets.value = const EdgeInsets.only(top: 47, bottom: 34);
       await tester.pump();
+      expect(seen, const EdgeInsets.only(top: 47, bottom: 34));
       expect(tester.getRect(find.text('content')).top, 47);
-      expect(tester.getRect(find.text('content')).bottom, 600 - 34);
+      expect(tester.getRect(find.byType(SizedBox).last).bottom, 600 - 34);
+      // Backgrounds still reach the edges of the screen.
+      expect(
+        tester.getRect(find.byKey(const ValueKey('edge'))),
+        const Rect.fromLTWH(0, 0, 800, 600),
+      );
+    });
+
+    testWidgets('the update line sits above the home indicator', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        WebHost(
+          safeArea: ValueNotifier(const EdgeInsets.only(bottom: 34)),
+          updateReady: ValueNotifier(true),
+        ),
+      );
+      expect(
+        tester.getRect(find.textContaining('Update ready')).bottom,
+        lessThanOrEqualTo(600 - 34),
+      );
+      expect(tester.getRect(find.byType(UpdateReadyLine)).bottom, 600);
     });
 
     testWidgets('a waiting update shows one line; tapping it reloads', (
