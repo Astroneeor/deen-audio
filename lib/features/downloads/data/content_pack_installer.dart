@@ -24,9 +24,17 @@ enum InstallPhase { parsing, categories, writing, done, failed }
 
 /// Progress of one pack's import, for the Downloads and Hadith screens.
 class InstallProgress {
-  const InstallProgress(this.phase, {this.fraction, this.error});
+  const InstallProgress(
+    this.phase, {
+    this.fraction,
+    this.error,
+    this.partial = false,
+  });
 
   final InstallPhase phase;
+
+  /// Failed, but the pack is installed: only its categories are missing.
+  final bool partial;
 
   /// 0–1 while fetching categories; null otherwise.
   final double? fraction;
@@ -36,11 +44,13 @@ class InstallProgress {
 }
 
 /// Imports a downloaded content pack file into the content tables: parses it
-/// on a background isolate, fetches what the file lacks (HadeethEnc's
-/// categories), then writes it and records the installed version in
-/// `content_packs` in one transaction: a pack is either fully imported and
-/// recorded, or not at all. A category fetch that fails keeps what it got
-/// in a checkpoint beside the file, and the next import continues from it.
+/// on a background isolate, then writes it and records the installed version
+/// in `content_packs` in one transaction. HadeethEnc's file has no
+/// categories (they take about 450 requests): a first install stores its
+/// hadith at once, readable and searchable, then fetches the categories and
+/// writes again with them. A category fetch that fails keeps what it got in
+/// a checkpoint beside the file, and the next import continues from it; a
+/// re-import or update of an installed pack replaces it only when complete.
 /// Runs only after a download the user asked for.
 class ContentPackInstaller {
   ContentPackInstaller({
@@ -109,8 +119,14 @@ class ContentPackInstaller {
 
   /// Shows [error] as [packId]'s failed import (e.g. an update whose
   /// download failed before the import began).
-  InstallProgress reportFailure(String packId, Object error) =>
-      _set(packId, InstallProgress(InstallPhase.failed, error: '$error'));
+  InstallProgress reportFailure(
+    String packId,
+    Object error, {
+    bool partial = false,
+  }) => _set(
+    packId,
+    InstallProgress(InstallPhase.failed, error: '$error', partial: partial),
+  );
 
   Future<InstallProgress> _install(
     CatalogPack pack,
@@ -118,12 +134,18 @@ class ContentPackInstaller {
     String? searchPath,
   ) async {
     CategoryCheckpoint? checkpoint;
+    var stored = false;
     try {
       _set(pack.id, const InstallProgress(InstallPhase.parsing));
       final main = await _read(relativePath);
       final search = searchPath == null ? null : await _read(searchPath);
       var data = await _parse(_runner, pack, main, search);
       if (pack.format == PackFormat.hadeethencCsv) {
+        if (await _store.get(pack.id) == null) {
+          _set(pack.id, const InstallProgress(InstallPhase.writing));
+          await _hadith.write(data, record: () => _record(pack, data.version));
+          stored = true;
+        }
         _set(pack.id, const InstallProgress(InstallPhase.categories));
         checkpoint = FileCategoryCheckpoint(
           _files,
@@ -143,19 +165,7 @@ class ContentPackInstaller {
       }
       _set(pack.id, const InstallProgress(InstallPhase.writing));
       final version = data.version;
-      await _hadith.write(
-        data,
-        record: () => _store.markInstalled(
-          id: pack.id,
-          kind: pack.kind.name,
-          title: pack.title,
-          version: version,
-          attribution: pack.attribution ?? pack.sourceName,
-          sourceUrl: pack.sourceUrl,
-          language: pack.language,
-          updateCheckUrl: pack.updateCheckUrl?.replaceAll('{version}', version),
-        ),
-      );
+      await _hadith.write(data, record: () => _record(pack, version));
       await checkpoint?.clear();
       return _set(pack.id, const InstallProgress(InstallPhase.done));
     } catch (e, st) {
@@ -166,9 +176,21 @@ class ContentPackInstaller {
         error: e,
         stackTrace: st,
       );
-      return reportFailure(pack.id, e);
+      return reportFailure(pack.id, e, partial: stored);
     }
   }
+
+  Future<void> _record(CatalogPack pack, String version) =>
+      _store.markInstalled(
+        id: pack.id,
+        kind: pack.kind.name,
+        title: pack.title,
+        version: version,
+        attribution: pack.attribution ?? pack.sourceName,
+        sourceUrl: pack.sourceUrl,
+        language: pack.language,
+        updateCheckUrl: pack.updateCheckUrl?.replaceAll('{version}', version),
+      );
 
   /// Static, so the isolate closures capture only plain values.
   static Future<HadithImport> _parse(

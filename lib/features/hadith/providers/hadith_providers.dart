@@ -25,6 +25,11 @@ final hadithCollectionsProvider = StreamProvider<List<HadithCollection>>(
   (ref) => ref.watch(hadithRepositoryProvider).watchCollections(),
 );
 
+/// Provides whether a downloaded collection has its categories (live).
+final hadithHasCategoriesProvider = StreamProvider.family<bool, String>(
+  (ref, id) => ref.watch(hadithRepositoryProvider).watchHasCategories(id),
+);
+
 /// Where the browse panel is: a collection and the categories opened in it
 /// (innermost last). Empty path: the collection's top level.
 typedef HadithPlace = ({String? collectionId, List<HadithCategory> path});

@@ -160,17 +160,23 @@ void main() {
     installer: installer,
   );
 
-  test('a category request that keeps failing: nothing is imported or '
-      'recorded; importing again asks only for what is missing', () async {
+  test('a category request that keeps failing: the hadith from the file '
+      'are installed, readable and searchable without categories; importing '
+      'again asks only for what is missing', () async {
     down.add('6');
     final failed = await installer.install(_henc, path);
     expect(failed.phase, InstallPhase.failed);
+    expect(failed.partial, isTrue, reason: 'only the categories are missing');
     expect(failed.error, contains('1 of 3 done'));
     expect(failed.error, contains('Import again to continue'));
-    expect(await store.get('hadeethenc-en'), isNull);
-    expect(await db.select(db.hadiths).get(), isEmpty);
+    expect((await store.get('hadeethenc-en'))!.version, '1.25.0');
+    final repo = HadithRepository(db);
+    expect(await repo.inCollection('hadeethenc-en'), isNotEmpty);
+    expect(await db.select(db.hadithSearch).get(), isNotEmpty);
     expect(await db.select(db.hadithCategories).get(), isEmpty);
+    expect(await repo.watchHasCategories('hadeethenc-en').first, isFalse);
     expect(asked, ['list', '5', '6', '6', '6', '6']);
+    final hadithBefore = (await db.select(db.hadiths).get()).length;
 
     down.clear();
     asked.clear();
@@ -178,10 +184,11 @@ void main() {
     expect(done.phase, InstallPhase.done);
     expect(asked, ['list', '6', '7'], reason: 'category 5 came from last time');
     expect((await store.get('hadeethenc-en'))!.version, '1.25.0');
-    final repo = HadithRepository(db);
+    expect(await db.select(db.hadiths).get(), hasLength(hadithBefore));
     for (final category in [5, 6, 7]) {
       expect(await repo.inCategory('hadeethenc-en', category), hasLength(2));
     }
+    expect(await repo.watchHasCategories('hadeethenc-en').first, isTrue);
     expect(await files.exists('$path.categories'), isFalse);
   });
 
@@ -195,11 +202,11 @@ void main() {
     expect(await db.select(db.hadithCategoryLinks).get(), isEmpty);
     expect(await store.get('hadeethenc-en'), isNull);
 
-    // The categories were all fetched; the retry does not ask again.
+    expect(failed.partial, isFalse);
+    expect(asked, isEmpty, reason: 'no categories for a pack not stored');
+
     store.broken = false;
-    asked.clear();
     expect((await installer.install(_henc, path)).phase, InstallPhase.done);
-    expect(asked, ['list']);
     expect(await db.select(db.hadiths).get(), isNotEmpty);
   });
 
@@ -210,6 +217,13 @@ void main() {
     expect((await installer.install(_henc, path)).phase, InstallPhase.failed);
     expect(await db.select(db.hadiths).get(), hasLength(before.length));
     expect((await store.get('hadeethenc-en'))!.version, '1.25.0');
+    expect(await db.select(db.hadithCategories).get(), hasLength(3));
+
+    // The categories were all fetched; the retry does not ask again.
+    store.broken = false;
+    asked.clear();
+    expect((await installer.install(_henc, path)).phase, InstallPhase.done);
+    expect(asked, ['list']);
   });
 
   group('update', () {

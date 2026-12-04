@@ -88,7 +88,7 @@ class _CreditLineState extends ConsumerState<_CreditLine> {
     final progress = ref.watch(packInstallProgressProvider(pack.id));
     final busy = _checking || (progress?.busy ?? false);
     final status = progress?.phase == InstallPhase.failed
-        ? 'Update failed'
+        ? (progress!.partial ? 'Categories missing' : 'Update failed')
         : busy && !_checking
         ? 'Updating…'
         : _message;

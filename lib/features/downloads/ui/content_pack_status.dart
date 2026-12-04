@@ -2,13 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/sakina_tokens.dart';
+import '../../hadith/providers/hadith_providers.dart';
 import '../data/catalog.dart';
 import '../data/content_pack_installer.dart';
 import '../providers/content_providers.dart';
 import '../providers/download_providers.dart';
 
 /// Under an imported pack's card: the version on offer, then the import's
-/// state (importing, installed with its version, or failed with a retry).
+/// state (importing, installed with its version, installed while its
+/// categories are still missing, or failed with a retry).
 class ContentPackStatus extends ConsumerWidget {
   const ContentPackStatus({super.key, required this.pack});
 
@@ -23,6 +25,12 @@ class ContentPackStatus extends ConsumerWidget {
     final fileDone =
         downloaded.total > 0 && downloaded.done == downloaded.total;
 
+    // HadeethEnc's hadith are stored before its categories are fetched.
+    final noCategories =
+        installed != null &&
+        pack.format == PackFormat.hadeethencCsv &&
+        ref.watch(hadithHasCategoriesProvider(pack.id)).valueOrNull == false;
+
     final (String text, Color color, bool retry) = switch (progress) {
       InstallProgress(busy: true, :final phase, :final fraction) => (
         switch (phase) {
@@ -34,9 +42,17 @@ class ContentPackStatus extends ConsumerWidget {
         sk.textMuted,
         false,
       ),
-      InstallProgress(phase: InstallPhase.failed, :final error) => (
-        'Import failed: ${error ?? 'unknown error'}',
-        sk.alertText,
+      InstallProgress(phase: InstallPhase.failed, :final error, :final partial) =>
+        (
+          partial
+              ? 'Installed without categories. ${error ?? ''}'
+              : 'Import failed: ${error ?? 'unknown error'}',
+          sk.alertText,
+          true,
+        ),
+      _ when noCategories => (
+        'Installed without categories · ${installed.credit}',
+        sk.textMuted,
         true,
       ),
       _ when installed != null => (
@@ -67,7 +83,7 @@ class ContentPackStatus extends ConsumerWidget {
             TextButton(
               onPressed: () =>
                   ref.read(contentPackActionsProvider).reinstall(pack),
-              child: const Text('Import'),
+              child: Text(noCategories ? 'Fetch categories' : 'Import'),
             ),
         ],
       ),
