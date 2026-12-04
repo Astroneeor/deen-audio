@@ -13,55 +13,60 @@ class HadithImporter {
 
   final AppDatabase _db;
 
-  Future<void> write(HadithImport data) => _db.transaction(() async {
-    await remove(data.collectionId);
-    final maxId = await _db
-        .customSelect('SELECT COALESCE(MAX(id), 0) AS m FROM hadiths')
-        .getSingle();
-    final base = maxId.read<int>('m') + 1;
-    await _db.batch((b) {
-      b.insert(
-        _db.hadithCollections,
-        HadithCollectionsCompanion.insert(
-          id: data.collectionId,
-          title: data.title,
-          titleArabic: Value(data.titleArabic),
-          language: data.language,
-        ),
-      );
-      b.insertAll(_db.hadithCategories, [
-        for (final c in data.categories)
-          HadithCategoriesCompanion.insert(
-            collectionId: data.collectionId,
-            id: c.id,
-            parentId: Value(c.parentId),
-            title: c.title,
-            hadithCount: Value(c.hadithCount),
-            sortOrder: Value(c.sortOrder),
-          ),
-      ]);
-      b.insertAll(_db.hadiths, [
-        for (final (i, row) in data.hadiths.indexed)
-          _companion(row.hadith, base + i, row.sortOrder),
-      ]);
-      b.insertAll(_db.hadithSearch, [
-        for (final (i, row) in data.hadiths.indexed)
-          HadithSearchCompanion.insert(
-            rowid: Value(base + i),
-            arabic: row.searchArabic,
-            english: row.searchEnglish,
-          ),
-      ]);
-      b.insertAll(_db.hadithCategoryLinks, [
-        for (final (category, key) in data.links)
-          HadithCategoryLinksCompanion.insert(
-            collectionId: data.collectionId,
-            categoryId: category,
-            hadithKey: key,
-          ),
-      ], mode: InsertMode.insertOrIgnore);
-    });
-  });
+  /// [record], when given, runs in the same transaction after the rows are
+  /// written (the installer records the pack there), so the content and its
+  /// record are committed together or not at all.
+  Future<void> write(HadithImport data, {Future<void> Function()? record}) =>
+      _db.transaction(() async {
+        await remove(data.collectionId);
+        final maxId = await _db
+            .customSelect('SELECT COALESCE(MAX(id), 0) AS m FROM hadiths')
+            .getSingle();
+        final base = maxId.read<int>('m') + 1;
+        await _db.batch((b) {
+          b.insert(
+            _db.hadithCollections,
+            HadithCollectionsCompanion.insert(
+              id: data.collectionId,
+              title: data.title,
+              titleArabic: Value(data.titleArabic),
+              language: data.language,
+            ),
+          );
+          b.insertAll(_db.hadithCategories, [
+            for (final c in data.categories)
+              HadithCategoriesCompanion.insert(
+                collectionId: data.collectionId,
+                id: c.id,
+                parentId: Value(c.parentId),
+                title: c.title,
+                hadithCount: Value(c.hadithCount),
+                sortOrder: Value(c.sortOrder),
+              ),
+          ]);
+          b.insertAll(_db.hadiths, [
+            for (final (i, row) in data.hadiths.indexed)
+              _companion(row.hadith, base + i, row.sortOrder),
+          ]);
+          b.insertAll(_db.hadithSearch, [
+            for (final (i, row) in data.hadiths.indexed)
+              HadithSearchCompanion.insert(
+                rowid: Value(base + i),
+                arabic: row.searchArabic,
+                english: row.searchEnglish,
+              ),
+          ]);
+          b.insertAll(_db.hadithCategoryLinks, [
+            for (final (category, key) in data.links)
+              HadithCategoryLinksCompanion.insert(
+                collectionId: data.collectionId,
+                categoryId: category,
+                hadithKey: key,
+              ),
+          ], mode: InsertMode.insertOrIgnore);
+        });
+        await record?.call();
+      });
 
   /// Removes a collection's hadith, categories, links and index rows.
   Future<void> remove(String collectionId) => _db.transaction(() async {
