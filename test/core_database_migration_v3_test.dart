@@ -8,6 +8,7 @@
 import 'dart:io';
 
 import 'package:deen_audio/core/database/app_database.dart';
+import 'package:deen_audio/core/database/quran_search_index.dart';
 import 'package:drift/drift.dart' hide isNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -92,11 +93,16 @@ void main() {
     final ddl = File('test/fixtures/schema_v2.sql').readAsStringSync();
     final v3 = await _schema(fresh);
     for (final entry in v3.entries) {
-      final added = _v3Tables.any(entry.value.contains) ||
+      final added =
+          _v3Tables.any(entry.value.contains) ||
           entry.key.startsWith('hadith_search') ||
           entry.key.startsWith('ayah_search_');
       if (added) continue;
-      expect(ddl, contains(entry.value), reason: entry.key);
+      // The v2 fixture has the search index as 0.1.0 made it (format 1).
+      final sql = entry.key == 'ayah_search'
+          ? entry.value.replaceFirst("2')", "2', prefix = '2 3')")
+          : entry.value;
+      expect(ddl, contains(sql), reason: entry.key);
     }
   });
 
@@ -118,6 +124,15 @@ void main() {
     final fresh = testDatabase();
     addTearDown(upgraded.close);
     addTearDown(fresh.close);
+    // A v2 install keeps its format 1 search index (prefix indexes) through
+    // the upgrade; the first Quran init converts it (ayahSearchFormat).
+    final before = await _schema(upgraded);
+    expect(before['ayah_search'], contains("prefix = '2 3'"));
+    expect(
+      {...before}..remove('ayah_search'),
+      {...await _schema(fresh)}..remove('ayah_search'),
+    );
+    await rebuildAyahSearchIndex(upgraded);
     expect(await _schema(upgraded), await _schema(fresh));
   });
 

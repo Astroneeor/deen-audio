@@ -4665,7 +4665,7 @@ class AyahSearch extends Table
   bool get dontWriteConstraints => true;
   @override
   String get moduleAndArgs =>
-      'fts5(arabic, translation, tokenize = \'unicode61 remove_diacritics 2\', prefix = \'2 3\')';
+      'fts5(arabic, translation, tokenize = \'unicode61 remove_diacritics 2\')';
 }
 
 class AyahSearchData extends DataClass implements Insertable<AyahSearchData> {

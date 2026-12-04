@@ -5,6 +5,7 @@
 import 'dart:io';
 
 import 'package:deen_audio/core/database/app_database.dart';
+import 'package:deen_audio/core/database/quran_search_index.dart';
 import 'package:deen_audio/core/database/connection/native_connection.dart';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_test/flutter_test.dart';
@@ -152,7 +153,6 @@ void main() {
       expect(version.read<int>('user_version'), 3);
       final fresh = testDatabase();
       addTearDown(fresh.close);
-      expect(await _schema(db), await _schema(fresh));
       // The Quran index covers the ayahs that were there (built by the
       // v1 → v2 step, kept by v2 → v3).
       final hits = await db.searchAyahs('translation : "deity"*', 5).get();
@@ -183,6 +183,13 @@ void main() {
       await db.close();
 
       final after = _dumpFile(file);
+      // The one row an upgrade may add: v1 → v2 builds the search index and
+      // records its format.
+      final marker = after['device_settings']!
+          .where((r) => r['key'] == ayahSearchFormatKey)
+          .toList();
+      expect(marker.map((r) => r['value']), from < 2 ? [ayahSearchFormat] : []);
+      after['device_settings']!.removeWhere(marker.contains);
       for (final entry in before.entries) {
         expect(after[entry.key], entry.value, reason: entry.key);
       }
@@ -196,6 +203,11 @@ void main() {
       expect(await db.select(db.bookmarks).get(), hasLength(2));
       final check = await db.customSelect('PRAGMA integrity_check').getSingle();
       expect(check.data.values.single, 'ok');
+      // A v2 install keeps its format 1 search index (prefix indexes)
+      // through the upgrade; the first Quran init converts it. After that
+      // the schema is the one of a fresh install.
+      await rebuildAyahSearchIndex(db);
+      expect(await _schema(db), await _schema(fresh));
     });
   }
 

@@ -40,6 +40,9 @@ class QuranRepository {
   /// Rows per insert batch inside the seed transaction.
   static const _seedChunkSize = 400;
 
+  /// Above this size the database is not compacted after an index upgrade.
+  static const _vacuumLimit = 64 * 1024 * 1024;
+
   // ── Seeding ───────────────────────────────────────────────────────────────
 
   Future<int> _count<T extends HasResultSet, D>(
@@ -56,6 +59,26 @@ class QuranRepository {
     if (await _count(_db.ayahs) != expectedAyahCount) return false;
     if (await _count(_db.ayahSearch) != expectedAyahCount) return false;
     return await _device.read(_dataVersionKey) == dataVersion;
+  }
+
+  /// Brings the search index of an already seeded install to the current
+  /// [ayahSearchFormat] (a one-time rebuild after an app update that changed
+  /// it), then gives the freed space back to the disk unless the database
+  /// is large (downloaded packs will reuse the space there). Does nothing
+  /// when the index is current.
+  Future<void> upgradeSearchIndex() async {
+    if (await _device.read(ayahSearchFormatKey) == ayahSearchFormat) return;
+    await rebuildAyahSearchIndex(_db);
+    try {
+      final pages = await _db.customSelect('PRAGMA page_count').getSingle();
+      final size = await _db.customSelect('PRAGMA page_size').getSingle();
+      final bytes =
+          (pages.data.values.single! as int) *
+          (size.data.values.single! as int);
+      if (bytes <= _vacuumLimit) await _db.customStatement('VACUUM');
+    } catch (_) {
+      // The space is reused later either way.
+    }
   }
 
   /// Replaces all surahs + ayahs with the bundled dataset and rebuilds the
