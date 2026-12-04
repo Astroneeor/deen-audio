@@ -7,29 +7,71 @@ import '../../../core/audio/audio_player_service.dart';
 import '../../../core/audio/queue_manager.dart';
 import '../../../core/theme/sakina_tokens.dart';
 import 'player_bar_menus.dart';
+import 'player_bar_overflow.dart';
 import 'player_button.dart';
 import 'queue/queue_panel_host.dart';
 
 /// Right panel: speed, sleep timer, shuffle, repeat, queue and volume. Each part
-/// watches only its own value.
-class PlayerBarExtras extends StatelessWidget {
+/// watches only its own value. When the panel is too narrow for all of
+/// them, the least-used move into a "More" menu (see [ExtrasFit]).
+class PlayerBarExtras extends ConsumerWidget {
   const PlayerBarExtras({super.key});
 
+  /// Width of the sleep-timer button: its icon, plus the time left while
+  /// that shows (measured with every digit as "0", so a tick never changes
+  /// what fits).
+  static double _sleepWidth(BuildContext context, String? shape) {
+    const bare = 17.0 + SakinaShape.space2 * 2 + SakinaShape.ruleStrong * 2;
+    if (shape == null) return bare;
+    final text = TextPainter(
+      text: TextSpan(
+        text: shape,
+        style: DefaultTextStyle.of(
+          context,
+        ).style.copyWith(fontSize: SakinaType.xs, fontWeight: FontWeight.w600),
+      ),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final width = text.width;
+    text.dispose();
+    return bare + SakinaShape.space1 + width.ceilToDouble() + 2;
+  }
+
   @override
-  Widget build(BuildContext context) {
-    return const Row(
-      mainAxisAlignment: MainAxisAlignment.end,
-      children: [
-        SpeedButton(),
-        SizedBox(width: SakinaShape.space1),
-        SleepTimerButton(),
-        SizedBox(width: SakinaShape.space1),
-        _ShuffleButton(),
-        _RepeatButton(),
-        QueueToggleButton(),
-        SizedBox(width: SakinaShape.space1),
-        _Volume(),
-      ],
+  Widget build(BuildContext context, WidgetRef ref) {
+    final shape = ref.watch(
+      sleepTimerLabelProvider.select((l) => l?.replaceAll(RegExp(r'\d'), '0')),
+    );
+    final sleepWidth = _sleepWidth(context, shape);
+    return LayoutBuilder(
+      builder: (context, box) {
+        final fit = ExtrasFit.forWidth(box.maxWidth, sleepWidth: sleepWidth);
+        return Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            if (fit.speed) ...[
+              const SpeedButton(),
+              const SizedBox(width: ExtrasFit.gap),
+            ],
+            if (fit.sleep) ...[
+              const SleepTimerButton(),
+              const SizedBox(width: ExtrasFit.gap),
+            ],
+            if (fit.shuffleRepeat) ...[
+              const _ShuffleButton(),
+              const _RepeatButton(),
+            ],
+            const QueueToggleButton(),
+            const SizedBox(width: ExtrasFit.gap),
+            const _MuteButton(),
+            if (fit.slider > 0)
+              SizedBox(width: fit.slider, child: const PlayerVolumeSlider()),
+            if (!fit.all) PlayerOverflowButton(fit: fit),
+          ],
+        );
+      },
     );
   }
 }
@@ -76,42 +118,21 @@ class _RepeatButton extends ConsumerWidget {
   }
 }
 
-class _Volume extends ConsumerWidget {
-  const _Volume();
+class _MuteButton extends ConsumerWidget {
+  const _MuteButton();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final volume = ref.watch(volumeProvider).valueOrNull ?? 1.0;
-    final svc = ref.read(audioPlayerServiceProvider);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        PlayerButton(
-          tooltip: volume == 0 ? 'Unmute (M)' : 'Mute (M)',
-          icon: volume == 0
-              ? Icons.volume_off_rounded
-              : volume < 0.5
-              ? Icons.volume_down_rounded
-              : Icons.volume_up_rounded,
-          iconSize: 17,
-          onPressed: svc.toggleMute,
-        ),
-        SizedBox(
-          width: 84,
-          child: SliderTheme(
-            data: SliderTheme.of(context).copyWith(
-              trackHeight: 2,
-              thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 4),
-              overlayShape: const RoundSliderOverlayShape(overlayRadius: 10),
-            ),
-            child: Slider(
-              value: volume.clamp(0.0, 1.0),
-              semanticFormatterCallback: (v) => 'Volume ${(v * 100).round()}%',
-              onChanged: svc.setVolume,
-            ),
-          ),
-        ),
-      ],
+    return PlayerButton(
+      tooltip: volume == 0 ? 'Unmute (M)' : 'Mute (M)',
+      icon: volume == 0
+          ? Icons.volume_off_rounded
+          : volume < 0.5
+          ? Icons.volume_down_rounded
+          : Icons.volume_up_rounded,
+      iconSize: 17,
+      onPressed: ref.read(audioPlayerServiceProvider).toggleMute,
     );
   }
 }

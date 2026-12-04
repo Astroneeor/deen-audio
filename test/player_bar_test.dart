@@ -6,6 +6,7 @@ import 'package:deen_audio/core/audio/sleep_timer.dart';
 import 'package:deen_audio/core/models/track.dart';
 import 'package:deen_audio/core/theme/app_theme.dart';
 import 'package:deen_audio/features/library/ui/player_bar.dart';
+import 'package:deen_audio/features/library/ui/player_bar_overflow.dart';
 import 'package:deen_audio/features/library/ui/player_bar_seek.dart';
 import 'package:deen_audio/features/library/ui/player_button.dart';
 import 'package:deen_audio/shared/widgets/playback_shortcut_actions.dart';
@@ -38,8 +39,8 @@ void main() {
     addTearDown(container.dispose);
   }
 
-  Future<void> pump(WidgetTester tester) async {
-    tester.view.physicalSize = const Size(1200, 400);
+  Future<void> pump(WidgetTester tester, {double width = 1200}) async {
+    tester.view.physicalSize = Size(width, 400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -155,6 +156,83 @@ void main() {
     await tester.pump();
     expect(container.read(sleepTimerProvider).active, isTrue);
     expect(find.textContaining(RegExp(r'^(30:00|29:5\d)$')), findsOneWidget);
+    container.read(sleepTimerProvider.notifier).cancel();
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  test('narrow extras give way in order: volume, speed, sleep, shuffle', () {
+    ExtrasFit fit(double w) => ExtrasFit.forWidth(w, sleepWidth: 37);
+    expect(fit(400).all, isTrue);
+    expect(fit(400).slider, ExtrasFit.sliderMax);
+    // The slider shrinks before it goes.
+    expect(fit(300).slider, inInclusiveRange(ExtrasFit.sliderMin, 83));
+    expect(fit(270).slider, 0);
+    expect(fit(270).speed, isTrue);
+    expect(fit(230).speed, isFalse);
+    expect(fit(230).sleep, isTrue);
+    expect(fit(180).sleep, isFalse);
+    expect(fit(180).shuffleRepeat, isTrue);
+    expect(fit(120).shuffleRepeat, isFalse);
+    // A running timer's label takes room, so speed goes sooner.
+    expect(ExtrasFit.forWidth(270, sleepWidth: 80).speed, isFalse);
+  });
+
+  testWidgets('at the minimum window width the bar fits; the rest is in '
+      'the More menu', (tester) async {
+    init();
+    await handler.playQueue([_t(1), _t(2)]);
+    container
+        .read(sleepTimerProvider.notifier)
+        .start(const Duration(minutes: 30));
+    await pump(tester, width: 880);
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(PlayerVolumeSlider), findsNothing);
+    expect(find.byTooltip('Mute (M)'), findsOneWidget);
+    expect(find.byTooltip('Queue'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('More controls'));
+    await tester.pumpAndSettle();
+    final volume = find.byType(PlayerVolumeSlider);
+    expect(volume, findsOneWidget);
+    await tester.tapAt(tester.getRect(volume).centerLeft + const Offset(14, 0));
+    await tester.pump();
+    expect(engine.volume, lessThan(0.3));
+
+    await tester.tap(find.textContaining('Speed · 1×'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('1.5×'));
+    await tester.pumpAndSettle();
+    expect(engine.speed, 1.5);
+    container.read(sleepTimerProvider.notifier).cancel();
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('a very narrow bar keeps queue and mute; shuffle and the '
+      'sleep timer work from the menu', (tester) async {
+    init();
+    await handler.playQueue([_t(1), _t(2)]);
+    await pump(tester, width: 520);
+    expect(tester.takeException(), isNull);
+    expect(find.byTooltip('Queue'), findsOneWidget);
+    expect(find.byTooltip('Sleep timer'), findsNothing);
+
+    await tester.tap(find.byTooltip('More controls'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Shuffle'));
+    await tester.pumpAndSettle();
+    expect(
+      container.read(audioPlayerServiceProvider).queueState.shuffleEnabled,
+      isTrue,
+    );
+
+    await tester.tap(find.byTooltip('More controls'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sleep timer'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('15 minutes'));
+    await tester.pumpAndSettle();
+    expect(container.read(sleepTimerProvider).active, isTrue);
     container.read(sleepTimerProvider.notifier).cancel();
     await tester.pump(const Duration(seconds: 2));
   });
