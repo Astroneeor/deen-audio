@@ -7,26 +7,42 @@ import '../../../core/text/arabic_search_text.dart';
 import '../data/adhkar_repository.dart';
 import '../providers/adhkar_providers.dart';
 
-/// The chapter panel: a filter, the daily chapters, then all 132.
+/// The chapter panel: a filter, the daily chapters, then all 132. The
+/// book is in Arabic (its English is not bundled yet), so the filter says
+/// so in English and the daily sets carry an English label.
 class AdhkarChapterList extends ConsumerWidget {
   const AdhkarChapterList({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final book = ref.watch(hisnBookProvider);
-    final filter = arabicIndexText(ref.watch(chapterFilterProvider).trim());
+    final typed = ref.watch(chapterFilterProvider).trim();
+    final filter = arabicIndexText(typed);
+    bool shown(AdhkarChapter c) => HisnBook.matches(
+      c,
+      foldedTitle: arabicIndexText(c.title),
+      arabicQuery: filter,
+      typed: typed,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
           child: TextField(
-            textDirection: TextDirection.rtl,
+            // Arabic is typed right to left; the English hint (and
+            // "morning", "evening") reads left to right.
+            textDirection: _hasArabic(typed)
+                ? TextDirection.rtl
+                : TextDirection.ltr,
             style: const TextStyle(fontFamily: SakinaType.arabic),
             decoration: const InputDecoration(
               isDense: true,
-              hintText: 'ابحث في الأبواب',
-              hintStyle: TextStyle(fontFamily: SakinaType.arabic),
+              hintText: 'Search chapters (Arabic titles)',
+              hintStyle: TextStyle(
+                fontFamily: SakinaType.text,
+                fontSize: SakinaType.xs + 1,
+              ),
               prefixIcon: Icon(Icons.search, size: 18),
             ),
             onChanged: (v) =>
@@ -38,14 +54,13 @@ class AdhkarChapterList extends ConsumerWidget {
             AsyncData(:final value) => ListView(
               padding: const EdgeInsets.only(bottom: 16),
               children: [
-                if (filter.isEmpty) ...[
+                if (typed.isEmpty) ...[
                   const _Label('DAILY'),
                   for (final c in value.featured) _ChapterTile(chapter: c),
                   const _Label('ALL CHAPTERS'),
                 ],
                 for (final c in value.chapters)
-                  if (filter.isEmpty ||
-                      arabicIndexText(c.title).contains(filter))
+                  if (typed.isEmpty || shown(c))
                     _ChapterTile(chapter: c, numbered: true),
               ],
             ),
@@ -72,6 +87,8 @@ class AdhkarChapterList extends ConsumerWidget {
     );
   }
 }
+
+bool _hasArabic(String text) => text.runes.any((r) => r >= 0x600 && r <= 0x6FF);
 
 class _Label extends StatelessWidget {
   const _Label(this.text);
@@ -131,17 +148,32 @@ class _ChapterTile extends ConsumerWidget {
                   ),
                 ),
               Expanded(
-                child: Text(
-                  chapter.title,
-                  textDirection: TextDirection.rtl,
-                  textAlign: TextAlign.right,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontFamily: SakinaType.arabic,
-                    fontSize: SakinaType.sm + 1,
-                    color: selected ? sk.accentText : sk.text,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      chapter.title,
+                      textDirection: TextDirection.rtl,
+                      textAlign: TextAlign.right,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: SakinaType.arabic,
+                        fontSize: SakinaType.sm + 1,
+                        color: selected ? sk.accentText : sk.text,
+                      ),
+                    ),
+                    if (HisnBook.uiLabels[chapter.id] case final label?)
+                      Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: SakinaType.xs,
+                          color: sk.textMuted,
+                        ),
+                      ),
+                  ],
                 ),
               ),
             ],

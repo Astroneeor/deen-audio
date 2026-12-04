@@ -49,6 +49,16 @@ class AdhkarChapterView extends ConsumerWidget {
             'Tap a card, or focus it and press Space or Enter, to count.',
             style: TextStyle(fontSize: SakinaType.xs, color: sk.textMuted),
           ),
+          if (chapter.items.every((d) => d.translation == null))
+            Padding(
+              padding: const EdgeInsets.only(top: SakinaShape.space1),
+              child: Text(
+                'Hisn al-Muslim is shown in Arabic, as published. An '
+                'English translation will be added once permission to '
+                'include it is confirmed.',
+                style: TextStyle(fontSize: SakinaType.xs, color: sk.textMuted),
+              ),
+            ),
           const SizedBox(height: SakinaShape.space4),
           for (final d in chapter.items) ...[
             DhikrCard(dhikr: d),

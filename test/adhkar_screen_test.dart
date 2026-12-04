@@ -95,6 +95,28 @@ void main() {
     expect(find.text(_sleep.arabic), findsOneWidget);
   });
 
+  testWidgets('Arabic-only is said in English, and English finds the '
+      'morning and evening chapter', (tester) async {
+    await _pump(tester);
+    // The text is as published; no translation is bundled or invented.
+    expect(
+      find.textContaining('An English translation will be added'),
+      findsOneWidget,
+    );
+    expect(find.text('Search chapters (Arabic titles)'), findsOneWidget);
+    expect(find.text('Morning and evening'), findsWidgets);
+
+    await tester.enterText(find.byType(TextField), 'morning');
+    await tester.pumpAndSettle();
+    expect(find.text('أذكار الصباح والمساء'), findsWidgets);
+    expect(find.text('باب 28'), findsNothing);
+    // Typing English keeps the field left-to-right.
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).textDirection,
+      isNot(TextDirection.rtl),
+    );
+  });
+
   testWidgets('the chapter filter narrows the list', (tester) async {
     await _pump(tester);
     await tester.enterText(find.byType(TextField), 'الصباح');

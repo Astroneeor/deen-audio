@@ -48,6 +48,28 @@ class HisnBook {
   /// The morning and evening adhkar chapter (Home's "today's adhkar").
   static const morningEveningId = 27;
 
+  /// The app's own English names for the daily sets, shown beside the
+  /// Arabic chapter title and matched by the chapter search. Interface
+  /// labels only: the book's English translation is not bundled.
+  static const uiLabels = {morningEveningId: 'Morning and evening'};
+
+  /// Whether [chapter] matches what was typed in the chapter search:
+  /// [arabicQuery] (already folded for Arabic search) against its folded
+  /// title, or the typed text against its English label.
+  static bool matches(
+    AdhkarChapter chapter, {
+    required String foldedTitle,
+    required String arabicQuery,
+    required String typed,
+  }) {
+    if (arabicQuery.isNotEmpty && foldedTitle.contains(arabicQuery)) {
+      return true;
+    }
+    final label = uiLabels[chapter.id]?.toLowerCase();
+    final latin = typed.trim().toLowerCase();
+    return label != null && latin.isNotEmpty && label.contains(latin);
+  }
+
   AdhkarChapter? chapter(int id) =>
       chapters.where((c) => c.id == id).firstOrNull;
 
