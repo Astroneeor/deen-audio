@@ -129,19 +129,10 @@ class AyahListSkeleton extends StatelessWidget {
         for (var i = 0; i < 4; i++) ...[
           const Align(
             alignment: Alignment.centerRight,
-            child: FractionallySizedBox(
-              widthFactor: 0.8,
-              child: ShimmerBox(width: double.infinity, height: 30),
-            ),
+            child: ShimmerBox(width: 420, height: 30),
           ),
           const SizedBox(height: 12),
-          const Align(
-            alignment: Alignment.centerLeft,
-            child: FractionallySizedBox(
-              widthFactor: 0.6,
-              child: ShimmerBox(width: double.infinity, height: 14),
-            ),
-          ),
+          const ShimmerBox(width: 300, height: 14),
           const SizedBox(height: 28),
         ],
       ],

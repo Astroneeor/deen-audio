@@ -33,12 +33,17 @@ class SettingsScreen extends ConsumerWidget {
     final compact = context.isCompact;
     final storage = ref.watch(databaseStorageProvider);
     return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 28),
+      padding: compact
+          ? const EdgeInsets.all(SakinaShape.space4)
+          : const EdgeInsets.symmetric(horizontal: 32, vertical: 28),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _heading(context, 'Settings'),
-          const SizedBox(height: 28),
+          // A phone has the title in its top bar.
+          if (!compact) ...[
+            _heading(context, 'Settings'),
+            const SizedBox(height: 28),
+          ],
 
           // ── Library ─────────────────────────────────────────────────────────
           _section(context, 'Appearance', [const ThemeChoiceTile()]),

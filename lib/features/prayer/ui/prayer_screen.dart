@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/router.dart';
 import '../../../core/theme/sakina_tokens.dart';
+import '../../../shared/layout/compact_layout.dart';
 import '../../settings/providers/settings_providers.dart';
 import '../data/prayer_format.dart';
 import '../providers/athan_providers.dart';
@@ -27,20 +28,24 @@ class PrayerScreen extends ConsumerWidget {
     final alerts = ref.watch(prayerAlertSettingsProvider);
     final athanPlaying = ref.watch(athanPlayingProvider).valueOrNull ?? false;
 
+    final compact = context.isCompact;
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(28),
+      padding: EdgeInsets.all(compact ? SakinaShape.space4 : 28),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Prayer Times', style: context.display(26)),
-          const SizedBox(height: 20),
+          // A phone has the title in its top bar.
+          if (!compact) ...[
+            Text('Prayer Times', style: context.display(26)),
+            const SizedBox(height: 20),
+          ],
 
           if (!hasLocation)
             const _NoticeCard(
               icon: Icons.location_off_outlined,
               title: 'Location not set',
               message:
-                  'Enter your coordinates in Settings → Prayer Times '
+                  'Enter your coordinates in Settings, under Prayer Times, '
                   'to see accurate prayer times and Qiblah direction.',
               showSettingsButton: true,
             )
@@ -99,8 +104,11 @@ class _AlertsFootnote extends StatelessWidget {
         const SizedBox(width: SakinaShape.space2),
         Expanded(
           child: Text(
-            'Click a bell to change its alert. Alerts sound only while '
-            'Deen Audio is running, open or in the tray.',
+            context.isCompact
+                ? 'Tap a bell to change its alert. Alerts sound only while '
+                      'Deen Audio is open.'
+                : 'Click a bell to change its alert. Alerts sound only while '
+                      'Deen Audio is running, open or in the tray.',
             style: muted,
           ),
         ),

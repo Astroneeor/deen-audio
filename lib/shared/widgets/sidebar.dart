@@ -6,6 +6,7 @@ import '../../core/desktop/desktop_providers.dart';
 import '../../core/theme/sakina_tokens.dart';
 import '../../core/theme/sakina_ornament.dart';
 import '../../features/quran/ui/search/open_quran_search.dart';
+import '../layout/compact_layout.dart';
 import 'nav_items.dart';
 import 'shell_layers.dart';
 import 'star_specks.dart';
@@ -15,13 +16,14 @@ import 'sidebar_parts.dart';
 /// Left navigation sidebar on the Sakina surface tone: 220 px with labels,
 /// or a 72 px icon rail (with tooltips and the mini player) when collapsed
 /// (Ctrl+B or the header button). The width change is animated and the
-/// choice persisted.
+/// choice persisted. A window under 800 px (a tablet; the desktop window is
+/// never that narrow) always gets the rail.
 class Sidebar extends ConsumerWidget {
   const Sidebar({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final collapsed = ref.watch(sidebarCollapsedProvider);
+    final collapsed = ref.watch(sidebarCollapsedProvider) || context.forcesRail;
     return AnimatedContainer(
       duration: SakinaShape.settle,
       curve: SakinaShape.ease,
@@ -64,8 +66,11 @@ class _SidebarBody extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 8),
                   children: [
                     if (rail) ...[
-                      const Center(child: SidebarToggleButton()),
-                      const SizedBox(height: SakinaShape.space1),
+                      // Nothing to expand into where the rail is forced.
+                      if (!context.forcesRail) ...[
+                        const Center(child: SidebarToggleButton()),
+                        const SizedBox(height: SakinaShape.space1),
+                      ],
                       const RailSearchButton(),
                     ] else
                       QuranSearchButton(dense: dense),

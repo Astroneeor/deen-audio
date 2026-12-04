@@ -9,6 +9,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// window's minimum is 880 px).
 const double compactBreakpoint = 600;
 
+/// A window from [compactBreakpoint] up to this wide (a tablet, a phone on
+/// its side) gets the desktop layout with the sidebar as its icon rail,
+/// whatever the saved choice: there is no room for the labels. The desktop
+/// window's minimum (880 px) is wider, so it is never affected.
+const double railBreakpoint = 800;
+
 /// The least size of anything tappable in the compact layout.
 const double compactTapTarget = 44;
 
@@ -20,6 +26,10 @@ extension CompactLayoutContext on BuildContext {
   /// rebuilds them when the window crosses the breakpoint); code without a
   /// context reads [isCompactProvider].
   bool get isCompact => isCompactWidth(MediaQuery.sizeOf(this).width);
+
+  /// Whether this window is too narrow for the sidebar's labels (see
+  /// [railBreakpoint]).
+  bool get forcesRail => MediaQuery.sizeOf(this).width < railBreakpoint;
 }
 
 /// Provides whether the window uses the compact (phone) layout, for code
