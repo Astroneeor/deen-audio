@@ -6,7 +6,9 @@ import 'dart:convert';
 import 'package:audio_service/audio_service.dart';
 import 'package:deen_audio/core/audio/queue_manager.dart';
 import 'package:deen_audio/features/downloads/data/timings_fetcher.dart';
+import 'package:deen_audio/core/audio/audio_player_service.dart';
 import 'package:deen_audio/features/downloads/providers/download_providers.dart';
+import 'package:deen_audio/features/now_playing/providers/now_playing_providers.dart';
 import 'package:deen_audio/features/quran/providers/quran_providers.dart';
 import 'package:deen_audio/features/recitation/data/recitation_finder.dart';
 import 'package:deen_audio/features/recitation/providers/recitation_controller.dart';
@@ -177,6 +179,33 @@ void main() {
         h.container.read(recitationNoticeProvider),
         RecitationNotice.streaming,
       );
+    });
+
+    test('"Listen now" from Home: now playing follows along although the '
+        'reader was never opened', () async {
+      server = FakeDownloadServer({
+        '/timings/001.json': utf8.encode(qdcBody(audio: _fatihaUrl)),
+      });
+      h = RecitationHarness(
+        [],
+        extra: [
+          downloadHttpClientProvider.overrideWithValue(server.client),
+          currentTrackProvider.overrideWith((ref) => Stream.value(null)),
+          surahsProvider.overrideWith((ref) => []),
+          currentAyahsProvider.overrideWith((ref) => []),
+        ],
+      );
+      await h.ready();
+      // Only the now-playing view is on screen: no Quran screen, no reader.
+      h.container.listen(nowPlayingProvider, (_, __) {});
+      h.container.listen(recitingAyahProvider, (_, __) {});
+      await h.container.read(surahTimingsProvider.future);
+      await nowLoaded();
+      expect(server.requests.map((r) => r.url.path), ['/timings/001.json']);
+      await h.container.read(surahTimingsProvider.future);
+      h.position.add(const Duration(seconds: 7));
+      await h.settle();
+      expect(h.container.read(recitingAyahProvider), 2);
     });
 
     test('the timings are cached where the download would keep them', () async {

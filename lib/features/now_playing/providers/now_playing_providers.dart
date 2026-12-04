@@ -61,6 +61,10 @@ final nowPlayingOpenProvider = StateProvider<bool>((ref) => false);
 /// is loaded. Follow-along comes from the recitation providers: it is set
 /// only while the reader's surah is the one playing and has ayah timings.
 final nowPlayingProvider = Provider<NowPlaying?>((ref) {
+  // Now playing can be open when the Quran screen never was ("Listen now"
+  // on Home): the timings of a stream are fetched, and the reader's surah
+  // keeps up with the queue, from here as well.
+  ref.watch(recitationFollowProvider);
   final media = ref.watch(currentTrackProvider).valueOrNull;
   final track = ref.watch(
     queueStateProvider.select((q) => q.valueOrNull?.currentTrack),
