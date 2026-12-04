@@ -5,6 +5,7 @@ import 'package:path/path.dart' as p;
 import '../../../core/platform/platform_capabilities.dart';
 import '../../../core/models/track.dart';
 import '../../../core/theme/sakina_tokens.dart';
+import '../../../shared/layout/compact_layout.dart';
 import '../../../shared/widgets/shimmer_box.dart';
 import '../data/library_scanner.dart';
 import '../providers/library_providers.dart';
@@ -71,6 +72,10 @@ class _Header extends ConsumerWidget {
     final isScanning = scanState.isLoading;
     final folder = scanState.valueOrNull;
     final folderName = folder == null ? null : p.basename(folder);
+    // A phone has the title in its top bar, and no folder to name or scan.
+    if (context.isCompact && !scanState.hasError && !isScanning) {
+      return const SizedBox.shrink();
+    }
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 20, 16, 8),
@@ -80,7 +85,8 @@ class _Header extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Library', style: context.display(26)),
+                if (!context.isCompact)
+                  Text('Library', style: context.display(26)),
                 if (scanState.hasError)
                   Text(
                     scanState.error is NetworkFolderException
@@ -125,8 +131,9 @@ class _Header extends ConsumerWidget {
 class _ScanButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // No folders to scan in the web app.
-    if (!ref.watch(platformCapabilitiesProvider).canScanFolders) {
+    // No folders to scan in the web app, nor from a phone-sized window.
+    if (!ref.watch(platformCapabilitiesProvider).canScanFolders ||
+        context.isCompact) {
       return const SizedBox.shrink();
     }
     final hasFolder = ref.watch(scanNotifierProvider).valueOrNull != null;

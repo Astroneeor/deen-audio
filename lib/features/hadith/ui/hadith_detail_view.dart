@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/models/hadith.dart';
 import '../../../core/theme/sakina_tokens.dart';
+import '../../../shared/layout/compact_layout.dart';
 import '../providers/hadith_providers.dart';
 import 'hadith_detail_sections.dart';
 
@@ -22,6 +23,7 @@ class HadithDetailView extends ConsumerWidget {
     final arabicCommentary =
         hadith.explanationArabic != null || hadith.benefitsArabic != null;
     final english = hadith.textEnglish != null;
+    final compact = context.isCompact;
 
     return CallbackShortcuts(
       bindings: {
@@ -31,22 +33,24 @@ class HadithDetailView extends ConsumerWidget {
       child: Focus(
         autofocus: true,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-            SakinaShape.space5,
-            SakinaShape.space3,
-            SakinaShape.space5,
+          padding: EdgeInsets.fromLTRB(
+            compact ? SakinaShape.space4 : SakinaShape.space5,
+            compact ? SakinaShape.space1 : SakinaShape.space3,
+            compact ? SakinaShape.space2 : SakinaShape.space5,
             SakinaShape.space6,
           ),
           children: [
             Row(
               children: [
-                TextButton.icon(
-                  onPressed: () =>
-                      ref.read(hadithBrowserProvider.notifier).closeHadith(),
-                  icon: const Icon(Icons.arrow_back, size: 16),
-                  label: const Text('Back to list'),
-                ),
-                const Spacer(),
+                // A phone has back in its top bar.
+                if (!compact)
+                  TextButton.icon(
+                    onPressed: () =>
+                        ref.read(hadithBrowserProvider.notifier).closeHadith(),
+                    icon: const Icon(Icons.arrow_back, size: 16),
+                    label: const Text('Back to list'),
+                  ),
+                if (!compact) const Spacer(),
                 Text(
                   'No. ${hadith.number}',
                   style: TextStyle(
@@ -54,7 +58,10 @@ class HadithDetailView extends ConsumerWidget {
                     color: sk.textMuted,
                   ),
                 ),
-                const SizedBox(width: SakinaShape.space2),
+                if (compact)
+                  const Spacer()
+                else
+                  const SizedBox(width: SakinaShape.space2),
                 if (hadith.link != null)
                   IconButton(
                     tooltip: 'Copy link to the source',

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/router.dart';
 import '../../../core/theme/sakina_ornament.dart';
 import '../../../core/theme/sakina_tokens.dart';
+import '../../../shared/layout/compact_layout.dart';
 import '../../adhkar/data/adhkar_repository.dart';
 import '../../adhkar/providers/adhkar_providers.dart';
 import '../../library/providers/favourite_providers.dart';
@@ -30,10 +31,14 @@ class HomeScreen extends ConsumerWidget {
         : '${_cap(schedule.next.name)} at '
               '${MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(schedule.nextTime))}';
 
+    // A phone keeps narrower margins.
+    final compact = context.isCompact;
+    final side = compact ? 16.0 : 32.0;
+    final tiles = compact ? 0.0 : 12.0;
     return CustomScrollView(
       slivers: [
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(32, 28, 32, 0),
+          padding: EdgeInsets.fromLTRB(side, compact ? 16 : 28, side, 0),
           sliver: SliverList.list(
             children: [
               Row(
@@ -66,7 +71,7 @@ class HomeScreen extends ConsumerWidget {
         if (recent.isEmpty)
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(32, 16, 32, 32),
+              padding: EdgeInsets.fromLTRB(side, 16, side, 32),
               child: Text(
                 'What you play shows up here.',
                 style: TextStyle(color: sk.textMuted, fontSize: 13),
@@ -75,7 +80,7 @@ class HomeScreen extends ConsumerWidget {
           )
         else
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 32),
+            padding: EdgeInsets.fromLTRB(tiles, 0, tiles, 32),
             sliver: SliverFixedExtentList.builder(
               itemExtent: TrackListTile.height,
               itemCount: recent.length,

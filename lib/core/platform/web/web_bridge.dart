@@ -19,6 +19,13 @@ extension type DeenWebJs._(JSObject _) implements JSObject {
   external void applyUpdate();
 }
 
+@JS('history.go')
+external void _historyGo(int delta);
+
+/// Goes back [steps] entries in the browser's history, as its back button
+/// does; the page hears of the new URL afterwards.
+void browserHistoryBack(int steps) => _historyGo(-steps);
+
 extension type FilesJs._(JSObject _) implements JSObject {
   external String get kind;
   external JSPromise<JSString> list();

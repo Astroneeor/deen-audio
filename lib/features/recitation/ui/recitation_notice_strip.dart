@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/router.dart';
 import '../../../core/platform/platform_capabilities.dart';
 import '../../../core/theme/sakina_tokens.dart';
+import '../../../shared/layout/compact_layout.dart';
 import '../../quran/providers/quran_providers.dart';
 import '../providers/recitation_controller.dart';
 import '../providers/recitation_notice.dart';
@@ -117,36 +118,48 @@ class _Strip extends ConsumerWidget {
       ),
     };
 
+    final compact = context.isCompact;
+    final message = [
+      Icon(Icons.info_outline, size: 16, color: context.sk.brassText),
+      const SizedBox(width: SakinaShape.space3),
+      Expanded(
+        child: Text(
+          text,
+          style: TextStyle(fontSize: 13, color: context.sk.textMuted),
+        ),
+      ),
+    ];
+    final button = action == null
+        ? null
+        : TextButton(
+            onPressed: onAction,
+            style: TextButton.styleFrom(
+              foregroundColor: context.sk.accentText,
+              shape: const RoundedRectangleBorder(
+                borderRadius: SakinaShape.radius,
+              ),
+            ),
+            child: Text(action),
+          );
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
         color: context.sk.surface,
         border: Border(bottom: BorderSide(color: context.sk.rule)),
       ),
-      padding: const EdgeInsets.fromLTRB(24, 8, 16, 8),
-      child: Row(
-        children: [
-          Icon(Icons.info_outline, size: 16, color: context.sk.brassText),
-          const SizedBox(width: SakinaShape.space3),
-          Expanded(
-            child: Text(
-              text,
-              style: TextStyle(fontSize: 13, color: context.sk.textMuted),
-            ),
-          ),
-          if (action != null)
-            TextButton(
-              onPressed: onAction,
-              style: TextButton.styleFrom(
-                foregroundColor: context.sk.accentText,
-                shape: const RoundedRectangleBorder(
-                  borderRadius: SakinaShape.radius,
-                ),
-              ),
-              child: Text(action),
-            ),
-        ],
-      ),
+      padding: compact
+          ? const EdgeInsets.fromLTRB(16, 8, 8, 4)
+          : const EdgeInsets.fromLTRB(24, 8, 16, 8),
+      // On a phone the action sits under the text, which keeps the width.
+      child: compact
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Row(children: message),
+                if (button != null) button,
+              ],
+            )
+          : Row(children: [...message, if (button != null) button]),
     );
   }
 }

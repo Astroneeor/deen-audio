@@ -11,8 +11,13 @@ import '../providers/reciter_providers.dart';
 /// Reader header controls: the reciter picker and play / pause for the open
 /// surah. Playback goes through the app's player, so the player bar and OS
 /// media controls show the same recitation.
+///
+/// With [touch] (the phone reader) both are 44 px tall and the picker takes
+/// whatever width the row has left, so the pair always fits.
 class RecitationControls extends ConsumerWidget {
-  const RecitationControls({super.key});
+  const RecitationControls({super.key, this.touch = false});
+
+  final bool touch;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -20,17 +25,19 @@ class RecitationControls extends ConsumerWidget {
     if (!recAsync.hasValue) {
       return recAsync.hasError
           ? const SizedBox.shrink()
-          : const ShimmerBox(width: 196, height: 34);
+          : ShimmerBox(width: 196, height: touch ? 44 : 34);
     }
     final rec = recAsync.value;
     if (rec == null) return const SizedBox.shrink();
     final playing = ref.watch(recitationPlaybackProvider).playing;
+    final picker = _ReciterPicker(current: rec.reciter, fill: touch);
     return Row(
-      mainAxisSize: MainAxisSize.min,
+      mainAxisSize: touch ? MainAxisSize.max : MainAxisSize.min,
       children: [
-        _ReciterPicker(current: rec.reciter),
+        touch ? Expanded(child: picker) : picker,
         const SizedBox(width: SakinaShape.space2),
         _PlayButton(
+          size: touch ? 44 : 34,
           playing: playing,
           onPressed: rec.isAvailable
               ? () => ref.read(recitationControllerProvider).togglePlay()
@@ -42,9 +49,12 @@ class RecitationControls extends ConsumerWidget {
 }
 
 class _ReciterPicker extends ConsumerWidget {
-  const _ReciterPicker({required this.current});
+  const _ReciterPicker({required this.current, this.fill = false});
 
   final String current;
+
+  /// Fills the width it is given, 44 px tall (the phone reader).
+  final bool fill;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -53,6 +63,12 @@ class _ReciterPicker extends ConsumerWidget {
     final streams = ref.watch(reciterStreamableProvider);
     final surah = ref.watch(selectedSurahNumberProvider);
     final sk = context.sk;
+    final name = Text(
+      current,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(fontSize: 13, color: sk.text),
+    );
     return PopupMenuButton<String>(
       tooltip: 'Choose reciter',
       position: PopupMenuPosition.under,
@@ -96,14 +112,14 @@ class _ReciterPicker extends ConsumerWidget {
           ),
       ],
       child: Container(
-        height: 34,
+        height: fill ? 44 : 34,
         padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: BoxDecoration(
           borderRadius: SakinaShape.radius,
           border: Border.all(color: sk.rule),
         ),
         child: Row(
-          mainAxisSize: MainAxisSize.min,
+          mainAxisSize: fill ? MainAxisSize.max : MainAxisSize.min,
           children: [
             Icon(
               Icons.record_voice_over_outlined,
@@ -111,15 +127,13 @@ class _ReciterPicker extends ConsumerWidget {
               color: sk.textMuted,
             ),
             const SizedBox(width: SakinaShape.space2),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 190),
-              child: Text(
-                current,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 13, color: sk.text),
+            if (fill)
+              Expanded(child: name)
+            else
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 190),
+                child: name,
               ),
-            ),
             Icon(Icons.arrow_drop_down, size: 18, color: sk.textMuted),
           ],
         ),
@@ -129,8 +143,13 @@ class _ReciterPicker extends ConsumerWidget {
 }
 
 class _PlayButton extends StatelessWidget {
-  const _PlayButton({required this.playing, required this.onPressed});
+  const _PlayButton({
+    required this.playing,
+    required this.onPressed,
+    this.size = 34,
+  });
 
+  final double size;
   final bool playing;
   final VoidCallback? onPressed;
 
@@ -153,8 +172,8 @@ class _PlayButton extends StatelessWidget {
             borderRadius: SakinaShape.radius,
           ),
           child: SizedBox(
-            width: 34,
-            height: 34,
+            width: size,
+            height: size,
             child: AnimatedSwitcher(
               duration: SakinaShape.fade,
               child: Icon(

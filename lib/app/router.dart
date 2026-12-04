@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/account/ui/account_page.dart';
 import '../features/adhkar/ui/adhkar_screen.dart';
 import '../features/downloads/ui/downloads_screen.dart';
 import '../features/hadith/ui/hadith_screen.dart';
@@ -11,25 +12,11 @@ import '../features/prayer/ui/prayer_screen.dart';
 import '../features/quran/ui/quran_screen.dart';
 import '../features/settings/ui/settings_screen.dart';
 import '../shared/widgets/app_scaffold.dart';
+import '../shared/widgets/compact/more_page.dart';
 import 'branch_transition_stack.dart';
+import 'routes.dart';
 
-/// Route path constants
-class AppRoutes {
-  AppRoutes._();
-
-  static const String home = '/home';
-  static const String quran = '/quran';
-  static const String library = '/library';
-  static const String playlists = '/playlists';
-  static const String adhkar = '/adhkar';
-  static const String hadith = '/hadith';
-  static const String prayer = '/prayer';
-  static const String downloads = '/downloads';
-  static const String settings = '/settings';
-
-  /// Where the app opens.
-  static const String landing = home;
-}
+export 'routes.dart';
 
 /// Each tab: its path and its screen. One shell branch per entry, so every
 /// tab keeps its own state while another is shown.
@@ -43,10 +30,13 @@ final appTabs = <String, Widget Function()>{
   AppRoutes.prayer: () => const PrayerScreen(),
   AppRoutes.downloads: () => const DownloadsScreen(),
   AppRoutes.settings: () => const SettingsScreen(),
+  // Reached from the compact layout's bottom navigation only.
+  AppRoutes.more: () => const MorePage(),
+  AppRoutes.account: () => const AccountPage(),
 };
 
 /// The app's route tree: a stateful shell (sidebar, player bar, queue
-/// panel) around one branch per tab; switching tabs fades between them
+/// panel; or the compact shell in a narrow window) around one branch per tab; switching tabs fades between them
 /// (see [BranchTransitionStack]). [tabs] lets tests add or replace screens.
 GoRouter createAppRouter({
   String initialLocation = AppRoutes.landing,
@@ -65,16 +55,42 @@ GoRouter createAppRouter({
             ),
         branches: [
           for (final e in all.entries)
-            StatefulShellBranch(
-              routes: [
-                GoRoute(
-                  path: e.key,
-                  pageBuilder: (context, state) =>
-                      NoTransitionPage(child: e.value()),
-                ),
-              ],
-            ),
+            StatefulShellBranch(routes: [_tab(e.key, e.value)]),
         ],
+      ),
+    ],
+  );
+}
+
+/// The route of one tab. A tab in [AppRoutes.withPages] also has
+/// `<tab>/:page` under it. The screen is the same widget at both (it shows
+/// the page its state names, see `RouteMirror`), so the pages themselves
+/// are empty: they exist for the URL and for back to pop.
+RouteBase _tab(String path, Widget Function() screen) {
+  if (!AppRoutes.withPages.contains(path)) {
+    return GoRoute(
+      path: path,
+      pageBuilder: (context, state) => NoTransitionPage(child: screen()),
+    );
+  }
+  Page<void> empty(BuildContext context, GoRouterState state) =>
+      const NoTransitionPage(child: SizedBox.shrink());
+  return ShellRoute(
+    pageBuilder: (context, state, pages) => NoTransitionPage(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          // Built so that back has a page to pop; never seen or focused.
+          Offstage(child: ExcludeFocus(child: pages)),
+          screen(),
+        ],
+      ),
+    ),
+    routes: [
+      GoRoute(
+        path: path,
+        pageBuilder: empty,
+        routes: [GoRoute(path: ':page', pageBuilder: empty)],
       ),
     ],
   );

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/logging/app_log.dart';
 import '../../../core/platform/platform_capabilities.dart';
 import '../../../core/theme/sakina_tokens.dart';
+import '../../../shared/layout/compact_layout.dart';
 import '../../../shared/widgets/sakina_label.dart';
 import '../../prayer/ui/athan_settings_tiles.dart';
 import '../../prayer/ui/athan_sound_tile.dart';
@@ -28,23 +29,30 @@ class SettingsScreen extends ConsumerWidget {
     // What this platform cannot do (the web app has no tray and no folder
     // access) is left out rather than shown disabled.
     final caps = ref.watch(platformCapabilitiesProvider);
+    // Nor does a phone-sized window offer the desktop-only settings.
+    final compact = context.isCompact;
     final storage = ref.watch(databaseStorageProvider);
     return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 28),
+      padding: compact
+          ? const EdgeInsets.all(SakinaShape.space4)
+          : const EdgeInsets.symmetric(horizontal: 32, vertical: 28),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _heading(context, 'Settings'),
-          const SizedBox(height: 28),
+          // A phone has the title in its top bar.
+          if (!compact) ...[
+            _heading(context, 'Settings'),
+            const SizedBox(height: 28),
+          ],
 
           // ── Library ─────────────────────────────────────────────────────────
           _section(context, 'Appearance', [const ThemeChoiceTile()]),
           const SizedBox(height: 24),
-          if (caps.hasTray) ...[
+          if (caps.hasTray && !compact) ...[
             _section(context, 'Desktop', [const KeepInTrayTile()]),
             const SizedBox(height: 24),
           ],
-          if (caps.canScanFolders) ...[
+          if (caps.canScanFolders && !compact) ...[
             _section(context, 'Library', [const LibraryFolderTile()]),
             const SizedBox(height: 24),
           ],

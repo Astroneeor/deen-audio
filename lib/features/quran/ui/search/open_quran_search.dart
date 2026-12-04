@@ -4,17 +4,60 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/router.dart';
+import '../../../../core/platform/platform_capabilities.dart';
 import '../../../../core/theme/sakina_tokens.dart';
+import '../../../../shared/layout/compact_layout.dart';
+import '../../../../shared/widgets/compact/compact_top_bar.dart';
+import '../../../../shared/widgets/route_mirror.dart';
 import '../../../hadith/ui/hadith_search_section.dart';
 import '../../../now_playing/providers/now_playing_providers.dart';
+import '../../providers/quran_pane.dart';
 import '../../providers/quran_search_providers.dart';
 import 'quran_search_panel.dart';
 
-/// Opens the Quran search over the whole window. Choosing a result closes
-/// it (and the now-playing view, if that covers the screen), opens the
-/// reader and brings that ayah into view, highlighted.
+/// Opens the Quran search over the whole window: a centred panel, or in the
+/// compact (phone) layout a full-screen page with a back button. Choosing a
+/// result closes it (and the now-playing view, if that covers the screen),
+/// opens the reader and brings that ayah into view, highlighted.
 Future<void> showQuranSearch(BuildContext context) {
   final router = GoRouter.of(context);
+  Widget panel(BuildContext dialogContext, {bool fill = false}) => Consumer(
+    builder: (_, ref, __) => QuranSearchPanel(
+      fill: fill,
+      onOpen: (hit) {
+        Navigator.of(dialogContext).pop();
+        ref.read(nowPlayingOpenProvider.notifier).state = false;
+        ref
+            .read(quranSearchActionsProvider)
+            .openAyah(hit.surahNumber, hit.ayahNumber);
+        ref.read(quranPaneProvider.notifier).showReader();
+        goToTab(router, AppRoutes.quran);
+      },
+      onOpenHadith: (hadith) {
+        Navigator.of(dialogContext).pop();
+        ref.read(nowPlayingOpenProvider.notifier).state = false;
+        openHadithFromSearch(ref, hadith);
+        goToTab(router, AppRoutes.hadith);
+      },
+    ),
+  );
+  if (context.isCompact) {
+    // Still a dialog route: Esc and the system back gesture close it.
+    return showGeneralDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      barrierColor: Colors.transparent,
+      transitionDuration: SakinaShape.fade,
+      pageBuilder: (dialogContext, _, __) => _SearchPage(
+        onBack: () => Navigator.of(dialogContext).pop(),
+        child: panel(dialogContext, fill: true),
+      ),
+      transitionBuilder: (_, animation, __, child) => FadeTransition(
+        opacity: CurvedAnimation(parent: animation, curve: SakinaShape.ease),
+        child: child,
+      ),
+    );
+  }
   return showGeneralDialog<void>(
     context: context,
     barrierDismissible: true,
@@ -37,24 +80,7 @@ Future<void> showQuranSearch(BuildContext context) {
               maxWidth: 680,
               maxHeight: MediaQuery.sizeOf(dialogContext).height * 0.72,
             ),
-            child: Consumer(
-              builder: (_, ref, __) => QuranSearchPanel(
-                onOpen: (hit) {
-                  Navigator.of(dialogContext).pop();
-                  ref.read(nowPlayingOpenProvider.notifier).state = false;
-                  ref
-                      .read(quranSearchActionsProvider)
-                      .openAyah(hit.surahNumber, hit.ayahNumber);
-                  router.go(AppRoutes.quran);
-                },
-                onOpenHadith: (hadith) {
-                  Navigator.of(dialogContext).pop();
-                  ref.read(nowPlayingOpenProvider.notifier).state = false;
-                  openHadithFromSearch(ref, hadith);
-                  router.go(AppRoutes.hadith);
-                },
-              ),
-            ),
+            child: panel(dialogContext),
           ),
         ),
       ),
@@ -76,6 +102,33 @@ Future<void> showQuranSearch(BuildContext context) {
       );
     },
   );
+}
+
+/// The search as a page: a top bar with a back button over the panel, which
+/// fills the rest (above the on-screen keyboard).
+class _SearchPage extends StatelessWidget {
+  const _SearchPage({required this.onBack, required this.child});
+
+  final VoidCallback onBack;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: context.sk.surface,
+      child: Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: Column(
+          children: [
+            CompactTopBar(title: 'Search', onBack: onBack),
+            Expanded(child: SafeArea(top: false, child: child)),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// Opens the Quran search on Ctrl+F or Ctrl+K (⌘ on macOS) from anywhere in
@@ -133,17 +186,21 @@ class _QuranSearchShortcutsState extends State<QuranSearchShortcuts> {
   Widget build(BuildContext context) => widget.child;
 }
 
-/// Sidebar entry that opens the search and shows its shortcut.
-class QuranSearchButton extends StatelessWidget {
+/// Sidebar entry that opens the search and shows its shortcut (where a
+/// keyboard is expected).
+class QuranSearchButton extends ConsumerWidget {
   const QuranSearchButton({super.key, this.dense = false});
 
   /// Less padding, for a short window.
   final bool dense;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final sk = context.sk;
     final mac = Theme.of(context).platform == TargetPlatform.macOS;
+    final keyboard = ref.watch(
+      platformCapabilitiesProvider.select((c) => c.hasKeyboardShortcuts),
+    );
     return InkWell(
       onTap: () => showQuranSearch(context),
       borderRadius: SakinaShape.radius,
@@ -160,17 +217,18 @@ class QuranSearchButton extends StatelessWidget {
                 style: TextStyle(color: sk.textMuted, fontSize: 14),
               ),
             ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-              decoration: BoxDecoration(
-                border: Border.all(color: sk.rule),
-                borderRadius: SakinaShape.radius,
+            if (keyboard)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                decoration: BoxDecoration(
+                  border: Border.all(color: sk.rule),
+                  borderRadius: SakinaShape.radius,
+                ),
+                child: Text(
+                  mac ? 'Cmd K' : 'Ctrl K',
+                  style: TextStyle(fontSize: 11, color: sk.textMuted),
+                ),
               ),
-              child: Text(
-                mac ? '⌘K' : 'Ctrl K',
-                style: TextStyle(fontSize: 11, color: sk.textMuted),
-              ),
-            ),
           ],
         ),
       ),

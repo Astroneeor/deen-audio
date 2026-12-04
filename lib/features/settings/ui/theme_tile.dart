@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/sakina_tokens.dart';
+import '../../../shared/layout/compact_layout.dart';
 import '../providers/appearance_providers.dart';
 import '../providers/settings_providers.dart';
 
@@ -34,25 +35,53 @@ class ThemeChoiceTile extends ConsumerWidget {
             spacing: SakinaShape.space4,
             runSpacing: SakinaShape.space2,
             children: [
-              SegmentedButton<ThemeChoice>(
-                showSelectedIcon: false,
-                style: SegmentedButton.styleFrom(
-                  shape: const RoundedRectangleBorder(
-                    borderRadius: SakinaShape.radius,
+              // Four segments do not fit a phone: chips that wrap instead.
+              if (context.isCompact)
+                Wrap(
+                  spacing: SakinaShape.space2,
+                  children: [
+                    for (final c in ThemeChoice.values)
+                      ChoiceChip(
+                        label: Text(c.label),
+                        selected: c == choice,
+                        showCheckmark: false,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: SakinaShape.radius,
+                          side: BorderSide(color: context.sk.rule),
+                        ),
+                        backgroundColor: context.sk.surface,
+                        selectedColor: context.sk.accentFill,
+                        labelStyle: TextStyle(
+                          fontSize: SakinaType.sm,
+                          color: c == choice
+                              ? context.sk.onAccent
+                              : context.sk.text,
+                        ),
+                        onSelected: (_) =>
+                            ref.read(themeChoiceProvider.notifier).set(c),
+                      ),
+                  ],
+                )
+              else
+                SegmentedButton<ThemeChoice>(
+                  showSelectedIcon: false,
+                  style: SegmentedButton.styleFrom(
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: SakinaShape.radius,
+                    ),
+                    selectedBackgroundColor: context.sk.accentFill,
+                    selectedForegroundColor: context.sk.onAccent,
+                    foregroundColor: context.sk.text,
+                    side: BorderSide(color: context.sk.rule),
                   ),
-                  selectedBackgroundColor: context.sk.accentFill,
-                  selectedForegroundColor: context.sk.onAccent,
-                  foregroundColor: context.sk.text,
-                  side: BorderSide(color: context.sk.rule),
+                  segments: [
+                    for (final c in ThemeChoice.values)
+                      ButtonSegment(value: c, label: Text(c.label)),
+                  ],
+                  selected: {choice},
+                  onSelectionChanged: (s) =>
+                      ref.read(themeChoiceProvider.notifier).set(s.first),
                 ),
-                segments: [
-                  for (final c in ThemeChoice.values)
-                    ButtonSegment(value: c, label: Text(c.label)),
-                ],
-                selected: {choice},
-                onSelectionChanged: (s) =>
-                    ref.read(themeChoiceProvider.notifier).set(s.first),
-              ),
               const StarSpecksSwitch(),
             ],
           ),

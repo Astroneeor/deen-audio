@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/sakina_tokens.dart';
+import '../../../shared/layout/compact_layout.dart';
 import '../providers/settings_providers.dart';
 
 /// Settings tile: prayer location (latitude / longitude) and the prayer-time
@@ -51,7 +52,7 @@ class _LocationTileState extends ConsumerState<LocationTile> {
     );
     setState(() {
       _error = coords == null
-          ? 'Enter valid coordinates (lat −90–90, lng −180–180)'
+          ? 'Enter valid coordinates (lat -90 to 90, lng -180 to 180)'
           : null;
     });
     if (coords == null) return;
@@ -183,7 +184,11 @@ class _LocationTileState extends ConsumerState<LocationTile> {
         hintText: hint,
         hintStyle: TextStyle(color: context.sk.textMuted, fontSize: 12),
         isDense: true,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        // Finger-sized on a phone.
+        contentPadding: EdgeInsets.symmetric(
+          horizontal: 8,
+          vertical: context.isCompact ? 14 : 8,
+        ),
         enabledBorder: OutlineInputBorder(
           borderRadius: SakinaShape.radius,
           borderSide: BorderSide(color: context.sk.rule),

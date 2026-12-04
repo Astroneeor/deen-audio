@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/sakina_tokens.dart';
+import '../../../shared/layout/compact_layout.dart';
 import '../../../shared/widgets/shimmer_box.dart';
 import '../../../core/text/arabic_search_text.dart';
 import '../data/adhkar_repository.dart';
@@ -101,13 +102,19 @@ class _ChapterTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final sk = context.sk;
-    final selected = ref.watch(selectedChapterIdProvider) == chapter.id;
+    // On a phone the list is a page of its own: nothing is "open" in it.
+    final selected =
+        !context.isCompact &&
+        ref.watch(selectedChapterIdProvider) == chapter.id;
     return Material(
       color: selected ? sk.raised : Colors.transparent,
       child: InkWell(
-        onTap: () =>
-            ref.read(selectedChapterIdProvider.notifier).state = chapter.id,
+        onTap: () => ref.read(adhkarPagesProvider).open(chapter.id),
         child: Container(
+          // Finger-sized on a phone.
+          constraints: BoxConstraints(
+            minHeight: context.isCompact ? compactTapTarget : 0,
+          ),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: BoxDecoration(
             border: Border(

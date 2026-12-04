@@ -8,6 +8,10 @@ import '../data/reading_repository.dart';
 import '../data/reading_session_tracker.dart';
 import '../data/reading_stats.dart';
 
+// The Quran screen's panes (reader, progress, bookmarks) moved beside the
+// reader's other state; kept reachable from here.
+export '../../quran/providers/quran_pane.dart';
+
 /// Reading history repository (`reading_sessions`, sync-stamped writes).
 final readingRepositoryProvider = Provider<ReadingRepository>(
   (ref) => ReadingRepository(
@@ -55,30 +59,3 @@ final readingStatsProvider = Provider<AsyncValue<ReadingStats>>((ref) {
   if (surahs.hasError) return AsyncError(surahs.error!, surahs.stackTrace!);
   return const AsyncLoading();
 });
-
-/// What the right side of the Quran screen shows.
-enum QuranPane { reader, progress, bookmarks }
-
-/// Switches the Quran screen between the reader and the progress view.
-class QuranPaneController extends StateNotifier<QuranPane> {
-  QuranPaneController(this._ref) : super(QuranPane.reader);
-
-  final Ref _ref;
-
-  void showReader() => state = QuranPane.reader;
-
-  void showProgress() => state = QuranPane.progress;
-
-  void showBookmarks() => state = QuranPane.bookmarks;
-
-  /// Opens [surah] in the reader (from "Continue reading").
-  void openSurah(int surah) {
-    _ref.read(selectedSurahNumberProvider.notifier).state = surah;
-    state = QuranPane.reader;
-  }
-}
-
-/// Which pane the Quran screen shows (reader by default).
-final quranPaneProvider = StateNotifierProvider<QuranPaneController, QuranPane>(
-  (ref) => QuranPaneController(ref),
-);

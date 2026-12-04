@@ -19,7 +19,7 @@ const sidebarRailWidth = 72.0;
 const sidebarRailBreakpoint = 180.0;
 
 String get _ctrl =>
-    defaultTargetPlatform == TargetPlatform.macOS ? '⌘' : 'Ctrl+';
+    defaultTargetPlatform == TargetPlatform.macOS ? 'Cmd+' : 'Ctrl+';
 
 /// Button that collapses / expands the sidebar (same as Ctrl+B).
 class SidebarToggleButton extends ConsumerWidget {

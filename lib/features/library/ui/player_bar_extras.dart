@@ -4,6 +4,7 @@ import 'package:flutter/material.dart' hide RepeatMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/audio/audio_player_service.dart';
+import '../../../core/audio/audio_providers.dart';
 import '../../../core/audio/queue_manager.dart';
 import '../../../core/theme/sakina_tokens.dart';
 import 'player_bar_menus.dart';
@@ -13,7 +14,9 @@ import 'queue/queue_panel_host.dart';
 
 /// Right panel: speed, sleep timer, shuffle, repeat, queue and volume. Each part
 /// watches only its own value. When the panel is too narrow for all of
-/// them, the least-used move into a "More" menu (see [ExtrasFit]).
+/// them, the least-used move into a "More" menu (see [ExtrasFit]). Mute and
+/// the volume slider are left out where the platform ignores the app's
+/// volume (iOS browsers).
 class PlayerBarExtras extends ConsumerWidget {
   const PlayerBarExtras({super.key});
 
@@ -45,9 +48,14 @@ class PlayerBarExtras extends ConsumerWidget {
       sleepTimerLabelProvider.select((l) => l?.replaceAll(RegExp(r'\d'), '0')),
     );
     final sleepWidth = _sleepWidth(context, shape);
+    final volume = ref.watch(volumeControlSupportedProvider);
     return LayoutBuilder(
       builder: (context, box) {
-        final fit = ExtrasFit.forWidth(box.maxWidth, sleepWidth: sleepWidth);
+        final fit = ExtrasFit.forWidth(
+          box.maxWidth,
+          sleepWidth: sleepWidth,
+          volume: volume,
+        );
         return Row(
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
@@ -60,12 +68,14 @@ class PlayerBarExtras extends ConsumerWidget {
               const SizedBox(width: ExtrasFit.gap),
             ],
             if (fit.shuffleRepeat) ...[
-              const _ShuffleButton(),
-              const _RepeatButton(),
+              const ShuffleButton(),
+              const RepeatButton(),
             ],
             const QueueToggleButton(),
-            const SizedBox(width: ExtrasFit.gap),
-            const _MuteButton(),
+            if (fit.volume) ...[
+              const SizedBox(width: ExtrasFit.gap),
+              const MuteButton(),
+            ],
             if (fit.slider > 0)
               SizedBox(width: fit.slider, child: const PlayerVolumeSlider()),
             if (!fit.all) PlayerOverflowButton(fit: fit),
@@ -76,8 +86,11 @@ class PlayerBarExtras extends ConsumerWidget {
   }
 }
 
-class _ShuffleButton extends ConsumerWidget {
-  const _ShuffleButton();
+/// Shuffle on / off.
+class ShuffleButton extends ConsumerWidget {
+  const ShuffleButton({super.key, this.size = 32});
+
+  final double size;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -85,7 +98,8 @@ class _ShuffleButton extends ConsumerWidget {
       queueStateProvider.select((q) => q.valueOrNull?.shuffleEnabled ?? false),
     );
     return PlayerButton(
-      tooltip: on ? 'Shuffle on (S)' : 'Shuffle off (S)',
+      tooltip: keyHint(ref, on ? 'Shuffle on' : 'Shuffle off', 'S'),
+      size: size,
       icon: Icons.shuffle_rounded,
       active: on,
       onPressed: ref.read(audioPlayerServiceProvider).toggleShuffle,
@@ -93,8 +107,11 @@ class _ShuffleButton extends ConsumerWidget {
   }
 }
 
-class _RepeatButton extends ConsumerWidget {
-  const _RepeatButton();
+/// Repeat: off, all, one.
+class RepeatButton extends ConsumerWidget {
+  const RepeatButton({super.key, this.size = 32});
+
+  final double size;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -104,11 +121,12 @@ class _RepeatButton extends ConsumerWidget {
       ),
     );
     return PlayerButton(
-      tooltip: switch (mode) {
-        RepeatMode.none => 'Repeat off (R)',
-        RepeatMode.all => 'Repeat all (R)',
-        RepeatMode.one => 'Repeat one (R)',
-      },
+      tooltip: keyHint(ref, switch (mode) {
+        RepeatMode.none => 'Repeat off',
+        RepeatMode.all => 'Repeat all',
+        RepeatMode.one => 'Repeat one',
+      }, 'R'),
+      size: size,
       icon: mode == RepeatMode.one
           ? Icons.repeat_one_rounded
           : Icons.repeat_rounded,
@@ -118,14 +136,18 @@ class _RepeatButton extends ConsumerWidget {
   }
 }
 
-class _MuteButton extends ConsumerWidget {
-  const _MuteButton();
+/// Mute / unmute; its icon follows the volume.
+class MuteButton extends ConsumerWidget {
+  const MuteButton({super.key, this.size = 32});
+
+  final double size;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final volume = ref.watch(volumeProvider).valueOrNull ?? 1.0;
     return PlayerButton(
-      tooltip: volume == 0 ? 'Unmute (M)' : 'Mute (M)',
+      tooltip: keyHint(ref, volume == 0 ? 'Unmute' : 'Mute', 'M'),
+      size: size,
       icon: volume == 0
           ? Icons.volume_off_rounded
           : volume < 0.5

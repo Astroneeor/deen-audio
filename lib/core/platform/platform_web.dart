@@ -40,10 +40,11 @@ Future<String Function(String path)> platformPathRelocator() async =>
 /// A browser has no file manager to open.
 Future<bool> openPlatformFolder(String folder) async => false;
 
-/// Safe-area insets and the "update ready" flag, kept current by the page.
+/// Safe-area insets and the "update ready" flag, kept current by the page,
+/// and the browser's history to go back in.
 WebHost platformWebHost() {
   final js = deenWeb;
-  if (js == null) return WebHost.none;
+  if (js == null) return WebHost(historyBack: browserHistoryBack);
   EdgeInsets read() {
     final v = [for (final n in js.safeArea().toDart) n.toDartDouble];
     return v.length == 4
@@ -63,5 +64,6 @@ WebHost platformWebHost() {
     safeArea: safeArea,
     updateReady: updateReady,
     applyUpdate: () => js.applyUpdate(),
+    historyBack: browserHistoryBack,
   );
 }

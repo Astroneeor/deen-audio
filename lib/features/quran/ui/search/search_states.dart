@@ -111,10 +111,13 @@ class _Calm extends StatelessWidget {
 
 /// The key hints along the bottom of the search panel, and the result count.
 class SearchFooter extends StatelessWidget {
-  const SearchFooter({super.key, required this.count});
+  const SearchFooter({super.key, required this.count, this.keyHints = true});
 
   /// e.g. "12 ayahs"; null hides it.
   final String? count;
+
+  /// The move / open / close key hints; off where there is no keyboard.
+  final bool keyHints;
 
   @override
   Widget build(BuildContext context) {
@@ -138,15 +141,17 @@ class SearchFooter extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       child: Row(
         children: [
-          key(Icons.arrow_upward),
-          key(Icons.arrow_downward),
-          Text('move', style: style),
-          const SizedBox(width: SakinaShape.space4),
-          key('Enter'),
-          Text('open', style: style),
-          const SizedBox(width: SakinaShape.space4),
-          key('Esc'),
-          Text('close', style: style),
+          if (keyHints) ...[
+            key(Icons.arrow_upward),
+            key(Icons.arrow_downward),
+            Text('move', style: style),
+            const SizedBox(width: SakinaShape.space4),
+            key('Enter'),
+            Text('open', style: style),
+            const SizedBox(width: SakinaShape.space4),
+            key('Esc'),
+            Text('close', style: style),
+          ],
           const Spacer(),
           if (count != null) Text(count!, style: style),
         ],

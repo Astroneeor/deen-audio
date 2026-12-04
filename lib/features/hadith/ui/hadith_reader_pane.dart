@@ -6,6 +6,7 @@ import '../../../app/router.dart';
 import '../../../core/models/hadith.dart';
 import '../../../core/platform/platform_capabilities.dart';
 import '../../../core/theme/sakina_tokens.dart';
+import '../../../shared/layout/compact_layout.dart';
 import '../providers/hadith_providers.dart';
 import '../providers/hadith_search_providers.dart';
 import 'hadith_detail_view.dart';
@@ -77,9 +78,12 @@ class HadithReaderPane extends ConsumerWidget {
         .watch(hadithListProvider)
         .when(
           data: (list) => list.isEmpty
-              ? const HadithHint(
+              ? HadithHint(
                   icon: Icons.account_tree_outlined,
-                  text: 'Choose a category on the left.',
+                  // A phone only gets here from a category with nothing.
+                  text: context.isCompact
+                      ? 'No hadith in this category.'
+                      : 'Choose a category on the left.',
                 )
               : HadithListView(hadiths: list, onOpen: open),
           loading: () => const HadithListSkeleton(),

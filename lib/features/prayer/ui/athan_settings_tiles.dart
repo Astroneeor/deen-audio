@@ -183,13 +183,19 @@ class QuietHoursTile extends ConsumerWidget {
       icon: Icons.do_not_disturb_on_outlined,
       label: 'Quiet hours',
       hint: 'No chime, athan or reminders — prayer notifications only',
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
+      // The switch drops under the times where one line is too narrow.
+      trailing: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
         children: [
-          time(true),
-          Text('–', style: TextStyle(color: context.sk.textMuted)),
-          time(false),
-          const SizedBox(width: 8),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              time(true),
+              Text('–', style: TextStyle(color: context.sk.textMuted)),
+              time(false),
+            ],
+          ),
           Switch(
             value: quiet.enabled,
             onChanged: (v) =>

@@ -1,7 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/platform/platform_capabilities.dart';
 import '../../../core/theme/sakina_tokens.dart';
+
+/// A tooltip: [label] with its shortcut [keys] in brackets, or [label]
+/// alone where no keyboard is expected (a phone or tablet).
+String keyHint(WidgetRef ref, String label, String keys) =>
+    ref.watch(
+      platformCapabilitiesProvider.select((c) => c.hasKeyboardShortcuts),
+    )
+    ? '$label ($keys)'
+    : label;
 
 /// A square player-bar button with hover, focus and pressed states, a
 /// tooltip, and a dimmed look when disabled ([onPressed] null).

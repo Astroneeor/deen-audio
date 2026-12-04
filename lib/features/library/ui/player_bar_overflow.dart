@@ -13,7 +13,7 @@ import 'player_bar_menus.dart';
 import 'player_button.dart';
 
 /// Which of the player bar's secondary controls fit in a given width. The
-/// queue and mute buttons always show; the others give way in this order
+/// queue button always shows, and mute where the app can set the volume; the others give way in this order
 /// and move into the "More" menu: the volume slider, speed, the sleep timer,
 /// then shuffle and repeat.
 @immutable
@@ -23,6 +23,7 @@ class ExtrasFit {
     this.speed = true,
     this.sleep = true,
     this.shuffleRepeat = true,
+    this.volume = true,
   });
 
   /// Width of the volume slider; 0 when it is in the menu.
@@ -31,8 +32,12 @@ class ExtrasFit {
   final bool sleep;
   final bool shuffleRepeat;
 
+  /// False where the platform ignores the app's volume: no mute button and
+  /// no slider, in the bar or the menu.
+  final bool volume;
+
   /// Nothing is in the menu, so the "More" button is not shown.
-  bool get all => slider > 0 && speed && sleep && shuffleRepeat;
+  bool get all => (slider > 0 || !volume) && speed && sleep && shuffleRepeat;
 
   static const button = 32.0;
   static const gap = SakinaShape.space1;
@@ -42,12 +47,31 @@ class ExtrasFit {
 
   /// The fit for [width], with the sleep-timer button [sleepWidth] wide (it
   /// grows while it shows the time left).
-  factory ExtrasFit.forWidth(double width, {required double sleepWidth}) {
-    const fixed = button + gap + button; // queue, mute
+  factory ExtrasFit.forWidth(
+    double width, {
+    required double sleepWidth,
+    bool volume = true,
+  }) {
+    final fixed = volume ? button + gap + button : button; // queue, mute
     const speedW = speedWidth + gap;
     final sleepW = sleepWidth + gap;
     const pairW = button * 2;
     final full = fixed + speedW + sleepW + pairW;
+    if (!volume) {
+      var need = full;
+      if (need <= width) return const ExtrasFit(slider: 0, volume: false);
+      need += button - speedW; // with the More button
+      if (need <= width) {
+        return const ExtrasFit(slider: 0, speed: false, volume: false);
+      }
+      return ExtrasFit(
+        slider: 0,
+        speed: false,
+        sleep: false,
+        shuffleRepeat: need - sleepW <= width,
+        volume: false,
+      );
+    }
     if (width >= full + sliderMin) {
       return ExtrasFit(
         slider: math.min(sliderMax, (width - full).floorToDouble()),
@@ -101,7 +125,7 @@ class PlayerOverflowButton extends ConsumerWidget {
     final speed = ref.read(speedProvider).valueOrNull ?? 1.0;
     final timer = ref.read(sleepTimerLabelProvider);
     final picked = await showPlayerMenu<_More>(context, [
-      if (fit.slider == 0)
+      if (fit.volume && fit.slider == 0)
         PopupMenuItem(
           enabled: false,
           height: 44,

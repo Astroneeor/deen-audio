@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/models/track.dart';
 import '../../../core/theme/sakina_tokens.dart';
+import '../../../shared/layout/compact_layout.dart';
 import '../providers/library_providers.dart';
 
 /// Horizontal scrollable row of filter chips: All | Quran | Adhkar | Nasheeds | White Noise.
@@ -20,7 +21,10 @@ class LibraryFilterBar extends ConsumerWidget {
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+      padding: EdgeInsets.symmetric(
+        horizontal: context.isCompact ? 12 : 20,
+        vertical: context.isCompact ? 6 : 10,
+      ),
       child: Row(
         children: [
           _FilterChip(
@@ -73,7 +77,11 @@ class _FilterChip extends StatelessWidget {
           child: AnimatedContainer(
             duration: SakinaShape.fade,
             curve: SakinaShape.ease,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            // Finger-sized on a phone.
+            padding: EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: context.isCompact ? 12 : 6,
+            ),
             decoration: BoxDecoration(
               color: selected
                   ? context.sk.accentText.withValues(alpha: 0.15)

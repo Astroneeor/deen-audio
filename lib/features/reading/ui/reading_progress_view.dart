@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_fonts.dart';
 import '../../../core/theme/sakina_tokens.dart';
+import '../../../shared/layout/compact_layout.dart';
 import '../../../shared/widgets/shimmer_box.dart';
 import '../data/reading_stats.dart';
 import '../providers/reading_providers.dart';
@@ -18,7 +19,9 @@ class ReadingProgressView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final stats = ref.watch(readingStatsProvider);
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(28, 24, 28, 28),
+      padding: context.isCompact
+          ? const EdgeInsets.all(SakinaShape.space4)
+          : const EdgeInsets.fromLTRB(28, 24, 28, 28),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -44,6 +47,13 @@ class _Header extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final sk = context.sk;
+    final note = Text(
+      'Noted only while the reader is open and you are reading. '
+      'Kept on this device.',
+      style: TextStyle(fontSize: SakinaType.xs, color: sk.textMuted),
+    );
+    // A phone has the title and back in its top bar.
+    if (context.isCompact) return note;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -53,11 +63,7 @@ class _Header extends ConsumerWidget {
             children: [
               Text('Your reading', style: context.display(26)),
               const SizedBox(height: SakinaShape.space1),
-              Text(
-                'Noted only while the reader is open and you are reading. '
-                'Kept on this device.',
-                style: TextStyle(fontSize: SakinaType.xs, color: sk.textMuted),
-              ),
+              note,
             ],
           ),
         ),
@@ -125,9 +131,16 @@ class _ContinueCard extends ConsumerWidget {
     final at = stats.continueAt;
     return ReadingPanel(
       accentEdge: true,
-      child: Row(
+      // On a phone the button goes under the text.
+      child: Flex(
+        direction: context.isCompact ? Axis.vertical : Axis.horizontal,
+        crossAxisAlignment: context.isCompact
+            ? CrossAxisAlignment.start
+            : CrossAxisAlignment.center,
+        mainAxisSize: context.isCompact ? MainAxisSize.min : MainAxisSize.max,
         children: [
-          Expanded(
+          Flexible(
+            fit: context.isCompact ? FlexFit.loose : FlexFit.tight,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -158,7 +171,7 @@ class _ContinueCard extends ConsumerWidget {
               ],
             ),
           ),
-          const SizedBox(width: SakinaShape.space4),
+          const SizedBox(width: SakinaShape.space4, height: SakinaShape.space3),
           FilledButton(
             onPressed: () => ref
                 .read(quranPaneProvider.notifier)

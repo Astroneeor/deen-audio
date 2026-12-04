@@ -32,8 +32,14 @@
     /* Painted before Flutter's first frame, so launch never flashes white. */
     html, body {
       margin: 0;
+      /* The visible height: 100vh on a phone includes the area under the
+         browser's collapsing toolbar, which would hide the bottom navigation.
+         100% is for browsers without dvh. */
       height: 100%;
+      height: 100dvh;
       background: #142D32;
+      /* No pull-to-refresh and no rubber-band bounce of the page itself: the
+         app scrolls its own lists. */
       overscroll-behavior: none;
     }
     body {

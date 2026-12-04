@@ -28,7 +28,10 @@ class PlayerBarControls extends StatelessWidget {
 
 /// Previous, play / pause and next.
 class PlayerBarTransport extends ConsumerWidget {
-  const PlayerBarTransport({super.key});
+  const PlayerBarTransport({super.key, this.large = false});
+
+  /// Touch sizes, for the compact now-playing view.
+  final bool large;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -51,22 +54,26 @@ class PlayerBarTransport extends ConsumerWidget {
       queueStateProvider.select((q) => q.valueOrNull?.hasNext ?? false),
     );
     final svc = ref.read(audioPlayerServiceProvider);
+    final side = large ? 48.0 : 32.0;
+    final icon = large ? 30.0 : 22.0;
+    final gap = large ? SakinaShape.space5 : SakinaShape.space2;
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         PlayerButton(
-          tooltip: 'Previous (P)',
+          tooltip: keyHint(ref, 'Previous', 'P'),
           icon: Icons.skip_previous_rounded,
-          iconSize: 22,
+          size: side,
+          iconSize: icon,
           onPressed: hasTrack ? svc.skipPrevious : null,
         ),
-        const SizedBox(width: SakinaShape.space2),
+        SizedBox(width: gap),
         PlayerButton(
-          tooltip: playing ? 'Pause (Space)' : 'Play (Space)',
+          tooltip: keyHint(ref, playing ? 'Pause' : 'Play', 'Space'),
           filled: true,
-          size: 38,
-          iconSize: 22,
+          size: large ? 64 : 38,
+          iconSize: icon,
           onPressed: hasTrack ? svc.togglePlay : null,
           // A loading track dims its icon; no spinner.
           child: AnimatedOpacity(
@@ -75,15 +82,16 @@ class PlayerBarTransport extends ConsumerWidget {
             curve: SakinaShape.ease,
             child: Icon(
               playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
-              size: 22,
+              size: large ? 34 : 22,
             ),
           ),
         ),
-        const SizedBox(width: SakinaShape.space2),
+        SizedBox(width: gap),
         PlayerButton(
-          tooltip: 'Next (N)',
+          tooltip: keyHint(ref, 'Next', 'N'),
           icon: Icons.skip_next_rounded,
-          iconSize: 22,
+          size: side,
+          iconSize: icon,
           onPressed: hasNext ? svc.skipNext : null,
         ),
       ],

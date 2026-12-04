@@ -4,12 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// What the browser page tells the running app: the safe-area insets (notch,
 /// home indicator) and whether a newer version has been downloaded and is
-/// waiting. On desktop this is [WebHost.none] and never changes.
+/// waiting; and the one thing the app asks of the browser, going back in
+/// its history. On desktop this is [WebHost.none] and never changes.
 class WebHost {
   WebHost({
     ValueListenable<EdgeInsets>? safeArea,
     ValueListenable<bool>? updateReady,
     VoidCallback? applyUpdate,
+    this.historyBack,
   }) : safeArea = safeArea ?? ValueNotifier(EdgeInsets.zero),
        updateReady = updateReady ?? ValueNotifier(false),
        applyUpdate = applyUpdate ?? _nothing;
@@ -26,6 +28,11 @@ class WebHost {
 
   /// Activates the waiting version and reloads the page.
   final VoidCallback applyUpdate;
+
+  /// Goes back [steps] entries in the browser's history, as its back button
+  /// does (the URL arrives a moment later). Null where there is no browser
+  /// history.
+  final void Function(int steps)? historyBack;
 
   static void _nothing() {}
 }

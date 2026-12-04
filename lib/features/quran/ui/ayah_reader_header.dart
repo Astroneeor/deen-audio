@@ -9,7 +9,9 @@ import '../../../shared/widgets/sakina_glow.dart';
 import '../../recitation/providers/recitation_providers.dart';
 import '../../recitation/ui/hifz_controls.dart';
 import '../../recitation/ui/recitation_controls.dart';
+import '../../../shared/layout/compact_layout.dart';
 import '../providers/quran_providers.dart';
+import 'ayah_reader_header_compact.dart';
 import 'qf/quran_resource_menu.dart';
 
 /// Reader header: surah name and details, the ayah being recited, the
@@ -28,6 +30,7 @@ class AyahReaderHeader extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (context.isCompact) return const AyahReaderHeaderCompact();
     final selectedNumber = ref.watch(selectedSurahNumberProvider);
     final showTranslation = ref.watch(showTranslationProvider);
     final surah = ref

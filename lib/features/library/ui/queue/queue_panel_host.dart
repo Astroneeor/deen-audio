@@ -108,7 +108,9 @@ class _Shade extends StatelessWidget {
 
 /// Player-bar button that opens and closes the queue panel.
 class QueueToggleButton extends ConsumerWidget {
-  const QueueToggleButton({super.key});
+  const QueueToggleButton({super.key, this.size = 32});
+
+  final double size;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -116,6 +118,7 @@ class QueueToggleButton extends ConsumerWidget {
     return PlayerButton(
       tooltip: open ? 'Hide queue' : 'Queue',
       icon: Icons.queue_music_rounded,
+      size: size,
       active: open,
       onPressed: () => ref.read(queuePanelOpenProvider.notifier).state = !open,
     );

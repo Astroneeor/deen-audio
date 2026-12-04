@@ -81,7 +81,7 @@ Future<void> openSpeedMenu(BuildContext anchor, WidgetRef ref) async {
     playerMenuItem(
       anchor,
       null,
-      'Slower (−$step)',
+      'Slower (-$step)',
       onTap: () => svc.changeSpeedBy(-step),
     ),
     playerMenuItem(
@@ -144,7 +144,9 @@ Future<void> openSleepMenu(BuildContext anchor, WidgetRef ref) async {
 
 /// Playback speed: shows the current speed, opens presets and fine steps.
 class SpeedButton extends ConsumerWidget {
-  const SpeedButton({super.key});
+  const SpeedButton({super.key, this.size = 32});
+
+  final double size;
 
   static const presets = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
 
@@ -153,7 +155,8 @@ class SpeedButton extends ConsumerWidget {
     final speed = ref.watch(speedProvider).valueOrNull ?? 1.0;
     return Builder(
       builder: (context) => PlayerButton(
-        tooltip: 'Playback speed (Shift+. / Shift+,)',
+        tooltip: keyHint(ref, 'Playback speed', 'Shift+. / Shift+,'),
+        size: size,
         active: (speed - 1.0).abs() > 0.001,
         onPressed: () => openSpeedMenu(context, ref),
         // Fixed width, so changing speed does not shift the row.
@@ -168,7 +171,9 @@ class SpeedButton extends ConsumerWidget {
 
 /// Sleep timer: a moon that shows the time left while counting down.
 class SleepTimerButton extends ConsumerWidget {
-  const SleepTimerButton({super.key});
+  const SleepTimerButton({super.key, this.size = 32});
+
+  final double size;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -177,6 +182,7 @@ class SleepTimerButton extends ConsumerWidget {
     return Builder(
       builder: (context) => PlayerButton(
         tooltip: timer.active ? 'Sleep timer on' : 'Sleep timer',
+        size: size,
         active: timer.active,
         onPressed: () => openSleepMenu(context, ref),
         child: Row(

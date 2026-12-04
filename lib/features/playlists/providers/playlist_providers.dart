@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/routes.dart';
 import '../../../core/models/playlist.dart';
 import '../../../core/models/track.dart';
 import '../../../core/providers/foundation_providers.dart';
@@ -30,6 +31,37 @@ final openPlaylistProvider = Provider<Playlist?>((ref) {
   final id = ref.watch(selectedPlaylistIdProvider);
   return lists.firstWhere((p) => p.id == id, orElse: () => lists.first);
 });
+
+/// Whether the open playlist shows as a page: in the compact (phone)
+/// layout it then covers the list of playlists; a desktop window shows
+/// both either way.
+final playlistPageOpenProvider = StateProvider<bool>((ref) => false);
+
+/// The location the Playlists tab's state asks for: `/playlists/<id>` while
+/// a playlist's page is open, else the tab itself.
+final playlistsLocationProvider = Provider<String>((ref) {
+  final open = ref.watch(openPlaylistProvider);
+  return ref.watch(playlistPageOpenProvider) && open != null
+      ? AppRoutes.pageOf(AppRoutes.playlists, open.id)
+      : AppRoutes.playlists;
+});
+
+/// Opens a playlist's page and goes back to the list.
+class PlaylistPages {
+  PlaylistPages(this._ref);
+
+  final Ref _ref;
+
+  void open(String id) {
+    _ref.read(selectedPlaylistIdProvider.notifier).state = id;
+    _ref.read(playlistPageOpenProvider.notifier).state = true;
+  }
+
+  void close() => _ref.read(playlistPageOpenProvider.notifier).state = false;
+}
+
+/// Provides [PlaylistPages].
+final playlistPagesProvider = Provider<PlaylistPages>(PlaylistPages.new);
 
 /// One playlist entry with its library track (null when the track is no
 /// longer in the library, e.g. its file was removed).

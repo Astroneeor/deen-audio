@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/sakina_tokens.dart';
+import '../../../../shared/layout/compact_layout.dart';
 import '../../../../shared/widgets/shimmer_box.dart';
 import '../../data/qf/qf_content_sync.dart';
 import '../../data/qf/qf_html.dart';
@@ -17,14 +18,18 @@ class AyahTafsirButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (ref.watch(activeTafsirProvider) == null) return const SizedBox.shrink();
+    final size = context.isCompact ? compactTapTarget : 32.0;
     return IconButton(
       onPressed: () => showTafsirPanel(context, surah, ayah),
       icon: const Icon(Icons.menu_book_outlined),
       color: context.sk.textMuted,
       iconSize: 16,
-      // Compact, like the bookmark beside it (keeps the ayah row tight).
-      visualDensity: VisualDensity.compact,
-      constraints: const BoxConstraints.tightFor(width: 32, height: 32),
+      // Compact, like the bookmark beside it (keeps the ayah row tight);
+      // a phone keeps the finger-sized one.
+      visualDensity: context.isCompact
+          ? VisualDensity.standard
+          : VisualDensity.compact,
+      constraints: BoxConstraints.tightFor(width: size, height: size),
       padding: EdgeInsets.zero,
       tooltip: 'Tafsir',
     );
@@ -69,96 +74,102 @@ class TafsirPanel extends ConsumerWidget {
       color: sk.surface,
       elevation: 8,
       child: SizedBox(
-        width: 460,
+        // The whole window on a phone.
+        width: context.isCompact ? double.infinity : 460,
         height: double.infinity,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 14, 8, 6),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Tafsir · $surah:$ayah',
-                      style: TextStyle(
-                        fontFamily: SakinaType.display,
-                        fontSize: SakinaType.lg,
-                        color: sk.text,
+        child: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 14, 8, 6),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Tafsir · $surah:$ayah',
+                        style: TextStyle(
+                          fontFamily: SakinaType.display,
+                          fontSize: SakinaType.lg,
+                          color: sk.text,
+                        ),
                       ),
                     ),
-                  ),
-                  IconButton(
-                    tooltip: 'Close',
-                    icon: const Icon(Icons.close),
-                    color: sk.textMuted,
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                ],
-              ),
-            ),
-            if (editions.length > 1)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: DropdownButton<String>(
-                  value: active?.id,
-                  isExpanded: true,
-                  items: [
-                    for (final e in editions)
-                      DropdownMenuItem(value: e.id, child: Text(e.title)),
-                  ],
-                  onChanged: (id) => ref
-                      .read(tafsirChoiceProvider.notifier)
-                      .set(
-                        id == null ? null : QfContentSync.parsePackId(id)?.$2,
-                      ),
-                ),
-              ),
-            Divider(height: 1, color: sk.rule),
-            Expanded(
-              child: switch (body) {
-                AsyncData(:final value) when value.isEmpty => Center(
-                  child: Text(
-                    'No tafsir for this ayah in this edition.',
-                    style: TextStyle(color: sk.textMuted),
-                  ),
-                ),
-                AsyncData(:final value) => ListView(
-                  padding: const EdgeInsets.all(20),
-                  children: [
-                    for (final t in value) _TafsirText(qfPlainText(t)),
+                    IconButton(
+                      tooltip: 'Close',
+                      icon: const Icon(Icons.close),
+                      color: sk.textMuted,
+                      onPressed: () => Navigator.of(context).pop(),
+                    ),
                   ],
                 ),
-                AsyncError() => Center(
-                  child: Text(
-                    "This tafsir couldn't be read.",
-                    style: TextStyle(color: sk.alertText),
+              ),
+              if (editions.length > 1)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: DropdownButton<String>(
+                    value: active?.id,
+                    isExpanded: true,
+                    items: [
+                      for (final e in editions)
+                        DropdownMenuItem(value: e.id, child: Text(e.title)),
+                    ],
+                    onChanged: (id) => ref
+                        .read(tafsirChoiceProvider.notifier)
+                        .set(
+                          id == null ? null : QfContentSync.parsePackId(id)?.$2,
+                        ),
                   ),
                 ),
-                _ => const Padding(
-                  padding: EdgeInsets.all(20),
-                  child: Column(
+              Divider(height: 1, color: sk.rule),
+              Expanded(
+                child: switch (body) {
+                  AsyncData(:final value) when value.isEmpty => Center(
+                    child: Text(
+                      'No tafsir for this ayah in this edition.',
+                      style: TextStyle(color: sk.textMuted),
+                    ),
+                  ),
+                  AsyncData(:final value) => ListView(
+                    padding: const EdgeInsets.all(20),
                     children: [
-                      ShimmerBox(width: double.infinity, height: 14),
-                      SizedBox(height: 10),
-                      ShimmerBox(width: double.infinity, height: 14),
-                      SizedBox(height: 10),
-                      ShimmerBox(width: 240, height: 14),
+                      for (final t in value) _TafsirText(qfPlainText(t)),
                     ],
                   ),
-                ),
-              },
-            ),
-            Divider(height: 1, color: sk.rule),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-              child: Text(
-                '${active?.title ?? ''}\n${QfContentSync.credit} '
-                '(quran.foundation)',
-                style: TextStyle(fontSize: SakinaType.xs, color: sk.textMuted),
+                  AsyncError() => Center(
+                    child: Text(
+                      "This tafsir couldn't be read.",
+                      style: TextStyle(color: sk.alertText),
+                    ),
+                  ),
+                  _ => const Padding(
+                    padding: EdgeInsets.all(20),
+                    child: Column(
+                      children: [
+                        ShimmerBox(width: double.infinity, height: 14),
+                        SizedBox(height: 10),
+                        ShimmerBox(width: double.infinity, height: 14),
+                        SizedBox(height: 10),
+                        ShimmerBox(width: 240, height: 14),
+                      ],
+                    ),
+                  ),
+                },
               ),
-            ),
-          ],
+              Divider(height: 1, color: sk.rule),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                child: Text(
+                  '${active?.title ?? ''}\n${QfContentSync.credit} '
+                  '(quran.foundation)',
+                  style: TextStyle(
+                    fontSize: SakinaType.xs,
+                    color: sk.textMuted,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

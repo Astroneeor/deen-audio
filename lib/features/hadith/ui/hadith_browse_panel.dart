@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/sakina_tokens.dart';
+import '../../../shared/layout/compact_layout.dart';
 import '../../../shared/widgets/shimmer_box.dart';
 import '../providers/hadith_providers.dart';
 
@@ -22,9 +23,9 @@ class HadithBrowsePanel extends ConsumerWidget {
       return ListView(
         padding: const EdgeInsets.symmetric(vertical: SakinaShape.space2),
         children: [
-          const _PanelLabel('Collections'),
+          const HadithPanelLabel('Collections'),
           for (final c in collections)
-            _PanelRow(
+            HadithPanelRow(
               title: c.title,
               subtitle: c.titleArabic,
               trailing: '${c.hadithCount}',
@@ -70,7 +71,7 @@ class HadithBrowsePanel extends ConsumerWidget {
                     ),
                     children: [
                       for (final c in list)
-                        _PanelRow(
+                        HadithPanelRow(
                           title: c.title,
                           trailing: c.hadithCount > 0
                               ? '${c.hadithCount}'
@@ -95,8 +96,8 @@ class HadithBrowsePanel extends ConsumerWidget {
   }
 }
 
-class _PanelLabel extends StatelessWidget {
-  const _PanelLabel(this.text);
+class HadithPanelLabel extends StatelessWidget {
+  const HadithPanelLabel(this.text, {super.key});
 
   final String text;
 
@@ -148,9 +149,10 @@ class _BackRow extends StatelessWidget {
   );
 }
 
-/// A collection or category row.
-class _PanelRow extends StatelessWidget {
-  const _PanelRow({
+/// A collection or category row (finger-sized in the phone layout).
+class HadithPanelRow extends StatelessWidget {
+  const HadithPanelRow({
+    super.key,
     required this.title,
     required this.onTap,
     this.subtitle,
@@ -170,13 +172,17 @@ class _PanelRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       borderRadius: SakinaShape.radius,
-      child: Padding(
+      child: Container(
+        constraints: BoxConstraints(
+          minHeight: context.isCompact ? compactTapTarget : 0,
+        ),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
         child: Row(
           children: [
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
                     title,

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/models/hadith.dart';
 import '../../../core/text/arabic_search_text.dart';
 import '../../../core/theme/sakina_tokens.dart';
+import '../../../shared/layout/compact_layout.dart';
 import '../../../shared/widgets/shimmer_box.dart';
 
 /// A list of hadith (a category, saved hadith or search results).
@@ -23,9 +24,9 @@ class HadithListView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView.separated(
-      padding: const EdgeInsets.symmetric(
-        horizontal: SakinaShape.space5,
-        vertical: SakinaShape.space4,
+      padding: EdgeInsets.symmetric(
+        horizontal: context.isCompact ? SakinaShape.space3 : SakinaShape.space5,
+        vertical: context.isCompact ? SakinaShape.space2 : SakinaShape.space4,
       ),
       itemCount: hadiths.length,
       separatorBuilder: (_, __) => Divider(height: 1, color: context.sk.rule),
