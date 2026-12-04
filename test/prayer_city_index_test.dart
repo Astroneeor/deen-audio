@@ -53,6 +53,19 @@ void main() {
       expect(index.search('London, CA').single.label, 'London, Canada');
     });
 
+    test('a state or province the list does not know hides nothing', () {
+      // Regions are stored only for same-named cities of one country.
+      expect(index.search('Calgary, Alberta').single.label, 'Calgary, Canada');
+      expect(index.search('calgary, ab').single.name, 'Calgary');
+      // A known region still narrows.
+      expect(
+        index.search('Springfield, Illinois').single.label,
+        'Springfield, Illinois, United States',
+      );
+      // Still nothing when the city itself is unknown.
+      expect(index.search('zzzz, Alberta'), isEmpty);
+    });
+
     test('is found without accents, in any case, and by everyday names', () {
       expect(index.search('KRAKOW').single.name, 'Kraków');
       expect(index.search('kraków').single.name, 'Kraków');
@@ -99,6 +112,16 @@ void main() {
 
   group('the bundled asset', () {
     final file = File(CityIndex.asset);
+
+    test('finds cities typed with their state or province', () {
+      final all = CityIndex.parse(file.readAsStringSync());
+      expect(
+        all.search('Houston, Texas').first.label,
+        'Houston, United States',
+      );
+      expect(all.search('Calgary, Alberta').first.name, 'Calgary');
+      expect(all.search('Portland, OR').first.name, 'Portland');
+    });
 
     test('is small enough to ship and holds a few thousand cities', () {
       expect(file.lengthSync(), lessThan(300 * 1024));

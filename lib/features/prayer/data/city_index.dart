@@ -74,13 +74,22 @@ class CityIndex {
 
   /// Cities matching what was typed, best first: names starting with it
   /// (largest city first), then names containing it, then cities of a
-  /// country so named. "city, country" narrows by country. At most [limit].
+  /// country so named. "city, country" narrows by country; a place after
+  /// the comma that the list does not know (most states and provinces:
+  /// "Houston, Texas") is ignored rather than hiding the city. At most
+  /// [limit].
   List<City> search(String typed, {int limit = 8}) {
     final parts = typed.toLowerCase().split(',').map((p) => p.trim()).toList();
     final first = parts.first;
     final q = _aliases[first] ?? first;
     if (q.length < 2) return const [];
     final where = parts.length > 1 ? parts.last : '';
+    final narrowed = _find(q, where, limit);
+    if (narrowed.isNotEmpty || where.isEmpty) return narrowed;
+    return _find(q, '', limit);
+  }
+
+  List<City> _find(String q, String where, int limit) {
     bool inPlace(City c) =>
         where.isEmpty ||
         c.country.toLowerCase().startsWith(where) ||
