@@ -21,6 +21,21 @@ HWND FindRunningWindow() {
   }
 }
 
+// Debug and profile builds, and any build started with
+// DEEN_AUDIO_ALLOW_SECOND_INSTANCE=1, always start: otherwise `flutter run`
+// would only wake the installed copy sitting in the tray and exit, and the
+// Flutter tool would never get its debug connection.
+bool SecondInstanceAllowed() {
+#ifdef DEEN_AUDIO_DEV_BUILD
+  return true;
+#else
+  wchar_t value[4] = {};
+  const DWORD length = ::GetEnvironmentVariableW(
+      L"DEEN_AUDIO_ALLOW_SECOND_INSTANCE", value, 4);
+  return length == 1 && value[0] == L'1';
+#endif
+}
+
 }  // namespace
 
 UINT ActivateMessage() {
@@ -29,6 +44,10 @@ UINT ActivateMessage() {
 }
 
 bool ClaimSingleInstance() {
+  if (SecondInstanceAllowed()) {
+    // Takes no mutex, so the installer does not see this copy as running.
+    return true;
+  }
   HANDLE mutex = ::CreateMutexW(nullptr, FALSE, kInstanceMutexName);
   const DWORD error = ::GetLastError();
   const bool already_running =

@@ -25,7 +25,8 @@ UINT ActivateMessage();
 
 // Returns true if this is the only copy and startup should go on. Returns
 // false after asking the copy that is already running to show its window;
-// the caller should then exit.
+// the caller should then exit. Debug and profile builds, and any build
+// started with DEEN_AUDIO_ALLOW_SECOND_INSTANCE=1, always get true.
 bool ClaimSingleInstance();
 
 #endif  // RUNNER_SINGLE_INSTANCE_H_

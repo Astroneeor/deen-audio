@@ -182,12 +182,25 @@ MyApplication* my_application_new() {
   // the application to be recognized beyond its binary name.
   g_set_prgname(APPLICATION_ID);
 
-  // No G_APPLICATION_NON_UNIQUE: a second launch must hand over to the
-  // running copy (see my_application_activate) rather than start another
-  // audio engine, tray icon and database writer. Without a session bus GLib
-  // falls back to running as a normal, separate process.
+  // Release builds are unique on the session bus (no
+  // G_APPLICATION_NON_UNIQUE): a second launch must hand over to the running
+  // copy (see my_application_activate) rather than start another audio
+  // engine, tray icon and database writer. Without a session bus GLib falls
+  // back to running as a normal, separate process.
+  //
+  // Debug and profile builds, and any build started with
+  // DEEN_AUDIO_ALLOW_SECOND_INSTANCE=1, always start: otherwise `flutter run`
+  // would only wake the installed copy sitting in the tray and exit, and the
+  // Flutter tool would never get its debug connection. The application id
+  // stays the same on purpose: it decides the data folder.
+  GApplicationFlags flags = static_cast<GApplicationFlags>(0);
+#ifdef DEEN_AUDIO_DEV_BUILD
+  flags = G_APPLICATION_NON_UNIQUE;
+#endif
+  if (g_strcmp0(g_getenv("DEEN_AUDIO_ALLOW_SECOND_INSTANCE"), "1") == 0) {
+    flags = G_APPLICATION_NON_UNIQUE;
+  }
   return MY_APPLICATION(g_object_new(my_application_get_type(),
                                      "application-id", APPLICATION_ID, "flags",
-                                     static_cast<GApplicationFlags>(0),
-                                     nullptr));
+                                     flags, nullptr));
 }

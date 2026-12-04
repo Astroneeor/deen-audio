@@ -19,6 +19,12 @@ apply_standard_settings(${BINARY_NAME})
 # Add preprocessor definitions for the application ID.
 add_definitions(-DAPPLICATION_ID="${APPLICATION_ID}")
 
+# Debug and profile builds do not take part in "one copy only", so
+# `flutter run` starts next to an installed copy (see my_application.cc).
+if(NOT CMAKE_BUILD_TYPE MATCHES "Release")
+  add_definitions(-DDEEN_AUDIO_DEV_BUILD)
+endif()
+
 # Add dependency libraries. Add any application-specific dependencies here.
 target_link_libraries(${BINARY_NAME} PRIVATE flutter)
 target_link_libraries(${BINARY_NAME} PRIVATE PkgConfig::GTK)
