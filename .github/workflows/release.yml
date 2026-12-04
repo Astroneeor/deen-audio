@@ -4,6 +4,10 @@
 # Trigger: push a tag like v0.1.0 (must equal `version:` in pubspec.yaml,
 # ignoring the +build suffix).
 #
+# Nothing is built unless analysis and the whole test suite pass (the `test`
+# job runs ci.yml), and the Linux and Windows builds are started and checked
+# through their log file before they are uploaded (packaging/*/smoke_test.*).
+#
 # Only the default GITHUB_TOKEN is used. All artifacts are UNSIGNED
 # (TODO: Windows Authenticode signing, macOS Developer ID signing + notarization).
 # Packaging only ever copies Flutter build output (build/...), never the repo root.
@@ -46,8 +50,12 @@ jobs:
           fi
           echo "version=$pub" >> "$GITHUB_OUTPUT"
 
+  # flutter analyze + flutter test, exactly as on every push (ci.yml).
+  test:
+    uses: ./.github/workflows/ci.yml
+
   linux:
-    needs: version
+    needs: [version, test]
     runs-on: ubuntu-24.04
     env:
       VERSION: ${{ needs.version.outputs.version }}
@@ -60,14 +68,25 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev lld \
-            build-essential libmpv-dev libayatana-appindicator3-dev xvfb
+            build-essential libmpv-dev libayatana-appindicator3-dev xvfb dbus
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
       - run: flutter pub get
+      - name: Make icon tree shaking reach the desktop build
+        run: bash packaging/ci/fix_icon_tree_shaking.sh
       - run: flutter build linux --release
+      - name: Icon font is tree-shaken
+        run: |
+          font=build/linux/x64/release/bundle/data/flutter_assets/fonts/MaterialIcons-Regular.otf
+          size="$(stat -c %s "$font")"
+          echo "MaterialIcons-Regular.otf: $size bytes"
+          if [ "$size" -gt 200000 ]; then
+            echo "::error::The full Material icon font is bundled ($size bytes); see packaging/ci/fix_icon_tree_shaking.sh"
+            exit 1
+          fi
       - name: Fetch appimagetool (pinned, checksum-verified)
         run: |
           mkdir -p "$RUNNER_TEMP/tools"
@@ -75,20 +94,23 @@ jobs:
             https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
           echo "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0  $RUNNER_TEMP/tools/appimagetool" | sha256sum -c -
           chmod +x "$RUNNER_TEMP/tools/appimagetool"
+      # package.sh strips the engine and plugin libraries in the bundle
+      # before it copies them, so the smoke test below runs what ships.
       - name: Package tar.gz, .deb and AppImage
         run: APPIMAGETOOL="$RUNNER_TEMP/tools/appimagetool" bash packaging/linux/package.sh
-      - name: Smoke test (launch under Xvfb for 10 s)
+      - name: Libraries in the bundle are stripped
         run: |
-          ldd build/linux/x64/release/bundle/deen_audio | tee /dev/stderr | (! grep "not found")
-          set +e
-          timeout 10 xvfb-run -a build/linux/x64/release/bundle/deen_audio
-          rc=$?
-          set -e
-          # 124 = still running when timeout killed it, i.e. it started fine.
-          if [ "$rc" -ne 124 ] && [ "$rc" -ne 0 ]; then
-            echo "::error::App exited early with code $rc"
-            exit 1
-          fi
+          described="$(file build/linux/x64/release/bundle/lib/libflutter_linux_gtk.so)"
+          echo "$described"
+          case "$described" in
+            *", stripped"*) ;;
+            *)
+              echo "::error::libflutter_linux_gtk.so still carries debug info"
+              exit 1
+              ;;
+          esac
+      - name: Smoke test (first frame, audio backend, single instance)
+        run: bash packaging/linux/smoke_test.sh build/linux/x64/release/bundle
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: linux
@@ -99,7 +121,7 @@ jobs:
           if-no-files-found: error
 
   windows:
-    needs: version
+    needs: [version, test]
     runs-on: windows-2022
     env:
       VERSION: ${{ needs.version.outputs.version }}
@@ -113,14 +135,53 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
       - run: flutter pub get
+      - name: Make icon tree shaking reach the desktop build
+        shell: bash
+        run: bash packaging/ci/fix_icon_tree_shaking.sh
       - run: flutter build windows --release
+      - name: Release folder has everything the app needs to start
+        shell: pwsh
+        run: |
+          $src = "build\windows\x64\runner\Release"
+          # The Visual C++ runtime comes from windows/CMakeLists.txt (this
+          # runner has it installed system-wide, so only a file check can
+          # tell); SQLite from package:sqlite3's build hook; libmpv from
+          # media_kit_libs_windows_audio.
+          $required = @(
+            "deen_audio.exe", "flutter_windows.dll",
+            "msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll",
+            "sqlite3.dll", "libmpv-2.dll"
+          )
+          $missing = @($required | Where-Object { -not (Test-Path "$src\$_") })
+          if ($missing.Count -gt 0) { throw "missing from ${src}: $($missing -join ', ')" }
+          $font = Get-Item "$src\data\flutter_assets\fonts\MaterialIcons-Regular.otf"
+          Write-Host "MaterialIcons-Regular.otf: $($font.Length) bytes"
+          if ($font.Length -gt 200000) {
+            throw "The full Material icon font is bundled ($($font.Length) bytes); see packaging/ci/fix_icon_tree_shaking.sh"
+          }
+      # A plain .zip that Explorer opens on every Windows 10/11, packed by
+      # 7-Zip at its best Deflate setting (a few percent smaller than
+      # Compress-Archive). A .7z or an LZMA zip would be about 5 MB smaller
+      # still, but Windows 10 cannot open either without extra software; the
+      # installer below is the small download (LZMA2).
       - name: Zip portable build
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
-          $src = "build\windows\x64\runner\Release"
-          if (-not (Test-Path "$src\deen_audio.exe")) { throw "missing $src\deen_audio.exe" }
-          Compress-Archive -Path "$src\*" -DestinationPath "dist\deen-audio-$env:VERSION-windows-x64.zip"
+          $zip = "$env:GITHUB_WORKSPACE\dist\deen-audio-$env:VERSION-windows-x64.zip"
+          if (Test-Path $zip) { Remove-Item -Force $zip }
+          Push-Location "build\windows\x64\runner\Release"
+          try {
+            & 7z a -tzip -mm=Deflate -mx=9 -bso0 -bsp0 $zip ".\*"
+            if ($LASTEXITCODE -ne 0) { throw "7z failed with $LASTEXITCODE" }
+          } finally {
+            Pop-Location
+          }
+          Write-Host "portable zip: $((Get-Item $zip).Length) bytes"
+      - name: Smoke test the portable zip (first frame, audio backend, single instance)
+        shell: pwsh
+        run: |
+          & packaging\windows\smoke_test.ps1 -Zip "dist\deen-audio-$env:VERSION-windows-x64.zip"
       - name: Build Inno Setup installer
         shell: pwsh
         run: |
@@ -144,7 +205,7 @@ jobs:
           if-no-files-found: error
 
   macos:
-    needs: version
+    needs: [version, test]
     runs-on: macos-14
     env:
       VERSION: ${{ needs.version.outputs.version }}
@@ -178,10 +239,12 @@ jobs:
           if-no-files-found: error
 
   release:
-    needs: [version, linux, windows, macos]
-    # Release whatever built, as long as Windows did (macOS/Linux failures
-    # should not hold back the Windows installer).
-    if: ${{ !cancelled() && needs.windows.result == 'success' }}
+    needs: [version, test, linux, windows, macos]
+    # Release whatever built, as long as the tests passed and Windows built
+    # (macOS/Linux failures should not hold back the Windows installer).
+    # !cancelled() lets this run after a failed platform, so the tests have
+    # to be named here as well.
+    if: ${{ !cancelled() && needs.test.result == 'success' && needs.windows.result == 'success' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -203,6 +266,6 @@ jobs:
         run: |
           if ! gh release view "$TAG" >/dev/null 2>&1; then
             gh release create "$TAG" --draft --verify-tag --title "Deen Audio $TAG" \
-              --notes "Unsigned builds. Windows SmartScreen and macOS Gatekeeper will warn on first launch (see RELEASING.md). Linux needs libmpv2 (audio) and libayatana-appindicator3-1 (tray)."
+              --notes "Unsigned builds. Windows SmartScreen and macOS Gatekeeper will warn on first launch (see RELEASING.md). Windows: the -setup.exe installer is the recommended and smallest download; the .zip is the portable build. Linux needs libmpv2 (audio) and libayatana-appindicator3-1 (tray)."
           fi
           gh release upload "$TAG" dist/* --clobber
