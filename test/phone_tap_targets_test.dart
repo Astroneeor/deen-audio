@@ -3,9 +3,13 @@
 // the accessibility tree reports it, which is the area a finger can hit)
 // is measured.
 import 'package:deen_audio/app/router.dart';
+import 'package:deen_audio/core/models/content_pack.dart';
+import 'package:deen_audio/features/quran/providers/qf_reader_providers.dart';
+import 'package:deen_audio/features/quran/ui/qf/tafsir_panel.dart';
 import 'package:deen_audio/shared/layout/compact_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/app_render_harness.dart';
@@ -67,6 +71,18 @@ typedef _Page = ({
   String route,
   Future<void> Function(WidgetTester tester)? open,
 });
+
+/// A downloaded tafsir, so that every ayah has its tafsir button.
+final _tafsir = InstalledPack(
+  id: 'tafsir-169',
+  kind: 'tafsir',
+  title: 'Ibn Kathir (abridged)',
+  version: '1',
+  attribution: 'Test fixture',
+  sourceUrl: 'https://example.org/tafsir',
+  installedAt: DateTime.utc(2026),
+);
+final _installed = <Override>[activeTafsirProvider.overrideWithValue(_tafsir)];
 
 Future<void> _taps(WidgetTester tester, List<String> labels) async {
   for (final label in labels) {
@@ -146,9 +162,14 @@ void main() {
         theme: 'night',
         size: _size,
         np: RenderNp.nasheed,
+        extra: _installed,
       );
       if (page.open != null) await page.open!(tester);
       await settle(tester);
+      if (page.name == 'quran reader') {
+        expect(find.byType(AyahTafsirButton).hitTestable(), findsWidgets);
+        expect(find.byTooltip('Tafsir').hitTestable(), findsWidgets);
+      }
       final small = _tooSmall(tester);
       debugPrint('TAPS ${page.name}: $small');
       expect(small, isEmpty, reason: small.join('\n'));

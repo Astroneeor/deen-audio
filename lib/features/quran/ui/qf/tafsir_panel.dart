@@ -24,8 +24,11 @@ class AyahTafsirButton extends ConsumerWidget {
       icon: const Icon(Icons.menu_book_outlined),
       color: context.sk.textMuted,
       iconSize: 16,
-      // Compact, like the bookmark beside it (keeps the ayah row tight).
-      visualDensity: VisualDensity.compact,
+      // Compact, like the bookmark beside it (keeps the ayah row tight);
+      // a phone keeps the finger-sized one.
+      visualDensity: context.isCompact
+          ? VisualDensity.standard
+          : VisualDensity.compact,
       constraints: BoxConstraints.tightFor(width: size, height: size),
       padding: EdgeInsets.zero,
       tooltip: 'Tafsir',
