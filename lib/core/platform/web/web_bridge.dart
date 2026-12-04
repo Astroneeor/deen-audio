@@ -1,4 +1,5 @@
 // Web only: imported through platform_web.dart, never directly.
+import 'dart:async';
 import 'dart:convert';
 import 'dart:js_interop';
 import 'dart:typed_data';
@@ -55,6 +56,66 @@ class JsBlobBackend implements BlobBackend {
 
   @override
   Future<void> remove(String key) => _files.remove(key).toDart;
+}
+
+/// `navigator.geolocation`; absent in an insecure context.
+@JS('navigator.geolocation')
+external GeolocationJs? get _geolocation;
+
+extension type GeolocationJs._(JSObject _) implements JSObject {
+  external void getCurrentPosition(
+    JSFunction success,
+    JSFunction error,
+    GeoOptionsJs options,
+  );
+}
+
+extension type GeoOptionsJs._(JSObject _) implements JSObject {
+  external factory GeoOptionsJs({
+    bool enableHighAccuracy,
+    int timeout,
+    int maximumAge,
+  });
+}
+
+extension type GeoPositionJs._(JSObject _) implements JSObject {
+  external GeoCoordsJs get coords;
+}
+
+extension type GeoCoordsJs._(JSObject _) implements JSObject {
+  external double get latitude;
+  external double get longitude;
+}
+
+/// Asks the browser where the device is (it asks the user first). Coarse
+/// accuracy is enough for prayer times. Null when refused, unsupported or
+/// not answered within 20 seconds.
+Future<({double latitude, double longitude})?> browserPosition() {
+  final done = Completer<({double latitude, double longitude})?>();
+  void finish(({double latitude, double longitude})? value) {
+    if (!done.isCompleted) done.complete(value);
+  }
+
+  try {
+    final geo = _geolocation;
+    if (geo == null) return Future.value(null);
+    geo.getCurrentPosition(
+      ((GeoPositionJs p) {
+        finish((latitude: p.coords.latitude, longitude: p.coords.longitude));
+      }).toJS,
+      ((JSAny? _) {
+        finish(null);
+      }).toJS,
+      GeoOptionsJs(
+        enableHighAccuracy: false,
+        timeout: 20000,
+        maximumAge: 600000,
+      ),
+    );
+  } catch (_) {
+    finish(null);
+  }
+  return done.future;
 }
 
 /// The browser's file storage, or memory when it offers none (private

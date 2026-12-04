@@ -19,6 +19,8 @@ class PlatformCapabilities {
     required this.hasKeyboardShortcuts,
     this.hasLogFolder = true,
     this.honoursVolume = true,
+    this.hasGeolocation = false,
+    this.canCheckForUpdates = true,
   });
 
   /// Windows, macOS and Linux: everything.
@@ -39,6 +41,8 @@ class PlatformCapabilities {
     : isWeb = true,
       hasLogFolder = false,
       honoursVolume = volume,
+      hasGeolocation = true,
+      canCheckForUpdates = false,
       hasTray = false,
       hasWindowControl = false,
       canScanFolders = false,
@@ -100,7 +104,26 @@ class PlatformCapabilities {
   /// hardware buttons are the only volume, so the volume slider, mute and
   /// fades do nothing (see [platformHonoursVolume]).
   final bool honoursVolume;
+
+  /// The platform can be asked where the device is (the browser's
+  /// geolocation prompt). Desktop has no such service in this app.
+  final bool hasGeolocation;
+
+  /// The app may look for a newer release itself. False in a browser,
+  /// where the page is always the newest (see [WebHost.updateReady]).
+  final bool canCheckForUpdates;
 }
+
+/// Where the device is, as the platform reported it.
+typedef DevicePosition = ({double latitude, double longitude});
+
+/// Provides the platform's "where am I": asks the user's permission and
+/// completes with null when it is refused or unavailable. Overridden in
+/// main.dart; without that (and in tests) there is no position.
+final deviceLocatorProvider = Provider<Future<DevicePosition?> Function()>(
+  (ref) =>
+      () async => null,
+);
 
 /// Provides what this platform can do; tests override it to exercise the
 /// web or desktop variants of a screen.

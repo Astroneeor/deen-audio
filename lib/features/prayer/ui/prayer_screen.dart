@@ -10,6 +10,7 @@ import '../providers/athan_providers.dart';
 import '../providers/athan_settings_providers.dart';
 import '../providers/prayer_providers.dart';
 import 'next_prayer_banner.dart';
+import 'prayer_place.dart';
 import 'prayer_times_card.dart';
 import 'qiblah_card.dart';
 
@@ -19,9 +20,8 @@ class PrayerScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final hasLocation = ref.watch(
-      locationSettingsProvider.select((loc) => loc.hasLocation),
-    );
+    final location = ref.watch(locationSettingsProvider);
+    final hasLocation = location.hasLocation;
     final schedule = ref.watch(prayerScheduleProvider);
     final qiblahDir = ref.watch(qiblahDirectionProvider);
     final alerts = ref.watch(prayerAlertSettingsProvider);
@@ -32,18 +32,12 @@ class PrayerScreen extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Prayer Times', style: context.display(26)),
+          Text('Prayer Times', style: context.display(SakinaType.xl)),
+          if (hasLocation) PrayerPlaceLine(location: location),
           const SizedBox(height: 20),
 
           if (!hasLocation)
-            const _NoticeCard(
-              icon: Icons.location_off_outlined,
-              title: 'Location not set',
-              message:
-                  'Enter your coordinates in Settings → Prayer Times '
-                  'to see accurate prayer times and Qiblah direction.',
-              showSettingsButton: true,
-            )
+            const SetCityCard()
           else if (schedule == null)
             const _NoticeCard(
               icon: Icons.error_outline,
@@ -52,7 +46,7 @@ class PrayerScreen extends ConsumerWidget {
                   'Times cannot be calculated for the saved '
                   'coordinates on this date (for example inside the polar '
                   'circles, where the sun may not rise or set). Check the '
-                  'coordinates in Settings.',
+                  'location in Settings.',
               showSettingsButton: true,
             )
           else ...[
@@ -71,6 +65,7 @@ class PrayerScreen extends ConsumerWidget {
               onBell: ref.read(prayerAlertSettingsProvider.notifier).cycle,
             ),
             const SizedBox(height: SakinaShape.space3),
+            CalculatedTimesNote(methodName: location.methodName),
             const _AlertsFootnote(),
           ],
 

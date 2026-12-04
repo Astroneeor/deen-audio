@@ -40,6 +40,10 @@ Future<String Function(String path)> platformPathRelocator() async =>
 /// A browser has no file manager to open.
 Future<bool> openPlatformFolder(String folder) async => false;
 
+/// The browser's geolocation, after its own permission prompt; null when
+/// refused, unavailable or timed out.
+Future<DevicePosition?> platformCurrentPosition() => browserPosition();
+
 /// Safe-area insets and the "update ready" flag, kept current by the page.
 WebHost platformWebHost() {
   final js = deenWeb;
