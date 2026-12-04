@@ -1,19 +1,28 @@
 // Deen Audio service worker: makes the installed web app open offline.
 //
-// tool/build_web.sh rewrites the two lines marked @@ below (as committed, the
-// list is empty and the worker does nothing, which is what `flutter run -d
-// chrome` wants). PRECACHE maps each
-// file of the build (path relative to this script) to [content hash, eager,
-// versioned]: eager files are fetched at install; the others (the two
-// renderer variants, of which a browser uses one) are kept once the page
-// reports having loaded them, or on first use. Versioned files are the ones
-// the page asks for as `file?v=<hash>`.
+// tool/web_precache.py (run by tool/build_web.sh) rewrites the two lines
+// marked @@ below and stamps the same build id into index.html (as
+// committed, the list is empty and the worker does nothing, which is what
+// `flutter run -d chrome` wants). PRECACHE maps each file of the build (path
+// relative to this script) to [content hash, eager, versioned]: eager files
+// are fetched at install; the others (the two renderer variants, of which a
+// browser uses one) are kept once the page reports having loaded them, or on
+// first use. Versioned files are the ones the page asks for as
+// `file?v=<hash>`.
 //
-// - index.html, flutter_bootstrap.js, deen_web.js, manifest.json: network
-//   first, so a new release is picked up when online; cached copy offline.
-// - every other precached file: cache first. A request that names another
-//   build (`?v=` differs from the hash here) goes to the network instead, so
-//   a newer page is never given this version's code.
+// One rule decides what a page is given: the release of the index.html it
+// was opened with.
+//
+// - index.html: network first, so a new release is picked up when online;
+//   the cached copy offline or when the network is slow.
+// - a page of this release: every precached file from the cache.
+// - a page of any other release (a deploy happened and this worker is still
+//   in charge until the user takes the update): nothing from this cache.
+//   Its files come from that release's own cache once its worker has
+//   installed, else from the network. Which page is which is remembered in
+//   the cache, because a worker is stopped whenever it is idle.
+// - a request that names another build (`?v=` differs from the hash here)
+//   is left to the browser.
 // - anything else is left alone: cross-origin requests (recitation audio,
 //   APIs, sync), Range requests and non-GET requests never touch the cache.
 //
@@ -27,8 +36,9 @@ const PRECACHE = {}; // @@PRECACHE@@
 
 const PREFIX = 'deen-audio-';
 const CACHE = PREFIX + VERSION;
-const NETWORK_FIRST = new Set(['index.html', 'flutter_bootstrap.js', 'deen_web.js', 'manifest.json']);
 const NETWORK_TIMEOUT_MS = 4000;
+/// The renderer: tool/build_web.sh names its folder after the engine revision.
+const PINNED_FOLDER = /^canvaskit-[0-9a-f]+\//;
 
 const scope = new URL('./', self.location.href);
 
@@ -98,6 +108,8 @@ self.addEventListener('message', (event) => {
   } else if (data.type === 'WARM' && Array.isArray(data.urls)) {
     event.waitUntil(
       (async () => {
+        // Only what a page of this release loaded belongs in this cache.
+        if ((await buildOf(event.source && event.source.id)) !== VERSION) return;
         const cache = await caches.open(CACHE);
         for (const href of data.urls) {
           const path = pathOf(new URL(href, scope));
@@ -108,10 +120,50 @@ self.addEventListener('message', (event) => {
   }
 });
 
-async function networkFirst(request, path) {
+// ── Which release a page belongs to ─────────────────────────────────────────
+
+const BUILD_MARK = /<meta name="deen-build" content="([^"]*)"/;
+/// For a browser that does not say which page a navigation opens: the page
+/// opened last speaks for all.
+const ANY = '*';
+/// Client id -> build id, as far as this run of the worker has learnt.
+const pages = new Map();
+const markOf = (clientId) => new Request(new URL('__page/' + clientId, scope).href);
+
+/// Records that the page [clientId] runs [build]. Kept in the cache when it
+/// is not this release, so the answer survives the worker being stopped.
+async function remember(clientId, build) {
+  const id = clientId || ANY;
+  pages.set(id, build);
   const cache = await caches.open(CACHE);
-  const key = keyOf(path);
-  const cached = await cache.match(key);
+  if (build === VERSION) await cache.delete(markOf(id));
+  else await cache.put(markOf(id), new Response(build));
+}
+
+/// The build of the page [clientId]; this release unless recorded otherwise
+/// (a page that was open before this worker took charge loaded it).
+async function buildOf(clientId) {
+  const ids = clientId ? [clientId, ANY] : [ANY];
+  for (const id of ids) if (pages.has(id)) return pages.get(id);
+  const cache = await caches.open(CACHE);
+  for (const id of ids) {
+    const mark = await cache.match(markOf(id));
+    if (mark) {
+      pages.set(id, await mark.text());
+      return pages.get(id);
+    }
+  }
+  if (clientId) pages.set(clientId, VERSION);
+  return VERSION;
+}
+
+// ── Answers ─────────────────────────────────────────────────────────────────
+
+/// index.html from the network, or the cached copy when that fails, is not
+/// OK, or takes too long.
+async function networkFirst(request) {
+  const cache = await caches.open(CACHE);
+  const cached = await cache.match(keyOf('index.html'));
   try {
     const controller = new AbortController();
     const timer = cached && setTimeout(() => controller.abort(), NETWORK_TIMEOUT_MS);
@@ -125,7 +177,21 @@ async function networkFirst(request, path) {
   }
 }
 
-async function cacheFirst(request, path) {
+/// Opens a page: serves index.html and notes which release it is, before
+/// the page can ask for anything else.
+async function openPage(event) {
+  const response = await networkFirst(event.request);
+  let build = '';
+  if (response.ok) {
+    const mark = BUILD_MARK.exec(await response.clone().text());
+    if (mark) build = mark[1];
+  }
+  // No mark (a release this worker cannot read): not ours either.
+  await remember(event.resultingClientId, build);
+  return response;
+}
+
+async function cacheFirst(path) {
   const cache = await caches.open(CACHE);
   const key = keyOf(path);
   const cached = await cache.match(key);
@@ -133,6 +199,29 @@ async function cacheFirst(request, path) {
   const response = await fetch(urlOf(path), { cache: modeOf(path) });
   if (response.ok) await cache.put(key, response.clone()).catch(() => {});
   return response;
+}
+
+/// A file for a page of another release: from that release's cache (its
+/// worker fills it while waiting to take over), else from the network,
+/// revalidated. Never from this worker's cache and never into it.
+async function fromRelease(build, request) {
+  if (build && (await caches.has(PREFIX + build))) {
+    const theirs = await caches.open(PREFIX + build);
+    const cached = await theirs.match(request.url, { ignoreSearch: true });
+    if (cached) return cached;
+  }
+  return fetch(request.url, { cache: 'no-cache' });
+}
+
+async function respond(event, path, pinned) {
+  if (path === 'index.html') {
+    return event.request.mode === 'navigate' ? openPage(event) : networkFirst(event.request);
+  }
+  // A file asked for by this release's hash, or from a folder named after
+  // the engine revision, is the same file in any release.
+  if (pinned || PINNED_FOLDER.test(path)) return cacheFirst(path);
+  const build = await buildOf(event.clientId);
+  return build === VERSION ? cacheFirst(path) : fromRelease(build, event.request);
 }
 
 self.addEventListener('fetch', (event) => {
@@ -143,5 +232,5 @@ self.addEventListener('fetch', (event) => {
   if (path === null || !PRECACHE[path]) return;
   const wanted = url.searchParams.get('v');
   if (wanted !== null && wanted !== PRECACHE[path][0]) return;
-  event.respondWith(NETWORK_FIRST.has(path) ? networkFirst(request, path) : cacheFirst(request, path));
+  event.respondWith(respond(event, path, wanted !== null));
 });

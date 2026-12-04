@@ -10,8 +10,12 @@ hash is the first 16 hex digits of its sha256. Eager files are downloaded
 when the worker installs; the renderer (a folder with two variants, of which
 a browser loads one) is kept only once the page has used it. Versioned files
 are those the page requests as `file?v=<hash>` (see tool/build_web.sh and
-web_connection.dart). The build id is
-a hash of the whole list, so it changes exactly when some file does.
+web_connection.dart). The build id is a hash of the whole list (taken before
+the id is written anywhere), so it changes exactly when some file does.
+
+The same id is stamped into index.html (`<meta name="deen-build">`): the
+worker reads it from the page it serves and gives a page of another build
+none of its own files (see web/sw.js).
 
 Also prints the gzip size of the largest files and the precached total.
 """
@@ -41,14 +45,27 @@ def entries(root: pathlib.Path) -> dict:
         path = file.relative_to(root).as_posix()
         if path in SKIP:
             continue
-        digest = hashlib.sha256(file.read_bytes()).hexdigest()[:16]
-        out[path] = [digest, 0 if lazy(path) else 1, 1 if path in VERSIONED else 0]
+        out[path] = [digest_of(file), 0 if lazy(path) else 1, 1 if path in VERSIONED else 0]
     return out
 
 
 def build_id(precache: dict) -> str:
     blob = json.dumps(precache, sort_keys=True).encode()
     return hashlib.sha256(blob).hexdigest()[:12]
+
+
+def digest_of(file: pathlib.Path) -> str:
+    return hashlib.sha256(file.read_bytes()).hexdigest()[:16]
+
+
+BUILD_MARK = '<meta name="deen-build" content="dev">'
+
+
+def stamp(page: str, version: str) -> str:
+    """Writes the build id into index.html's deen-build tag."""
+    if page.count(BUILD_MARK) != 1:
+        raise SystemExit(f"error: index.html must hold exactly one {BUILD_MARK}")
+    return page.replace(BUILD_MARK, BUILD_MARK.replace("dev", version))
 
 
 def fill(worker: str, version: str, precache: dict) -> str:
@@ -91,6 +108,9 @@ def main() -> None:
     if "index.html" not in precache or "main.dart.js" not in precache:
         raise SystemExit(f"error: {root} is not a web build")
     version = build_id(precache)
+    page = root / "index.html"
+    page.write_text(stamp(page.read_text(), version))
+    precache["index.html"][0] = digest_of(page)
     worker = root / "sw.js"
     worker.write_text(fill(worker.read_text(), version, precache))
     print(f"sw.js: build {version}, {len(precache)} files")

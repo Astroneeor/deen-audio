@@ -5,6 +5,10 @@
   <base href="$FLUTTER_BASE_HREF">
 
   <meta charset="UTF-8">
+  <!-- Which build this page belongs to: tool/web_precache.py writes the
+       build id here, and web/sw.js reads it to give the page that build's
+       files only. Keep the tag on one line, exactly in this form. -->
+  <meta name="deen-build" content="dev">
   <!-- viewport-fit=cover lets the page reach under the notch; Flutter rewrites
        this tag at startup and deen_web.js puts viewport-fit back. -->
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">

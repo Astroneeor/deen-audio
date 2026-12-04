@@ -46,11 +46,17 @@ const nextRelease = {};
 function publishNextRelease() {
   const version = Buffer.from(fs.readFileSync(path.join(ROOT, 'version.json')).toString().trim() + '\n\n');
   const hash = crypto.createHash('sha256').update(version).digest('hex').slice(0, 16);
+  // index.html says which build it is (see web/sw.js).
+  const page = Buffer.from(fs.readFileSync(path.join(ROOT, 'index.html')).toString()
+    .replace(/(<meta name="deen-build" content=")[^"]*/, '$1next-release'));
+  const pageHash = crypto.createHash('sha256').update(page).digest('hex').slice(0, 16);
+  nextRelease['index.html'] = page;
   const worker = fs.readFileSync(path.join(ROOT, 'sw.js')).toString().split('\n').map((line) => {
     if (line.startsWith('const VERSION = ')) return "const VERSION = 'next-release';";
     if (line.startsWith('const PRECACHE = ')) {
       const list = JSON.parse(line.slice('const PRECACHE = '.length, -1));
       list['version.json'][0] = hash;
+      list['index.html'][0] = pageHash;
       return 'const PRECACHE = ' + JSON.stringify(list) + ';';
     }
     return line;
@@ -230,6 +236,20 @@ try {
   if (!(await waitForText('Update ready', 10000))) await fail('The app did not show the "Update ready" line');
   const during = await page.evaluate(() => caches.keys());
   await page.screenshot({ path: path.join(OUT, '3-update-ready.png') });
+  // Until the update is taken the old worker stays in charge. The page
+  // still open is given the old files; reloaded, it is the new release's
+  // page and must be given none of them.
+  const newVersion = nextRelease['version.json'].toString();
+  const versionSeen = () => page.evaluate(async () => (await fetch('version.json')).text());
+  if ((await versionSeen()) === newVersion) await fail('The old page was given a file of the new release');
+  await boot(appUrl);
+  if ((await page.evaluate(() => document.querySelector('meta[name="deen-build"]').content)) !== 'next-release') {
+    await fail('Reloading did not bring the new index.html');
+  }
+  if ((await versionSeen()) !== newVersion) await fail('The new page was given a file of the old release by the old worker');
+  await page.waitForFunction(() => window.deenWeb.updateReady === true, null, { timeout: 30000 });
+  if (!(await waitForText('Update ready', 10000))) await fail('The reloaded page did not offer the update');
+  step('update: before it is taken, each page gets the files of its own release');
   const reloaded = page.waitForEvent('load', { timeout: 30000 });
   await page.evaluate(() => window.deenWeb.applyUpdate());
   await reloaded;
