@@ -89,6 +89,56 @@ Whether sync is hand-written against Supabase or done by a sync engine (for
 example PowerSync, which pairs SQLite with Postgres) is left open; both work
 with this layout.
 
+## Where the session is kept, and what that risks
+
+When someone signs in, the GoTrue session (a one-hour access token and a
+long-lived refresh token) and the account email are stored as plain text in
+`device_settings` (`sync.session`, `sync.account.email`), that is, in
+`deen_audio.sqlite` in the app-support folder. The same file holds the
+reading history and the prayer location. Nothing is stored until a server
+is set up and someone signs in; signing out removes the session row.
+
+What protects it:
+
+- **Other accounts on the same computer.** On Linux and macOS the app sets
+  the database file and its `-wal`/`-shm`/`-journal` side files to 0600 and
+  the folder to 0700 (`restrictAppDatabaseFiles()` in
+  `lib/core/database/connection/private_files.dart`; SQLite creates later
+  side files with the main file's mode). Today this runs before a session
+  is written or restored, so it covers every install that has a session;
+  the connection factory can also call it at open. On Windows the file is
+  inside the user's profile (`%APPDATA%`), which other accounts cannot read
+  by default; the app changes nothing there.
+- **A stolen token ages out.** The server rotates refresh tokens
+  (`GOTRUE_SECURITY_REFRESH_TOKEN_ROTATION_ENABLED`, reuse interval 10 s):
+  once the real device has refreshed, an older copy is useless, and
+  presenting it ends that session.
+- **The transport.** The app refuses a server address that is not https,
+  except this computer and a private-network address the user confirmed.
+
+What does NOT protect it (the honest part):
+
+- **Programs running as the same user** can read the file. File modes do
+  nothing against that.
+- **A copy of the file** (a backup, a home folder synced to a cloud drive,
+  a zip sent for support) carries a working refresh token until the real
+  device next refreshes or the user signs out. Whoever has it can read that
+  account's synced data and delete the account. Never ask users for the
+  database file; if one must be shared, sign out first.
+- **The file is not encrypted**, on any platform. A stolen unencrypted
+  disk gives the session and all local data.
+- **Web (installable PWA).** The database is in the browser's origin
+  storage. Any script running on the app's origin could read the session,
+  as with every browser app that keeps a refresh token; the app loads no
+  third-party scripts, and that has to stay true.
+
+The better home for the refresh token is the operating system's credential
+store (libsecret / Keychain / Windows Credential Manager). That needs a
+package outside the approved list (for example `flutter_secure_storage`,
+which also adds a libsecret runtime dependency on Linux), so it waits for
+the owner's decision. Only `SupabaseAccountGateway` reads and writes the
+session, so the change would be confined to that class.
+
 ## Rules for new tables
 
 1. User data that should follow the user between devices: add `SyncColumns`,

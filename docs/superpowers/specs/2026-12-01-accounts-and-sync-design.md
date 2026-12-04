@@ -43,10 +43,33 @@ against fakes with the same rules as the SQL (`test/support/fake_*`).
 in line with "no static singletons"); the session is persisted by the gateway
 in `device_settings` (`sync.session`), so no `shared_preferences` is needed.
 
+That is plain text in the SQLite file. On Linux and macOS the gateway makes
+the file owner-only (0600, folder 0700) before a session is written or
+restored; that keeps other accounts on the computer out and nothing more.
+A program running as the user, or a copy of the file, still gets a working
+refresh token, bounded only by the server's token rotation and by signing
+out. The OS credential store would be the right place and needs a package
+the owner has not approved yet. Full account: `docs/sync-readiness.md`,
+"Where the session is kept, and what that risks".
+
 ## Authentication: one-time code by email
 
-Sign-in is **email + a 6-digit code** (GoTrue email OTP, `signInWithOtp` then
-`verifyOTP(type: email)`), with the implicit flow.
+Sign-in is **email + a one-time numeric code** (GoTrue email OTP,
+`signInWithOtp` then `verifyOTP(type: email)`), with the implicit flow. The
+server decides the code's length and lifetime: 8 digits and 10 minutes in
+`server/` (the app's field takes up to 10 digits and names no length).
+Guessing is held off on the server by per-client rate limits at the gateway
+and in GoTrue, and sign-up can be closed or restricted to an allow-list;
+there is no captcha, because the desktop app has nowhere to show one
+(`server/README.md`, "Sign-in security").
+
+**Server address.** The app connects only to `https://`, to `http://` on
+this computer (localhost, 127.x, ::1), or to `http://` on a private-network
+address that the user confirmed in the server dialog as being on their own
+network (`sync.server.lanConfirmed` holds that exact address). The rule is
+applied when saving and again on every start, so a saved or built-in
+address that fails it is not contacted and the tile says why
+(`lib/features/account/data/server_url_policy.dart`).
 
 Why:
 
@@ -123,6 +146,7 @@ Per table, in registry order (parents first). Cursors live in
 | `sync.lastSyncedAt` | last fully successful sync |
 | `sync.session` | GoTrue session (tokens) |
 | `sync.server.url`, `sync.server.anonKey` | server, overriding the `--dart-define` defaults |
+| `sync.server.lanConfirmed` | the http:// private-network address the user confirmed as their own network |
 | `sync.account.email` | shown in the tile |
 
 **sync()** = first push for tables never pushed under this account → pull
