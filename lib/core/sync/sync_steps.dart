@@ -1,6 +1,9 @@
+import 'package:uuid/uuid.dart';
+
 import 'auth_session.dart';
 import 'local_sync_store.dart';
 import 'sync_cursors.dart';
+import 'sync_registry.dart';
 import 'sync_remote.dart';
 import 'sync_table.dart';
 
@@ -13,16 +16,24 @@ class SyncSteps {
     required this.cursors,
     required this.session,
     required this.now,
+    this.tables = const [],
     this.pullPageSize = 500,
     this.pushBatchSize = 200,
     this.pullOverlap = const Duration(minutes: 1),
-  });
+    String Function()? newId,
+  }) : newId = newId ?? const Uuid().v4;
 
   final LocalSyncStore store;
   final SyncRemote remote;
   final SyncCursors cursors;
   final AuthSession session;
   final DateTime Function() now;
+
+  /// Every synced table (to find the rows that reference a re-keyed one).
+  final List<SyncTable> tables;
+
+  /// A fresh row id (UUID).
+  final String Function() newId;
   final int pullPageSize;
   final int pushBatchSize;
 
@@ -61,6 +72,9 @@ class SyncSteps {
   /// Merges one server row into SQLite: last write wins. A local row with
   /// the same natural key but another id (the same bookmark made on two
   /// devices) takes the server's id, so both devices converge on one row.
+  /// A local row that belongs to another account never wins: the signed-in
+  /// account's own copy of that bookmark or setting replaces it here (the
+  /// other account's copy stays on the server under that account).
   Future<void> applyRemote(SyncTable t, SyncRow remoteRow) async {
     final incoming = t.toLocal(remoteRow);
     if (t.isLocalOnly(incoming)) return;
@@ -70,7 +84,9 @@ class SyncSteps {
     if (existing == null) return store.put(t, incoming);
 
     final sameId = existing['id'] == id;
-    if (isNewerWrite(incoming, existing)) {
+    final owner = existing['user_id'];
+    final othersRow = owner != null && owner != session.userId;
+    if (othersRow || isNewerWrite(incoming, existing)) {
       if (!sameId) await store.deleteById(t, existing['id']! as String);
       return store.put(t, incoming);
     }
@@ -92,13 +108,16 @@ class SyncSteps {
   // ── Push ──────────────────────────────────────────────────────────────────
 
   /// Sends this device's edits since the last push. Before the first push
-  /// for an account the mark is empty and every local row is sent (that is
-  /// how rows made before sign-in are claimed). If the clock has gone back
+  /// for an account the mark is empty and every local row of the account is
+  /// sent (that is how rows made before sign-in are claimed). Rows that
+  /// belong to another account are never sent. If the clock has gone back
   /// behind the mark, everything is sent again; the server ignores rows it
   /// already has.
   Future<void> push(SyncTable t) async {
     final userId = session.userId;
     if (userId == null) return;
+    // Rows made by nobody (while signed out) become this account's.
+    await store.claimUnowned(t, userId);
     var mark = await cursors.pushMark(t.name);
     if (mark != null && now().toUtc().millisecondsSinceEpoch < mark.updatedAt) {
       mark = null;
@@ -106,6 +125,7 @@ class SyncSteps {
     final everything = mark == null;
     while (true) {
       final batch = await store.changedAfter(t,
+          owner: userId,
           after: mark,
           onlyDevice: everything ? null : session.deviceId,
           limit: pushBatchSize);
@@ -116,16 +136,60 @@ class SyncSteps {
       }
       final outgoing = [
         for (final row in batch)
-          if (!t.isLocalOnly(row)) {...t.toRemote(row), 'user_id': userId},
+          if (!t.isLocalOnly(row)) row,
       ];
       if (outgoing.isNotEmpty) {
-        final stored = await remote.upsert(t.name, outgoing);
-        await store.transaction(() => _applyStored(t, batch, stored));
+        var sent = outgoing;
+        List<SyncRow> stored;
+        try {
+          stored = await remote.upsert(t.name, outgoing.map(t.toRemote).toList());
+        } on SyncForbiddenException {
+          final pairs = [
+            for (final row in outgoing) await _upsertOrRekey(t, row),
+          ];
+          sent = [for (final p in pairs) p.$1];
+          stored = [for (final p in pairs) p.$2];
+        }
+        await store.transaction(() => _applyStored(t, sent, stored));
       }
       final last = batch.last;
       mark = PushMark(last['updated_at']! as int, last['id']! as String);
       await cursors.setPushMark(t.name, mark);
       if (batch.length < pushBatchSize) return;
+    }
+  }
+
+  /// Sends one row of a batch the server refused; returns the row as sent
+  /// and as stored. A row that is refused on its own has an id that is
+  /// another account's row on the server: it was that account's here too,
+  /// until it was edited under this account (or while signed out). It is
+  /// sent again under a new id as this account's own row (the other
+  /// account's row on the server is not touched), and only once the server
+  /// took it does the local row get that id, with the rows that reference
+  /// it. A second refusal is thrown and changes nothing here; the new id is
+  /// remembered, so a later try sends the same one instead of another.
+  Future<(LocalRow, SyncRow)> _upsertOrRekey(SyncTable t, LocalRow row) async {
+    try {
+      return (row, (await remote.upsert(t.name, [t.toRemote(row)])).single);
+    } on SyncForbiddenException {
+      final oldId = row['id']! as String, owner = row['user_id']! as String;
+      final id = await cursors.rekeyId(owner, t.name, oldId, orElse: newId);
+      final moved = {...row, 'id': id};
+      final stored = (await remote.upsert(t.name, [t.toRemote(moved)])).single;
+      await store.transaction(() async {
+        await store.rekey(t, oldId, id);
+        for (final (childName, column) in syncReferences[t.name] ??
+            const <(String, String)>[]) {
+          final child = tables.where((c) => c.name == childName).firstOrNull;
+          if (child == null) continue;
+          await store.repoint(child, column, oldId, id,
+              owner: owner,
+              deviceId: session.deviceId,
+              at: now().toUtc().millisecondsSinceEpoch);
+        }
+      });
+      await cursors.clearRekeyId(owner, t.name, oldId);
+      return (moved, stored);
     }
   }
 

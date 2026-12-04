@@ -39,6 +39,13 @@ class AccountController extends StateNotifier<AccountState> {
 
   static const emailKey = 'sync.account.email';
 
+  /// Shown once after signing in on a device that holds another account's
+  /// data (see `SupabaseSyncService.attachAccount`).
+  static const otherAccountNotice =
+      'This device also holds bookmarks, playlists or settings saved under '
+      'another account. They stay on this device and are not uploaded to '
+      'this account.';
+
   final DeviceSettingsRepository _device;
   final AuthSession _session;
   final BackendFactory _backendFactory;
@@ -112,14 +119,14 @@ class AccountController extends StateNotifier<AccountState> {
     _setUser(user.id);
     if (user.email != null) await _device.write(emailKey, user.email!);
     final service = _service!;
-    await service.attachAccount(user.id);
+    final othersRows = await service.attachAccount(user.id);
     state = state.copyWith(
       phase: AccountPhase.signedIn,
       email: () => user.email ?? state.email,
       syncStatus: SyncStatus.idle,
       lastSyncedAt: () => null,
       error: () => null,
-      notice: () => null,
+      notice: () => othersRows == 0 ? null : otherAccountNotice,
     );
     await _onStatus(service.currentStatus);
     _scheduler = SyncScheduler(

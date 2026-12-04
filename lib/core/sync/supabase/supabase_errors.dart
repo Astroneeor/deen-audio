@@ -17,8 +17,11 @@ bool isNetworkError(Object e) =>
     e is AuthRetryableFetchException ||
     (e is PostgrestException && _isServerSide(e.code));
 
+/// True for an HTTP 5xx status. Postgres error codes (SQLSTATE, five
+/// characters such as 23505 or 42501) are also numeric but are answers from
+/// a server that was reached, not network failures.
 bool _isServerSide(String? code) {
-  final status = int.tryParse(code ?? '');
+  final status = code?.length == 3 ? int.tryParse(code!) : null;
   return status != null && status >= 500;
 }
 
@@ -39,6 +42,10 @@ Never throwSyncError(Object e, StackTrace st, String table) {
     }
     if (_isAuthError(e)) {
       Error.throwWithStackTrace(SyncAuthException(e.message), st);
+    }
+    if (e.code == '42501') {
+      // Row-level security: the row's id is another account's row.
+      Error.throwWithStackTrace(SyncForbiddenException(table), st);
     }
   }
   if (e is AuthException) {

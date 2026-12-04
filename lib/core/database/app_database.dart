@@ -58,7 +58,11 @@ class AppDatabase extends _$AppDatabase {
   MigrationStrategy get migration => MigrationStrategy(
     // A fresh install's index is filled when the Quran is first seeded.
     onCreate: (m) => m.createAll(),
-    onUpgrade: (m, from, to) async {
+    // One transaction, version included: an upgrade that is interrupted
+    // (crash, power cut, an error in a later step) leaves the old schema and
+    // the old version, and simply runs again at the next start. It is also
+    // one commit instead of one per statement, which matters on slow disks.
+    onUpgrade: (m, from, to) => transaction(() async {
       if (from < 2) {
         await m.create(ayahSearch);
         // Existing installs already hold the Quran: index it now.
@@ -91,6 +95,7 @@ class AppDatabase extends _$AppDatabase {
           await m.createIndex(index);
         }
       }
-    },
+      await customStatement('PRAGMA user_version = $to');
+    }),
   );
 }

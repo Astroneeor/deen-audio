@@ -30,6 +30,8 @@ final quranInitProvider = FutureProvider<void>((ref) async {
   final repo = ref.watch(quranRepositoryProvider);
   if (!await repo.isSeeded()) {
     await repo.seed();
+  } else {
+    await repo.upgradeSearchIndex();
   }
 });
 

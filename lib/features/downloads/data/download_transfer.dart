@@ -77,8 +77,7 @@ class DownloadTransfer {
   Future<TransferOutcome> _download({required bool mayRestart}) async {
     if (aborted) return TransferOutcome.aborted;
     var offset = await files.size(partPath);
-    final request = http.Request('GET', file.url);
-    if (offset > 0) request.headers['Range'] = 'bytes=$offset-';
+    final request = transferRequest(file.url, offset);
     if (aborted) return TransferOutcome.aborted;
     final res = await _send(request);
     if (res == null) return TransferOutcome.aborted;
@@ -87,7 +86,7 @@ class DownloadTransfer {
     if (code == 416 && offset > 0) {
       // The part may already be complete; otherwise start again from zero.
       await discardBody(res);
-      if (offset == file.sizeBytes) return _finish(offset);
+      if (offset == file.sizeBytes) return _finish();
       await files.delete(partPath);
       if (mayRestart) return _download(mayRestart: false);
       throw TransferFailure('Server refused to resume (416). Try again.');
@@ -129,7 +128,7 @@ class DownloadTransfer {
         'bytes). Resume to continue.',
       );
     }
-    return _finish(written);
+    return _finish();
   }
 
   /// Sends [request]; null if aborted before the answer arrived.
@@ -206,8 +205,10 @@ class DownloadTransfer {
     return written;
   }
 
-  /// Verifies the complete part and moves it into place.
-  Future<TransferOutcome> _finish(int size) async {
+  /// Verifies the complete part (its size on disk, not the bytes counted
+  /// here: another writer may have appended) and moves it into place.
+  Future<TransferOutcome> _finish() async {
+    final size = await files.size(partPath);
     final expected = file.sizeBytes;
     if (expected != null && size != expected) {
       await files.delete(partPath);

@@ -35,6 +35,7 @@ class SupabaseSyncService implements SyncService {
       cursors: cursors,
       session: session,
       now: _now,
+      tables: tables,
       pullPageSize: pullPageSize,
       pushBatchSize: pushBatchSize,
     );
@@ -61,26 +62,40 @@ class SupabaseSyncService implements SyncService {
   bool get isSyncing => _running != null;
 
   /// Links this device's data to [userId] after sign-in. Rows made while
-  /// signed out (or under another account) are stamped with the account;
-  /// for a different account than last time the cursors start over, so
-  /// everything local is pushed and everything remote is pulled.
-  Future<void> attachAccount(String userId) async {
-    if (await cursors.accountUserId() != userId) {
+  /// signed out are stamped with the account. Rows that belong to another
+  /// account (this device was signed in to it before) are left alone: they
+  /// stay on this device, keep their owner and are never uploaded to
+  /// [userId]. For a different account than last time the cursors start
+  /// over, so everything of this account is pushed and pulled afresh.
+  ///
+  /// Returns how many rows of other accounts were left alone when the
+  /// account changed (0 when signing back in to the same account), so the
+  /// caller can tell the user. See docs/sync-readiness.md, "Two accounts on
+  /// one device".
+  Future<int> attachAccount(String userId) async {
+    final previous = await cursors.accountUserId();
+    if (previous != userId) {
       await cursors.reset(tables.map((t) => t.name));
       await cursors.setAccountUserId(userId);
     }
+    var others = 0;
     for (final t in tables) {
-      await _store.setOwner(t, userId);
+      await _store.claimUnowned(t, userId);
+      if (previous != userId) others += await _store.countOthers(t, userId);
     }
+    return others;
   }
 
-  /// After the account was deleted: local rows are kept as local-only data
-  /// (user_id cleared) and the cursors are forgotten.
+  /// After the account was deleted: its local rows are kept as local-only
+  /// data (user_id cleared) and the cursors are forgotten. Rows of other
+  /// accounts keep their owner.
   Future<void> detachAccount() async {
+    final userId = session.userId ?? await cursors.accountUserId();
     await cursors.reset(tables.map((t) => t.name));
     await cursors.setAccountUserId(null);
+    if (userId == null) return;
     for (final t in tables) {
-      await _store.setOwner(t, null);
+      await _store.release(t, userId);
     }
   }
 
@@ -143,6 +158,10 @@ class SupabaseSyncService implements SyncService {
     } on SyncNetworkException catch (e) {
       lastError = e;
       _status.add(SyncStatus.offline);
+      rethrow;
+    } on SyncForbiddenException catch (e) {
+      lastError = e;
+      _status.add(SyncStatus.refused);
       rethrow;
     } catch (e) {
       lastError = e;

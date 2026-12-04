@@ -3,7 +3,7 @@ import 'local_sync_store.dart';
 
 /// Device-local sync bookkeeping, kept in `device_settings` (never synced):
 /// per-table pull and push cursors, the account this device last synced
-/// with, and the last successful sync time.
+/// with, the last successful sync time, and new row ids not yet accepted.
 class SyncCursors {
   SyncCursors(this._device);
 
@@ -33,6 +33,31 @@ class SyncCursors {
       _device.write(_pushKey(table), mark.toString());
 
   Future<void> clearPushMark(String table) => _device.remove(_pushKey(table));
+
+  static String _rekeyKey(String user, String table, String id) =>
+      'sync.rekey.$user.$table.$id';
+
+  /// The new id chosen for [user]'s row [id] of [table] whose own id the
+  /// server refused: the one remembered from an earlier try, or a fresh one
+  /// from [orElse], which is remembered. Sending the same id again after a
+  /// lost answer or a refusal cannot make a second copy on the server.
+  Future<String> rekeyId(
+    String user,
+    String table,
+    String id, {
+    required String Function() orElse,
+  }) async {
+    final key = _rekeyKey(user, table, id);
+    final earlier = await _device.read(key);
+    if (earlier != null && earlier.isNotEmpty) return earlier;
+    final fresh = orElse();
+    await _device.write(key, fresh);
+    return fresh;
+  }
+
+  /// Forgets the new id once the local row has taken it.
+  Future<void> clearRekeyId(String user, String table, String id) =>
+      _device.remove(_rekeyKey(user, table, id));
 
   /// Forgets both cursors of [tables]: the next sync pulls everything and
   /// pushes every local row.

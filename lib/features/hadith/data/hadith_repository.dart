@@ -36,6 +36,15 @@ class HadithRepository {
     );
   }
 
+  /// Whether [collectionId] has categories, live (HadeethEnc's are fetched
+  /// after its hadith are stored, and may still be missing).
+  Stream<bool> watchHasCategories(String collectionId) =>
+      (_db.select(_db.hadithCategories)
+            ..where((t) => t.collectionId.equals(collectionId))
+            ..limit(1))
+          .watch()
+          .map((rows) => rows.isNotEmpty);
+
   /// The categories under [parentId] (top level when null), in source order.
   Future<List<HadithCategory>> categories(
     String collectionId, {

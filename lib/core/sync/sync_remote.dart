@@ -11,7 +11,10 @@ abstract class SyncRemote {
   /// `device_id`) is not applied: the server's newer row comes back instead.
   ///
   /// Throws [SyncConflictException] when a row clashes with another row's
-  /// natural key (for example the same bookmark created on two devices).
+  /// natural key (for example the same bookmark created on two devices), and
+  /// [SyncForbiddenException] when the server's access rules refuse a row
+  /// (its id is already another account's row). Nothing of a refused batch
+  /// is stored.
   Future<List<SyncRow>> upsert(String table, List<SyncRow> rows);
 
   /// Rows of [table] whose `server_updated_at` is after [since] (all rows if
@@ -33,6 +36,20 @@ class SyncConflictException implements Exception {
   final String table;
   @override
   String toString() => 'SyncConflictException($table)';
+}
+
+/// The server's access rules refused a pushed row (Postgres 42501). Usually
+/// its id already belongs to another account's row (this device was used
+/// with that account before): the service sends such rows again under a new
+/// id. If the server still refuses (for example the account has no rights on
+/// the table at all), the sync fails with this and trying again cannot
+/// help: the scheduler stops retrying until the user asks.
+class SyncForbiddenException implements Exception {
+  const SyncForbiddenException(this.table);
+  final String table;
+  @override
+  String toString() =>
+      'The sync server refused changes to $table for this account.';
 }
 
 /// The server could not be reached (offline, DNS, timeout, 5xx). Nothing

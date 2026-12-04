@@ -3,8 +3,10 @@
 /// * idle: signed in, last sync succeeded (or none ran yet).
 /// * syncing: a sync is running.
 /// * offline: the server could not be reached; retried with backoff.
-/// * error: the server refused (for example the session expired).
-enum SyncStatus { disabled, idle, syncing, offline, error }
+/// * error: the sync failed for another reason; retried with backoff.
+/// * refused: the server refuses this account's changes; not retried until
+///   the user asks (trying again cannot help until the server is fixed).
+enum SyncStatus { disabled, idle, syncing, offline, error, refused }
 
 /// Pushes local changes to, and pulls remote changes from, a sync server.
 /// Repositories never call this; the account controller and the sync

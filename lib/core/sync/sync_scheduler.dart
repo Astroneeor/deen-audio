@@ -7,7 +7,9 @@ import 'sync_remote.dart';
 /// comes back to the foreground, and shortly after local writes (a
 /// debounced push). After a network failure it retries with backoff
 /// (30 s, 1, 2, 4 … up to 15 min); after the server refuses the session it
-/// stops until it is started again.
+/// stops until it is started again. After the server refuses the account's
+/// changes ([SyncForbiddenException]) it stops trying on its own, since the
+/// same answer would come back, until [syncNow] is called by the user.
 class SyncScheduler {
   SyncScheduler({
     required Future<void> Function() sync,
@@ -46,6 +48,9 @@ class SyncScheduler {
   bool _running = false;
   bool _busy = false;
 
+  /// The server refused the changes: nothing is tried until [syncNow].
+  bool _refused = false;
+
   bool get isRunning => _running;
 
   void start() {
@@ -64,17 +69,20 @@ class SyncScheduler {
   }
 
   void onResume() {
-    if (!_running) return;
+    if (!_running || _refused) return;
     final last = _lastAttempt;
     if (last != null && _now().difference(last) < resumeGap) return;
     unawaited(syncNow());
   }
 
   /// Syncs now (joining a sync already running) and plans the next one.
-  Future<void> syncNow() => _attempt(_sync);
+  Future<void> syncNow() {
+    _refused = false;
+    return _attempt(_sync);
+  }
 
   void _onLocalChange() {
-    if (!_running || _busy) return;
+    if (!_running || _busy || _refused) return;
     _debounce?.cancel();
     _debounce = Timer(debounce, () => unawaited(_attempt(_push)));
   }
@@ -91,6 +99,10 @@ class SyncScheduler {
     } on SyncAuthException catch (e) {
       _onError(e);
       stop();
+    } on SyncForbiddenException catch (e) {
+      _onError(e);
+      _refused = true;
+      _debounce?.cancel();
     } catch (e) {
       _onError(e);
       _failures++;

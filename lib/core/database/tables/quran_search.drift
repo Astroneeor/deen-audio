@@ -8,11 +8,16 @@ import 'content_tables.dart';
 --              ignores tashkeel, Quranic marks and alef/hamza/taa variants.
 -- translation: the English translation as bundled.
 -- rowid:       surah_number * 1000 + ayah_number.
+--
+-- No `prefix` option: the 2- and 3-letter prefix indexes took 1.9 MB of an
+-- 8.5 MB database and only sped up 2- and 3-letter terms, which are fast
+-- enough on 6,236 rows without them. This is index format 2 (see
+-- quran_search_index.dart): installs that still have format 1 get the table
+-- re-created by rebuildAyahSearchIndex(), without a schema version bump.
 CREATE VIRTUAL TABLE ayah_search USING fts5(
   arabic,
   translation,
-  tokenize = 'unicode61 remove_diacritics 2',
-  prefix = '2 3'
+  tokenize = 'unicode61 remove_diacritics 2'
 );
 
 -- Ayahs matching an FTS5 expression (see QuranSearchQuery.toFtsMatch), best

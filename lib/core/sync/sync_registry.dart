@@ -6,6 +6,13 @@ import 'sync_table.dart';
 /// is never uploaded (data minimisation; see the accounts-and-sync design).
 const localOnlySettingKeys = {'prayer.location'};
 
+/// Columns that hold the id of a row in another synced table: parent table
+/// name → (child table name, column). When a parent row gets a new id (see
+/// `SyncSteps.push`), these follow it.
+const syncReferences = {
+  'playlists': [('playlist_items', 'playlist_id')],
+};
+
 /// Every synced table, in push/pull order (parents before children).
 ///
 /// Adding a sync-ready table (one that uses `SyncColumns` and has a matching

@@ -183,6 +183,7 @@ void main() {
     await sub.cancel();
     expect(phases, [
       InstallPhase.parsing,
+      InstallPhase.writing, // the hadith from the file, before categories
       InstallPhase.categories,
       InstallPhase.writing,
       InstallPhase.done,
