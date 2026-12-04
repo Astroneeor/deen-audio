@@ -11,6 +11,7 @@ import 'package:deen_audio/features/now_playing/ui/now_playing_layer.dart';
 import 'package:deen_audio/features/now_playing/ui/now_playing_view.dart';
 import 'package:deen_audio/features/quran/providers/quran_providers.dart';
 import 'package:deen_audio/features/recitation/providers/recitation_providers.dart';
+import 'package:deen_audio/shared/widgets/shell_layers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -139,7 +140,7 @@ void main() {
           home: Scaffold(
             body: Column(
               children: [
-                const Expanded(child: NowPlayingLayer(child: Text('content'))),
+                const Expanded(child: ShellLayers(child: Text('content'))),
                 const NowPlayingOpener(child: Text('track info')),
               ],
             ),

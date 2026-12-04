@@ -164,7 +164,11 @@ void main() {
               step = 'now playing + queue';
               await tester.tap(find.byTooltip('Queue'));
               await _settle(tester);
-              if (find.byTooltip('Close queue').hitTestable().evaluate().isEmpty) {
+              if (find
+                  .byTooltip('Close queue')
+                  .hitTestable()
+                  .evaluate()
+                  .isEmpty) {
                 errors.add('[$step] the queue panel is not on top');
               }
             } finally {

@@ -6,7 +6,6 @@ import '../features/downloads/ui/downloads_screen.dart';
 import '../features/hadith/ui/hadith_screen.dart';
 import '../features/home/ui/home_screen.dart';
 import '../features/library/ui/library_screen.dart';
-import '../features/library/ui/queue/queue_panel_host.dart';
 import '../features/playlists/ui/playlists_screen.dart';
 import '../features/prayer/ui/prayer_screen.dart';
 import '../features/quran/ui/quran_screen.dart';
@@ -58,8 +57,7 @@ GoRouter createAppRouter({
     initialLocation: initialLocation,
     routes: [
       StatefulShellRoute(
-        builder: (context, state, shell) =>
-            AppScaffold(child: QueuePanelHost(child: shell)),
+        builder: (context, state, shell) => AppScaffold(child: shell),
         navigatorContainerBuilder: (context, shell, children) =>
             BranchTransitionStack(
               index: shell.currentIndex,

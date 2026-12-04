@@ -53,8 +53,8 @@ class NowPlaying {
 }
 
 /// Whether the now-playing view is open over the content area. Opened from
-/// the player bar's track info; closed with Esc, its close button or
-/// navigation.
+/// the player bar's track info; closed with Esc, its close button,
+/// navigation, or choosing a tab or search result.
 final nowPlayingOpenProvider = StateProvider<bool>((ref) => false);
 
 /// The current track as the now-playing view shows it, or null when nothing

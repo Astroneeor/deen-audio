@@ -8,6 +8,7 @@ import '../../core/desktop/desktop_providers.dart';
 import '../../core/theme/sakina_ornament.dart';
 import '../../core/theme/sakina_tokens.dart';
 import '../../features/quran/ui/search/open_quran_search.dart';
+import 'shell_layers.dart';
 
 /// Sidebar widths: full (icon + label) and collapsed icon rail.
 const sidebarExpandedWidth = 220.0;
@@ -169,7 +170,7 @@ class SidebarSettingsButton extends StatelessWidget {
     final location = GoRouterState.of(context).uri.path;
     final isActive = location.startsWith(AppRoutes.settings);
     final color = isActive ? context.sk.brassText : context.sk.textMuted;
-    void open() => context.go(AppRoutes.settings);
+    void open() => showScreen(context, AppRoutes.settings);
     if (rail) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),

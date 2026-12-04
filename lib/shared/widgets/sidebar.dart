@@ -7,6 +7,7 @@ import '../../core/desktop/desktop_providers.dart';
 import '../../core/theme/sakina_tokens.dart';
 import '../../core/theme/sakina_ornament.dart';
 import '../../features/quran/ui/search/open_quran_search.dart';
+import 'shell_layers.dart';
 import 'star_specks.dart';
 import 'sidebar_mini_player.dart';
 import 'sidebar_parts.dart';
@@ -164,11 +165,11 @@ class _SidebarItem extends StatelessWidget {
         icon: isActive ? item.activeIcon : item.icon,
         color: color,
         active: isActive,
-        onTap: () => context.go(item.route),
+        onTap: () => showScreen(context, item.route),
       );
     }
     return InkWell(
-      onTap: () => context.go(item.route),
+      onTap: () => showScreen(context, item.route),
       borderRadius: SakinaShape.radius,
       child: AnimatedContainer(
         duration: SakinaShape.fade,

@@ -9,7 +9,8 @@ import 'now_playing_view.dart';
 
 /// Lays the now-playing view over [child] (the content area) while it is
 /// open, with the Sakina fade + settle. The player bar stays usable below.
-/// Navigating to another screen closes it.
+/// Navigating to another screen closes it; so does choosing the current
+/// tab again or a search result (see `showScreen`).
 class NowPlayingLayer extends ConsumerStatefulWidget {
   const NowPlayingLayer({super.key, required this.child});
 

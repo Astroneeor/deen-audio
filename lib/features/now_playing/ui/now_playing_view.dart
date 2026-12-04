@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/models/track.dart';
@@ -15,7 +14,8 @@ import 'follow_along_pane.dart';
 /// on the left, a brass strip, and the surah name as a monumental
 /// calligraphic hero that crosses the strip, with the recited ayah glowing
 /// below it. Non-Quran tracks use the same composition with the title as
-/// the hero. Esc or the close button closes it.
+/// the hero. The close button closes it, and so does Esc (handled by the
+/// shell, see `ShellLayers`, so it works wherever keyboard focus is).
 class NowPlayingView extends ConsumerWidget {
   const NowPlayingView({super.key});
 
@@ -28,38 +28,33 @@ class NowPlayingView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final np = ref.watch(nowPlayingProvider);
     final sk = context.sk;
-    return CallbackShortcuts(
-      bindings: {
-        const SingleActivator(LogicalKeyboardKey.escape): () => _close(ref),
-      },
-      child: Focus(
-        autofocus: true,
-        child: Material(
-          key: viewKey,
-          color: sk.bg,
-          child: StarSpecks(
-            seed: 31,
-            density: 1.2,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(40, 28, 28, 28),
-              child: LayoutBuilder(
-                builder: (context, c) => Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    if (np != null) ..._composition(context, np, c.biggest),
-                    Positioned(
-                      top: -8,
-                      right: -4,
-                      child: IconButton(
-                        onPressed: () => _close(ref),
-                        tooltip: 'Close (Esc)',
-                        icon: const Icon(Icons.close),
-                        color: sk.textMuted,
-                        iconSize: 20,
-                      ),
+    return Focus(
+      autofocus: true,
+      child: Material(
+        key: viewKey,
+        color: sk.bg,
+        child: StarSpecks(
+          seed: 31,
+          density: 1.2,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(40, 28, 28, 28),
+            child: LayoutBuilder(
+              builder: (context, c) => Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  if (np != null) ..._composition(context, np, c.biggest),
+                  Positioned(
+                    top: -8,
+                    right: -4,
+                    child: IconButton(
+                      onPressed: () => _close(ref),
+                      tooltip: 'Close (Esc)',
+                      icon: const Icon(Icons.close),
+                      color: sk.textMuted,
+                      iconSize: 20,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),
