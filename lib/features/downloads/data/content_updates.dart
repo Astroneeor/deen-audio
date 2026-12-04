@@ -38,6 +38,9 @@ class ContentUpdates {
   final ContentPackInstaller _installer;
   final Duration timeout;
 
+  /// Updates in progress, by pack id.
+  final _running = <String, Future<bool>>{};
+
   static final _newer = RegExp(r'new version \(v(\d+(?:\.\d+)*)\)');
   static final _current = RegExp(r'is up to date');
 
@@ -73,8 +76,16 @@ class ContentUpdates {
   /// leaves the installed version and its file as they were. Returns whether
   /// the update was installed; a failure is shown through the installer's
   /// progress. A download kept from a failed import is reused, so its
-  /// category fetch continues instead of starting again.
-  Future<bool> update(CatalogPack pack, String version) async {
+  /// category fetch continues instead of starting again. A second call for
+  /// the same pack while one runs returns the running update: two at once
+  /// would write the same files.
+  Future<bool> update(CatalogPack pack, String version) =>
+      _running[pack.id] ??= _update(pack, version).whenComplete(() {
+        // A block, not `=> remove(...)`, which would return this future.
+        _running.remove(pack.id);
+      });
+
+  Future<bool> _update(CatalogPack pack, String version) async {
     final template = pack.updateUrlTemplate;
     if (template == null) throw StateError('${pack.id} has no update URL');
     final url = Uri.parse(template.replaceAll('{version}', version));
@@ -103,7 +114,8 @@ class ContentUpdates {
   }
 
   /// Streams [url] to `<part>.part` and renames it to [part] once the whole
-  /// body arrived, so [part] is never a truncated file.
+  /// body arrived, so [part] is never a truncated file ([update] runs one
+  /// download per pack at a time).
   Future<void> _download(Uri url, String part) async {
     final res = await _client.send(http.Request('GET', url)).timeout(timeout);
     if (res.statusCode != 200) {

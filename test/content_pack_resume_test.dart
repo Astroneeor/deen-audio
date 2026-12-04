@@ -235,6 +235,25 @@ void main() {
       expect(progress.error, contains('404'));
     });
 
+    test('a second update asked while one runs joins it: one download, '
+        'one import', () async {
+      var downloads = 0;
+      updateAnswer = () {
+        downloads++;
+        return http.Response.bytes(utf8.encode(_newCsv), 200);
+      };
+      final u = updates();
+      final first = u.update(_henc, '1.26.0');
+      final second = u.update(_henc, '1.26.0');
+      expect(await Future.wait([first, second]), [true, true]);
+      expect(downloads, 1);
+      expect(text(path), _newCsv);
+      expect((await store.get('hadeethenc-en'))!.version, '1.26.0');
+      // Finished: the next request runs again.
+      expect(await u.update(_henc, '1.26.0'), isTrue);
+      expect(downloads, 2);
+    });
+
     test('an update whose import fails returns false, keeps the installed '
         'version and file, and continues without downloading again', () async {
       down.add('7');
