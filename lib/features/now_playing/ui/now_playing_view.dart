@@ -86,7 +86,11 @@ class NowPlayingView extends ConsumerWidget {
         child: _MetaColumn(np: np),
       ),
       Positioned(
-        left: strip - size.width * 0.08,
+        // Only the calligraphic surah name crosses the strip. A plain title
+        // starts right of it, clear of the artist in the left column.
+        left: surah != null
+            ? strip - size.width * 0.08
+            : strip + SakinaShape.space5,
         right: SakinaShape.space6,
         top: SakinaShape.space5,
         child: surah != null

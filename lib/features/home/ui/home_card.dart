@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_fonts.dart';
@@ -28,6 +30,8 @@ class HomeCard extends StatelessWidget {
   final String action;
   final VoidCallback onTap;
 
+  /// Height at the standard text size; it grows with the OS text scale so
+  /// larger text is not cut off.
   static const double height = 184;
 
   @override
@@ -48,7 +52,10 @@ class HomeCard extends StatelessWidget {
           onTap: onTap,
           hoverColor: sk.raised,
           child: Container(
-            height: height,
+            height: math.max(
+              height,
+              MediaQuery.textScalerOf(context).scale(height),
+            ),
             decoration: BoxDecoration(
               border: Border(top: BorderSide(color: sk.brass, width: 2)),
             ),
@@ -60,13 +67,17 @@ class HomeCard extends StatelessWidget {
                   children: [
                     Icon(icon, size: 16, color: sk.brassText),
                     const SizedBox(width: SakinaShape.space2),
-                    Text(
-                      label.toUpperCase(),
-                      style: TextStyle(
-                        fontSize: SakinaType.xs - 1,
-                        letterSpacing: 1.2,
-                        fontWeight: FontWeight.w600,
-                        color: sk.textMuted,
+                    Flexible(
+                      child: Text(
+                        label.toUpperCase(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: SakinaType.xs - 1,
+                          letterSpacing: 1.2,
+                          fontWeight: FontWeight.w600,
+                          color: sk.textMuted,
+                        ),
                       ),
                     ),
                   ],
@@ -99,12 +110,16 @@ class HomeCard extends StatelessWidget {
                 const Spacer(),
                 Row(
                   children: [
-                    Text(
-                      action,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: sk.accentText,
+                    Flexible(
+                      child: Text(
+                        action,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: sk.accentText,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 4),

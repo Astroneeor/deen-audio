@@ -105,6 +105,29 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(loadAppFonts);
 
+  testWidgets('home at the minimum window with large text (1.5x)', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final errors = <String>[];
+    final original = FlutterError.onError;
+    FlutterError.onError = (d) => errors.add(d.exceptionAsString());
+    try {
+      await renderApp(
+        tester,
+        'home large text',
+        AppRoutes.home,
+        theme: 'night',
+        size: minimumWindowSize,
+        lastRead: (surah: 36, ayah: 5),
+      );
+    } finally {
+      FlutterError.onError = original;
+    }
+    expect(errors, isEmpty, reason: errors.join('\n'));
+  });
+
   for (final theme in renderThemes.keys) {
     for (final size in _sizes) {
       final at = '${size.width.round()}x${size.height.round()}';

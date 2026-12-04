@@ -190,5 +190,15 @@ void main() {
     expect(find.text('Maher Zain'), findsOneWidget);
     expect(find.text('NASHEED'), findsOneWidget);
     expect(tester.takeException(), isNull);
+
+    // The title starts right of the brass strip (34% of the padded width),
+    // so it cannot run into a long artist name in the left column.
+    final view = tester.getRect(find.byKey(NowPlayingView.viewKey));
+    final strip = view.left + 40 + (view.width - 68) * 0.34;
+    expect(
+      tester.getTopLeft(find.text('Tala al-Badru Alayna')).dx,
+      greaterThan(strip),
+    );
+    expect(tester.getTopRight(find.text('Maher Zain')).dx, lessThan(strip));
   });
 }
