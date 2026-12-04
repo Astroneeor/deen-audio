@@ -30,7 +30,7 @@ enum TimingsResult {
 /// Fetches a reciter file's ayah timings (its catalog `timingsUrl`) and
 /// saves them as `<audio>.timings.json` in [AyahTimings.encode]'s format,
 /// via a `.part` file that is renamed once written. Only called as part of a
-/// download the user asked for.
+/// download the user asked for, or for a recitation they are streaming.
 class TimingsFetcher {
   TimingsFetcher({
     required http.Client client,
@@ -47,17 +47,24 @@ class TimingsFetcher {
   static String pathFor(String audioPath) => '$audioPath.timings.json';
 
   /// Makes sure the timings for [file] (saved at [audioPath]) are on disk.
-  /// Never throws.
-  Future<TimingsResult> fetch(CatalogFile file, String audioPath) async {
+  /// Never throws. With [streamed] the audio is played from the catalog
+  /// URL, which is the very recording the timings describe, so no file is
+  /// expected at [audioPath]; the timings are still cached beside it.
+  Future<TimingsResult> fetch(
+    CatalogFile file,
+    String audioPath, {
+    bool streamed = false,
+  }) async {
     final url = file.timingsUrl;
     final surah = file.surahNumber;
     if (url == null || surah == null) return TimingsResult.notOffered;
     final target = pathFor(audioPath);
     try {
       if (await _files.exists(target)) return TimingsResult.present;
-      final size = await _files.size(audioPath);
+      final size = streamed ? null : await _files.size(audioPath);
       final expected = file.sizeBytes;
-      if (size == 0 || (expected != null && size != expected)) {
+      if (size != null &&
+          (size == 0 || (expected != null && size != expected))) {
         return TimingsResult.audioMismatch;
       }
       final res = await _client.get(url).timeout(timeout);

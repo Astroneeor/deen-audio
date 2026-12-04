@@ -4,13 +4,18 @@ import '../../downloads/data/timings_fetcher.dart';
 import 'recitation_controller.dart';
 import 'recitation_providers.dart';
 
-/// Why the reader cannot play, or cannot follow along with, the open surah.
+/// What the reader has to say about playing, or following along with, the
+/// open surah.
 enum RecitationNotice {
   /// No reciter at all: nothing downloaded or scanned, and no catalog.
   noReciter,
 
-  /// The active reciter has not got this surah.
+  /// The active reciter has not got this surah, and the catalog cannot
+  /// stream it.
   notDownloaded,
+
+  /// Plays by streaming; a download keeps it for offline.
+  streaming,
 
   /// Plays a scanned file, which has no ayah timings.
   scannedOnly,
@@ -40,6 +45,17 @@ final recitationNoticeProvider = Provider<RecitationNotice?>((ref) {
   if (rec == null) return RecitationNotice.noReciter;
   if (!rec.isAvailable) return RecitationNotice.notDownloaded;
   if (rec.catalogFileId == null) return RecitationNotice.scannedOnly;
+  if (rec.streaming) {
+    // Timings come by themselves once it plays; only a failure is worth a
+    // line of its own.
+    final failed = switch (ref.watch(
+      timingsFetchProvider(rec.catalogFileId!),
+    )) {
+      AsyncData(value: TimingsResult.failed) => true,
+      _ => false,
+    };
+    return failed ? RecitationNotice.timingsFailed : RecitationNotice.streaming;
+  }
   if (!rec.offersTimings) return RecitationNotice.noTimings;
   final timings = ref.watch(surahTimingsProvider);
   if (!timings.hasValue || timings.value != null) return null;

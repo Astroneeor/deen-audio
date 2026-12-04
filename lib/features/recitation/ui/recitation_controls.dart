@@ -50,6 +50,7 @@ class _ReciterPicker extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final choices = ref.watch(reciterChoicesProvider);
     final have = ref.watch(reciterAvailabilityProvider);
+    final streams = ref.watch(reciterStreamableProvider);
     final surah = ref.watch(selectedSurahNumberProvider);
     final sk = context.sk;
     return PopupMenuButton<String>(
@@ -84,7 +85,9 @@ class _ReciterPicker extends ConsumerWidget {
                   Padding(
                     padding: const EdgeInsets.only(left: 16),
                     child: Text(
-                      'Not downloaded',
+                      (streams[r]?.contains(surah) ?? false)
+                          ? 'Streams'
+                          : 'Not downloaded',
                       style: TextStyle(fontSize: 12, color: sk.textMuted),
                     ),
                   ),
@@ -137,7 +140,7 @@ class _PlayButton extends StatelessWidget {
     final enabled = onPressed != null;
     return Tooltip(
       message: !enabled
-          ? 'Not downloaded'
+          ? 'Not available'
           : playing
           ? 'Pause recitation'
           : 'Play recitation',

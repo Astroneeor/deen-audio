@@ -8,6 +8,7 @@ import '../../library/providers/library_providers.dart';
 import '../../quran/providers/quran_providers.dart';
 import '../data/recitation_finder.dart';
 import '../data/timings_repository.dart';
+import 'recitation_controller.dart';
 import 'reciter_providers.dart';
 
 /// Provides the reader of ayah timings saved beside downloads.
@@ -39,8 +40,9 @@ final surahRecitationProvider = Provider<AsyncValue<SurahRecitation?>>((ref) {
   );
 });
 
-/// The ayah timings of the open surah's recitation; null when it has none
-/// (not downloaded, scanned audio, or timings missing or unreadable).
+/// The ayah timings of the open surah's recitation, read from where they
+/// are cached; null when it has none (not available, scanned audio, or
+/// timings missing or unreadable).
 final surahTimingsProvider = FutureProvider<AyahTimings?>((ref) async {
   final (path, surah, available) = ref.watch(
     surahRecitationProvider.select((a) {
@@ -84,6 +86,7 @@ final recitingAyahProvider = Provider<int?>((ref) {
 /// surah of the same reciter while the reader shows the surah that was
 /// playing, the reader opens the new one. Watched by the Quran screen.
 final recitationFollowProvider = Provider<void>((ref) {
+  ref.watch(streamTimingsProvider);
   ref.listen(queueStateProvider, (prev, next) {
     final from = prev?.valueOrNull?.currentTrack;
     final to = next.valueOrNull?.currentTrack;

@@ -9,15 +9,16 @@ import '../providers/recitation_controller.dart';
 import '../providers/recitation_notice.dart';
 import '../providers/recitation_providers.dart';
 
-/// A calm one-line strip under the reader header saying why the open surah
-/// cannot be played or followed, with the one thing to do about it. Never
-/// downloads anything by itself: it links to Downloads, or fetches missing
-/// timings when the user presses the button.
+/// A calm one-line strip under the reader header saying how the open surah
+/// plays (streamed, without follow-along) or why it cannot, with the one
+/// thing to do about it. Never downloads anything by itself: it links to
+/// Downloads, or fetches missing timings when the user presses the button.
 class RecitationNoticeStrip extends ConsumerWidget {
   const RecitationNoticeStrip({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(streamTimingsProvider);
     final notice = ref.watch(recitationNoticeProvider);
     return AnimatedSize(
       duration: SakinaShape.settle,
@@ -62,6 +63,11 @@ class _Strip extends ConsumerWidget {
       ),
       RecitationNotice.notDownloaded => (
         "$surahName by $reciter isn't downloaded yet.",
+        'Open Downloads',
+        downloads,
+      ),
+      RecitationNotice.streaming => (
+        'Streaming · Download to keep offline',
         'Open Downloads',
         downloads,
       ),
