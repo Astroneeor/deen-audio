@@ -168,6 +168,9 @@ class _PlayButton extends StatelessWidget {
         shape: const RoundedRectangleBorder(borderRadius: SakinaShape.radius),
         child: InkWell(
           onTap: onPressed,
+          // A tint of the icon's colour: the theme's hover colour is an
+          // opaque surface, and Material paints it over the icon here.
+          hoverColor: sk.onAccent.withValues(alpha: 0.12),
           customBorder: const RoundedRectangleBorder(
             borderRadius: SakinaShape.radius,
           ),
