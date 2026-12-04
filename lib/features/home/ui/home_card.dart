@@ -108,6 +108,8 @@ class HomeCard extends StatelessWidget {
                     style: TextStyle(
                       fontFamily: AppFonts.quranText,
                       fontSize: SakinaType.md,
+                      // The face's own line height: room for its tails.
+                      height: kTextHeightNone,
                       color: sk.brassText,
                     ),
                   ),

@@ -190,6 +190,10 @@ class _SurahTile extends StatelessWidget {
                             ? context.sk.brassText
                             : context.sk.text,
                         fontFamily: AppFonts.quranText,
+                        // The Quran face hangs its tails (ق ر ة) far under
+                        // the line: its own line height, not the theme's,
+                        // keeps them off the name below.
+                        height: kTextHeightNone,
                       ),
                     ),
                     Text(

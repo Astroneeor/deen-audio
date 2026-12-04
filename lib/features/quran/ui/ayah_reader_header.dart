@@ -55,6 +55,9 @@ class AyahReaderHeader extends ConsumerWidget {
             style: TextStyle(
               fontFamily: AppFonts.quranText,
               fontSize: 22,
+              // The face's own line height: room for the tails that hang
+              // under the line, which the theme's tighter one cut into.
+              height: kTextHeightNone,
               fontWeight: FontWeight.w700,
               color: context.sk.accentText,
             ),
