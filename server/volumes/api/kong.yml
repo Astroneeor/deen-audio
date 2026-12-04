@@ -37,24 +37,30 @@ services:
           - /auth/v1/verify
     plugins:
       - name: cors
-      # Code guesses per client address (Auth has its own limit behind this).
+      # Code guesses, all callers together. A ceiling that does not depend
+      # on the caller's address: one IPv6 subscriber has 2^64 addresses, so
+      # a per-address limit alone would let them guess without end. Auth
+      # keeps its own per-address limit behind this (GOTRUE_RATE_LIMIT_*).
       - name: rate-limiting
         config:
-          minute: $AUTH_VERIFY_PER_MINUTE
-          hour: $AUTH_VERIFY_PER_HOUR
+          minute: $AUTH_VERIFY_TOTAL_PER_MINUTE
+          hour: $AUTH_VERIFY_TOTAL_PER_HOUR
           policy: local
-          limit_by: ip
+          limit_by: service
 
-  ## Asking for a code email: /auth/v1/otp -> auth:9999/otp. A small
-  ## per-address budget, so one client cannot spend the server's hourly
-  ## email allowance or mail strangers from your SMTP account.
-  - name: auth-v1-otp
-    url: http://auth:9999/otp
+  ## Every request that makes Auth send an email to an address the caller
+  ## names: /auth/v1/{otp,magiclink,signup,recover,resend} -> auth:9999/...
+  ## One small per-address budget shared by all five, so one client cannot
+  ## spend the server's hourly email allowance through any of them. (The app
+  ## itself only uses /otp.) The path is a regex with a look-ahead: only
+  ## "/auth/v1/" is matched and stripped, the endpoint name is passed on.
+  - name: auth-v1-email
+    url: http://auth:9999/
     routes:
-      - name: auth-v1-otp
+      - name: auth-v1-email
         strip_path: true
         paths:
-          - /auth/v1/otp
+          - '/auth/v1/(?=(?:otp|magiclink|signup|recover|resend)(?![^/]))'
     plugins:
       - name: cors
       - name: key-auth

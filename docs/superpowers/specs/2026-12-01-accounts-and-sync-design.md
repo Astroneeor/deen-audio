@@ -58,8 +58,8 @@ Sign-in is **email + a one-time numeric code** (GoTrue email OTP,
 `signInWithOtp` then `verifyOTP(type: email)`), with the implicit flow. The
 server decides the code's length and lifetime: 8 digits and 10 minutes in
 `server/` (the app's field takes up to 10 digits and names no length).
-Guessing is held off on the server by per-client rate limits at the gateway
-and in GoTrue, and sign-up can be closed or restricted to an allow-list;
+Guessing is held off on the server by a total limit on code attempts at the
+gateway and per-client limits in GoTrue, and sign-up can be closed or restricted to an allow-list;
 there is no captcha, because the desktop app has nowhere to show one
 (`server/README.md`, "Sign-in security").
 

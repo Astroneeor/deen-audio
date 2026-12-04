@@ -77,7 +77,15 @@ Nothing here is deployed automatically, and no secret is in the repo.
    ```
 
    Without `GOTRUE_RATE_LIMIT_HEADER` Auth applies **no** per-client limit
-   at all, and a sign-in code can be guessed by trying them all. This was
+   at all, and a sign-in code can be guessed by trying them all. Narrow
+   `KONG_TRUSTED_IPS` to the subnet of Coolify's proxy network if other
+   containers you do not control share it. The template's gateway has none
+   of the limits in "Sign-in security → Rate limits" (those are in this
+   repo's `volumes/api/kong.yml`), so on Coolify only Auth's per-address
+   limits apply and a caller with many IPv6 addresses is not slowed down:
+   keep the 8-digit, 10-minute code, and either serve the hostname on IPv4
+   only or copy the `rate-limiting` plugin entries into the template's
+   Kong config (and add `rate-limiting` to `KONG_PLUGINS`). This was
    written from the template's documentation, not tested on a Coolify
    install: after deploying, run the check in "Sign-in security → Checking
    it" against your URL and make sure you see `429`.
@@ -134,9 +142,9 @@ docker compose --profile studio up -d   # optional dashboard (Kong, basic auth)
   order, the first time the database volume is created. Later migrations:
   see below. (A new migration file also needs its own mount line in
   `docker-compose.yml`.)
-- Sign-in codes are 8 digits, live 10 minutes and are rate-limited per
-  client at the gateway and in Auth; see "Sign-in security" before you
-  expose the server.
+- Sign-in codes are 8 digits, live 10 minutes and are rate-limited at the
+  gateway and in Auth; see "Sign-in security" before you expose the
+  server, and set `TRUSTED_PROXY_IPS` to your proxy's address there.
 - No `container_name` is set, so it runs next to other Supabase stacks.
 - Images are pinned to the versions in Supabase's self-hosting compose at
   the time of writing; update them together.
@@ -162,9 +170,10 @@ docker compose -p deen-sync-e2e -f server/docker-compose.yml -f server/docker-co
 
 `server/e2e-rate-limit.sh` checks the sign-in limits on a real stack: it
 starts one under a throwaway project name on ports 55190/55191, shows with
-curl that code guesses and code emails get `429`, that a forged
-`X-Forwarded-For` does not help, and that the allow-list refuses strangers
-before any email is sent, then removes its containers and volumes.
+curl that code guesses and every email-sending request get `429`, that a
+forged `X-Forwarded-For` or a pile of IPv6 addresses does not help, and
+that the allow-list refuses strangers before any email is sent, then
+removes its containers and volumes.
 
 ## Migrations
 
@@ -230,16 +239,17 @@ with many addresses.
 
 ### Rate limits
 
-Two layers, both per client address:
+Two layers. The gateway counts code guesses for all callers together and
+email requests per client address; Auth counts per client address.
 
 | where | what | default | setting |
 |---|---|---|---|
-| gateway (Kong) | code guesses, `/auth/v1/verify` | 10 a minute, 30 an hour | `AUTH_VERIFY_PER_MINUTE`, `AUTH_VERIFY_PER_HOUR` |
-| gateway (Kong) | code emails, `/auth/v1/otp` | 3 a minute, 10 an hour | `AUTH_OTP_PER_MINUTE`, `AUTH_OTP_PER_HOUR` |
-| gateway (Kong) | any other auth request | 60 a minute | `AUTH_PER_MINUTE` |
-| Auth (GoTrue) | code guesses | 30 per 5 minutes | `RATE_LIMIT_VERIFY` |
-| Auth (GoTrue) | code requests | 30 per 5 minutes | `RATE_LIMIT_OTP` |
-| Auth (GoTrue) | token refreshes | 150 per 5 minutes | `RATE_LIMIT_TOKEN_REFRESH` |
+| gateway (Kong) | code guesses, `/auth/v1/verify`, **all callers together** | 30 a minute, 300 an hour | `AUTH_VERIFY_TOTAL_PER_MINUTE`, `AUTH_VERIFY_TOTAL_PER_HOUR` |
+| gateway (Kong) | requests that send an email: `/auth/v1/otp`, `/magiclink`, `/signup`, `/recover`, `/resend`, one budget per client address | 3 a minute, 10 an hour | `AUTH_OTP_PER_MINUTE`, `AUTH_OTP_PER_HOUR` |
+| gateway (Kong) | any other auth request, per client address | 60 a minute | `AUTH_PER_MINUTE` |
+| Auth (GoTrue) | code guesses, per client address | 30 per 5 minutes | `RATE_LIMIT_VERIFY` |
+| Auth (GoTrue) | code requests, per client address | 30 per 5 minutes | `RATE_LIMIT_OTP` |
+| Auth (GoTrue) | token refreshes, per client address | 150 per 5 minutes | `RATE_LIMIT_TOKEN_REFRESH` |
 | Auth (GoTrue) | code emails, whole server | 30 an hour | `RATE_LIMIT_EMAIL_SENT` |
 | Auth (GoTrue) | code emails to one address | one per 60 s | `SMTP_MAX_FREQUENCY` |
 
@@ -249,10 +259,29 @@ silently. `X-Real-IP` is written by Kong and cannot be set by the caller.
 (`X-Forwarded-For` would be wrong here: Kong appends to whatever the caller
 sent, and GoTrue reads the first entry.)
 
-The per-address email limit at the gateway matters for the shared budget:
+**Why the guess limit is a total.** A limit per address means nothing to a
+caller with many addresses, and one ordinary IPv6 connection has 2^64 of
+them (Kong and Auth both count the full address, not the /64). So the
+gateway's limit on `/auth/v1/verify` does not look at the address at all:
+at 300 guesses an hour against a hundred million codes that live ten
+minutes, guessing stays hopeless wherever it comes from. The price is that
+someone who keeps sending wrong codes can use the total up, and then
+nobody can finish a new sign-in until they stop; people already signed in
+are not affected, and no data is at risk. Raise the two numbers for a
+server with many users (a sign-in is one request), not to make room for
+retries.
+
+The per-address budget for email requests matters for the shared budget:
 without it one client could use up the server's 30 emails an hour, which
-blocks everyone's sign-in and mails strangers from your SMTP account.
-People who are already signed in are not affected by any of these limits.
+blocks everyone's sign-in and mails strangers from your SMTP account. It
+covers every Auth endpoint that mails an address the caller names, not
+only the one the app uses. **What it does not stop:** a caller with many
+addresses (the same IPv6 case, or a botnet) gets a fresh budget from each,
+so it can still spend the 30 emails an hour. The whole-server cap bounds
+that at 30 emails and an hour without new codes; the allow-list or closed
+sign-up (below) is what keeps those emails from going to strangers. If
+that matters to you and your users have IPv4, publish the sync hostname
+without an AAAA record.
 
 A family behind one home router shares one address, so keep the numbers
 roomy enough for a few sign-ins in a row. The gateway counters are in
@@ -266,23 +295,32 @@ real address is in `X-Forwarded-For`. `TRUSTED_PROXY_IPS`
 (`KONG_TRUSTED_IPS`) says whose `X-Forwarded-For` is believed; Kong then
 takes the right-most entry that is not itself a trusted address.
 
-- **Default** `172.16.0.0/12,192.168.0.0/16,10.0.0.0/8`: Docker's private
-  networks. Right for a proxy on the same host or in a container (the
-  Coolify case). A caller from the internet is never in these ranges, so
-  its own `X-Forwarded-For` is ignored when it reaches Kong directly.
-- **Tighter:** the proxy's exact address as Kong sees it
-  (`docker compose logs kong` shows it at the start of each access line
-  before you set this; afterwards it shows the client).
-- **No proxy at all** (`KONG_BIND=0.0.0.0`, LAN only): set
-  `TRUSTED_PROXY_IPS=127.0.0.1` so nobody's header is believed.
+- **Default `127.0.0.1`: nobody is believed.** Every caller is counted as
+  the address that connects to Kong. With a proxy in front that is the
+  proxy for everyone, so all clients share one allowance: nothing can be
+  forged, but one abuser can use up everybody's email requests. This is
+  also the only right value with **no proxy** (`KONG_BIND=0.0.0.0` on a
+  home network).
+- **With a proxy, set it to the proxy's address as Kong sees it**, or the
+  subnet of the Docker network the two share, e.g. `172.18.0.0/16`
+  (`docker compose logs kong` shows the connecting address at the start of
+  each access line). Each client then has its own allowance.
+- **Never list a network whose machines can reach Kong themselves.** A
+  caller inside a trusted range that connects straight to Kong (your LAN
+  with `KONG_BIND=0.0.0.0`, another container on the same Docker network)
+  is believed, and can invent a new address for every request: a fresh
+  email budget and a fresh Auth allowance each time. Only the total on
+  code guesses still holds against it. Listing all private ranges
+  (`10.0.0.0/8,172.16.0.0/12,192.168.0.0/16`) is therefore only safe when
+  Kong is bound to `127.0.0.1` and nothing untrusted shares its Docker
+  network.
 - **Make the proxy overwrite the header** rather than append to it.
   Traefik and Caddy do this by default for clients they do not trust.
   nginx: `proxy_set_header X-Forwarded-For $remote_addr;` (not
-  `$proxy_add_x_forwarded_for`). With an appending proxy, a client inside
-  one of the trusted ranges (your own LAN) could still invent addresses.
-- If the range is wrong the failure is safe but blunt: every client looks
-  like the proxy and shares one allowance, so guessing is still stopped
-  but one abuser can use up everybody's sign-in attempts.
+  `$proxy_add_x_forwarded_for`). With an appending proxy, a client whose
+  own address is in a trusted range could still invent addresses.
+- A value that trusts too little is safe but blunt (one shared
+  allowance). A value that trusts too much is not safe: see above.
 
 ### Who may sign up
 
@@ -363,7 +401,9 @@ done; echo
 
 `403` is a refused code, `429` is the limit. If you only ever see `403`,
 the limits are not on. Repeat it with `-H 'X-Forwarded-For: 1.2.3.4'`
-added: it must still end in `429`.
+added: it must still end in `429`. (Wait a minute between the two runs,
+and expect real sign-ins to be refused during them: the gateway's guess
+limit is shared by everyone.)
 
 ## Backups
 
