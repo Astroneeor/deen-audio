@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
+import '../../../core/platform/platform_capabilities.dart';
 import '../../../core/theme/sakina_tokens.dart';
 import '../../downloads/data/download_models.dart';
 import '../../downloads/providers/download_actions.dart';
@@ -18,6 +19,7 @@ class AthanSoundTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final sk = context.sk;
+    final caps = ref.watch(platformCapabilitiesProvider);
     final source = ref.watch(athanSourceProvider).valueOrNull;
     final custom = ref.watch(customAthanFileProvider);
     final items = ref.watch(packItemsProvider(athanPackId));
@@ -35,6 +37,7 @@ class AthanSoundTile extends ConsumerWidget {
       _ when busy => 'Downloading the athan…',
       _ when item?.status == DownloadStatus.failed =>
         'Download failed: ${item?.error ?? 'unknown error'}',
+      _ when !caps.canDownloadFiles => 'The chime plays at prayer times.',
       _ => 'Not downloaded yet — until then the chime plays instead.',
     };
 
@@ -87,7 +90,9 @@ class AthanSoundTile extends ConsumerWidget {
               spacing: 8,
               runSpacing: 4,
               children: [
-                if (source == AthanSource.none && !busy)
+                if (source == AthanSource.none &&
+                    !busy &&
+                    caps.canDownloadFiles)
                   _action(
                     context,
                     Icons.download_outlined,
@@ -105,19 +110,20 @@ class AthanSoundTile extends ConsumerWidget {
                         ? () => ref.read(athanControllerProvider).stop()
                         : () => ref.read(athanControllerProvider).preview(),
                   ),
-                _action(
-                  context,
-                  Icons.folder_open_outlined,
-                  'Choose a file…',
-                  () async {
-                    final path = await ref.read(athanFilePickerProvider)();
-                    if (path != null) {
-                      await ref
-                          .read(customAthanFileProvider.notifier)
-                          .set(path);
-                    }
-                  },
-                ),
+                if (caps.canPickFiles)
+                  _action(
+                    context,
+                    Icons.folder_open_outlined,
+                    'Choose a file…',
+                    () async {
+                      final path = await ref.read(athanFilePickerProvider)();
+                      if (path != null) {
+                        await ref
+                            .read(customAthanFileProvider.notifier)
+                            .set(path);
+                      }
+                    },
+                  ),
                 if (custom != null)
                   _action(
                     context,

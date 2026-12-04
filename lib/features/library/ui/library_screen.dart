@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
+import '../../../core/platform/platform_capabilities.dart';
 import '../../../core/models/track.dart';
 import '../../../core/theme/sakina_tokens.dart';
 import '../../../shared/widgets/shimmer_box.dart';
@@ -121,6 +122,10 @@ class _Header extends ConsumerWidget {
 class _ScanButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // No folders to scan in the web app.
+    if (!ref.watch(platformCapabilitiesProvider).canScanFolders) {
+      return const SizedBox.shrink();
+    }
     final hasFolder = ref.watch(scanNotifierProvider).valueOrNull != null;
 
     return TextButton.icon(

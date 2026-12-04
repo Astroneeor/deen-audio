@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/platform/platform_capabilities.dart';
 import '../../../core/theme/sakina_tokens.dart';
 import '../../../shared/utils/byte_formatter.dart';
 import '../../../shared/widgets/shimmer_box.dart';
@@ -18,6 +19,12 @@ class DownloadsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final catalog = ref.watch(catalogProvider);
+    // Large audio is not kept in the web app (it streams recitation); the
+    // small imported packs (hadith) are.
+    final audio = ref.watch(platformCapabilitiesProvider).canDownloadFiles;
+    const streamed =
+        'Recitation is streamed in the web app. Keeping it for offline '
+        'listening is not available here yet.';
 
     return DefaultTabController(
       length: 4,
@@ -44,9 +51,12 @@ class DownloadsScreen extends ConsumerWidget {
             child: catalog.when(
               data: (c) => TabBarView(
                 children: [
-                  _Shelf(packs: _ofKind(c, PackKind.quranReciter)),
                   _Shelf(
-                    packs: _ofKind(c, PackKind.adhkarScans),
+                    packs: audio ? _ofKind(c, PackKind.quranReciter) : const [],
+                    emptyHint: audio ? null : streamed,
+                  ),
+                  _Shelf(
+                    packs: audio ? _ofKind(c, PackKind.adhkarScans) : const [],
                     emptyHint:
                         'Adhkar scans will appear here once a source is '
                         'available.',
