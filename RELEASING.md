@@ -77,6 +77,36 @@ without `libmpv2` the app opens but plays no audio, and without
 `libayatana-appindicator3-1` it does not start (the tray plugin links it).
 Building needs `libayatana-appindicator3-dev`.
 
+## The update check
+
+Desktop builds can ask GitHub whether a newer release is out
+(`lib/features/updates/`). It is the only request the app would make without
+the user starting a download or playback, so it is **opt-in**: the switch
+under Settings → About → "Check for updates" is off on a new install, and
+nothing is sent until the user turns it on. When on: one
+`GET https://api.github.com/repos/Astroneeor/deen-audio/releases/latest` a
+day at most, then a link to the releases page. Nothing is downloaded or
+installed. The request reads the **published** latest release, so a draft is
+never offered, and pre-releases are ignored.
+
+CLAUDE.md allows `http` for user-initiated downloads only and no third-party
+cloud services. Opt-in keeps the check on the user-initiated side of that
+rule; turning it on by default would need the owner to record an exception
+in CLAUDE.md first.
+
+`DEEN_STORE_BUILD` removes the check and its switch altogether, for a build
+an app store will update itself:
+
+```bash
+flutter build windows --release --dart-define=DEEN_STORE_BUILD=true
+```
+
+Nothing sets it today: `release.yml` and `packaging/` only produce the
+direct-download artifacts in the table above, which keep the (opt-in) check.
+Add the flag to the build command of any store package (MSIX, Flathub, Snap,
+Mac App Store) when one is set up. The web app never checks, with or without
+the flag.
+
 ## Not done yet (TODO)
 
 - **Code signing.** All artifacts are unsigned. Windows SmartScreen shows

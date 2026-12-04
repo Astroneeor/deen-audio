@@ -256,17 +256,20 @@ void main() {
     expect(opened, ['https://github.com/Astroneeor/deen-audio/issues']);
   });
 
-  testWidgets('a newer version is a quiet link; the check can be turned off',
-      (tester) async {
+  testWidgets('the update check is off until turned on; a newer version is '
+      'then a quiet link', (tester) async {
     tester.view.physicalSize = const Size(900, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final opened = <String>[];
     final store = _MemoryStore();
+    var requests = 0;
     await _pumpSettings(tester, db, overrides: [
       updateCheckerProvider.overrideWithValue(UpdateChecker(
-        client: MockClient(
-            (_) async => http.Response('{"tag_name": "v9.9.0"}', 200)),
+        client: MockClient((_) async {
+          requests++;
+          return http.Response('{"tag_name": "v9.9.0"}', 200);
+        }),
         store: store,
       )),
       linkOpenerProvider.overrideWithValue((url) async {
@@ -275,6 +278,14 @@ void main() {
       }),
     ]);
     await tester.pumpAndSettle();
+    // Nothing is asked of GitHub before the user says so.
+    expect(requests, 0);
+    expect(find.text('Version 9.9.0 is available'), findsNothing);
+
+    await tester.tap(find.text('Check for updates'));
+    await tester.pumpAndSettle();
+    expect(store.values[UpdateChecker.enabledKey], 'true');
+    expect(requests, 1);
 
     await tester.tap(find.text('Version 9.9.0 is available'));
     await tester.pump();

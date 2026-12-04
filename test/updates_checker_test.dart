@@ -58,7 +58,7 @@ void main() {
     );
 
     setUp(() {
-      store = _Store();
+      store = _Store()..values[UpdateChecker.enabledKey] = 'true';
       requests = [];
       now = DateTime.utc(2026, 12, 4, 9);
       body = jsonEncode({'tag_name': 'v0.2.0'});
@@ -107,6 +107,14 @@ void main() {
       expect(await checker().available(), isNull);
     });
 
+    test('is off until the user switches it on: nothing is sent', () async {
+      store.values.clear(); // a first launch
+      expect(await checker().enabled(), isFalse);
+      expect(await checker().available(), isNull);
+      expect(requests, isEmpty);
+      expect(store.values, isEmpty);
+    });
+
     test('switched off, it never asks', () async {
       await checker().setEnabled(false);
       expect(await checker().available(), isNull);
@@ -138,8 +146,36 @@ void main() {
       expect(container.read(updateControllerProvider).supported, isFalse);
     });
 
+    test('on a first launch the controller asks nothing', () async {
+      var requests = 0;
+      final container = ProviderContainer(
+        overrides: [
+          updateCheckerProvider.overrideWithValue(
+            UpdateChecker(
+              client: MockClient((_) async {
+                requests++;
+                return http.Response(jsonEncode({'tag_name': 'v9.0.0'}), 200);
+              }),
+              store: _Store(),
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      final ctrl = container.read(updateControllerProvider.notifier);
+      await ctrl.loaded;
+      final state = container.read(updateControllerProvider);
+      expect((state.supported, state.enabled), (true, false));
+      expect(state.available, isNull);
+      expect(requests, 0);
+
+      await ctrl.setEnabled(true); // the user's own choice
+      expect(requests, 1);
+      expect(container.read(updateControllerProvider).available, '9.0.0');
+    });
+
     test('the controller shows the answer and dismisses it', () async {
-      final store = _Store();
+      final store = _Store()..values[UpdateChecker.enabledKey] = 'true';
       final container = ProviderContainer(
         overrides: [
           updateCheckerProvider.overrideWithValue(

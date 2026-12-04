@@ -60,22 +60,23 @@ final updateCheckerProvider = Provider<UpdateChecker?>((ref) {
 class UpdateState {
   const UpdateState({
     this.supported = false,
-    this.enabled = true,
+    this.enabled = false,
     this.available,
   });
 
   /// False on web and store builds: no switch, no notice.
   final bool supported;
 
-  /// The daily check is switched on.
+  /// The daily check is switched on (the user's choice; off by default).
   final bool enabled;
 
   /// A newer version worth mentioning, or null.
   final String? available;
 }
 
-/// Runs the daily check when first read (the app opens on Home, which
-/// reads it) and holds its answer.
+/// Holds the update notice. When first read (the app opens on Home, which
+/// reads it) it runs the daily check, but only if the user has switched
+/// the check on; otherwise nothing is requested.
 class UpdateController extends StateNotifier<UpdateState> {
   UpdateController(this._checker)
     : super(UpdateState(supported: _checker != null)) {

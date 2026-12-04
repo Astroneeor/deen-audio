@@ -13,6 +13,10 @@ Offline-first Islamic desktop audio player — Spotify for halal content.
 - **Settings** — change library folder, adjust Quran font size (persisted), rescan library
 - **Dark theme** — deep background with warm gold accent; shimmer loading skeletons; no ads, no internet required
 
+### Update check (off by default)
+
+Desktop builds have a switch under **Settings → About → Check for updates**. It is **off** until the user turns it on; until then the app never asks about updates. When on, the app sends at most one request a day, a plain `GET https://api.github.com/repos/Astroneeor/deen-audio/releases/latest` with no account, identifier or usage data (GitHub sees the IP address, as any website does). If a newer version is published, Home and About show a link to the releases page. Nothing is downloaded or installed. The web app and store builds (`--dart-define=DEEN_STORE_BUILD=true`, see RELEASING.md) have no switch and never check.
+
 ---
 
 ## Requirements

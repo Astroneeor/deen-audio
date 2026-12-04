@@ -53,8 +53,9 @@ class VersionTile extends ConsumerWidget {
   }
 }
 
-/// About: the switch for the daily update check. Only shown where the app
-/// checks at all (not on web or store builds).
+/// About: the switch for the daily update check, off until the user turns
+/// it on. Only shown where the app checks at all (not on web or store
+/// builds).
 class UpdateCheckTile extends ConsumerWidget {
   const UpdateCheckTile({super.key});
 
@@ -80,9 +81,9 @@ class UpdateCheckTile extends ConsumerWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'At most once a day, asks GitHub whether a newer '
-                      'version is out and shows a link. Nothing is '
-                      'downloaded or installed.',
+                      'Off unless you turn it on. When on, asks GitHub at '
+                      'most once a day whether a newer version is out and '
+                      'shows a link. Nothing is downloaded or installed.',
                       style: TextStyle(color: sk.textMuted, fontSize: 12),
                     ),
                   ],

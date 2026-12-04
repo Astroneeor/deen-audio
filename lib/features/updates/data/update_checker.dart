@@ -12,8 +12,10 @@ abstract class UpdateStore {
   Future<void> write(String key, String value);
 }
 
-/// Looks for a newer release, quietly: at most one GET a day to the GitHub
-/// releases API, nothing downloaded, nothing installed. Between checks the
+/// Looks for a newer release, quietly, and only once the user has switched
+/// the check on in Settings (it is off until then, so the app sends nothing
+/// of its own accord): at most one GET a day to the GitHub releases API,
+/// nothing downloaded, nothing installed. Between checks the
 /// last answer is reused. Any failure (offline, rate limit, no release yet)
 /// means "nothing to tell" and is tried again a day later.
 class UpdateChecker {
@@ -42,8 +44,8 @@ class UpdateChecker {
   /// The running version.
   final String current;
 
-  /// Whether the daily check is on (it is until the user turns it off).
-  Future<bool> enabled() async => await _store.read(enabledKey) != 'false';
+  /// Whether the daily check is on: only after the user turned it on.
+  Future<bool> enabled() async => await _store.read(enabledKey) == 'true';
 
   Future<void> setEnabled(bool on) => _store.write(enabledKey, '$on');
 
