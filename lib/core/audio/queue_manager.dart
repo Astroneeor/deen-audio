@@ -1,68 +1,9 @@
 import 'package:rxdart/rxdart.dart';
 
 import '../models/track.dart';
+import 'queue_state.dart';
 
-enum RepeatMode { none, one, all }
-
-/// Immutable snapshot of the queue at a point in time.
-class QueueState {
-  final List<Track> queue;
-  final int currentIndex;
-  final bool shuffleEnabled;
-  final RepeatMode repeatMode;
-
-  const QueueState({
-    this.queue = const [],
-    this.currentIndex = 0,
-    this.shuffleEnabled = false,
-    this.repeatMode = RepeatMode.none,
-  });
-
-  Track? get currentTrack =>
-      queue.isEmpty ? null : queue[currentIndex.clamp(0, queue.length - 1)];
-
-  bool get hasNext => _nextIndex != null;
-  bool get hasPrevious => _prevIndex != null;
-
-  /// Target of a manual "next". Repeat-one does not pin the user to the
-  /// current track here — it only applies when a track finishes on its own.
-  int? get _nextIndex {
-    if (queue.isEmpty) return null;
-    final n = currentIndex + 1;
-    if (n < queue.length) return n;
-    if (repeatMode == RepeatMode.all) return 0;
-    return null;
-  }
-
-  /// Target once the current track has played to its end.
-  int? get _completedIndex {
-    if (queue.isEmpty) return null;
-    if (repeatMode == RepeatMode.one) return currentIndex;
-    return _nextIndex;
-  }
-
-  int? get _prevIndex {
-    if (queue.isEmpty) return null;
-    final p = currentIndex - 1;
-    if (p >= 0) return p;
-    if (repeatMode == RepeatMode.all) return queue.length - 1;
-    return null;
-  }
-
-  QueueState copyWith({
-    List<Track>? queue,
-    int? currentIndex,
-    bool? shuffleEnabled,
-    RepeatMode? repeatMode,
-  }) {
-    return QueueState(
-      queue: queue ?? this.queue,
-      currentIndex: currentIndex ?? this.currentIndex,
-      shuffleEnabled: shuffleEnabled ?? this.shuffleEnabled,
-      repeatMode: repeatMode ?? this.repeatMode,
-    );
-  }
-}
+export 'queue_state.dart';
 
 /// Manages the playback queue: ordering, shuffle, and repeat.
 /// Pure Dart — no Flutter dependencies.
@@ -77,7 +18,8 @@ class QueueManager {
 
   void _setState(QueueState s) => _subject.add(s);
 
-  void setQueue(List<Track> tracks, {int startIndex = 0}) {
+  void setQueue(List<Track> input, {int startIndex = 0}) {
+    final tracks = _distinct(input);
     _originalQueue = List.from(tracks);
     final start = _clampIndex(startIndex, tracks.length);
     final q = state.shuffleEnabled
@@ -94,7 +36,8 @@ class QueueManager {
   /// Puts back a saved queue: [original] in its given order, played in
   /// [order] (indices into [original], the saved shuffle) when given, at
   /// [index] of the played order. Shuffle and repeat are left as they are.
-  void restore(List<Track> original, {List<int>? order, int index = 0}) {
+  void restore(List<Track> input, {List<int>? order, int index = 0}) {
+    final original = _distinct(input);
     _originalQueue = List.from(original);
     final valid =
         order != null &&
@@ -116,14 +59,16 @@ class QueueManager {
     ];
   }
 
-  void addTrack(Track track) {
+  void addTrack(Track added) {
+    final track = _own(added);
     _originalQueue.add(track);
     _setState(state.copyWith(queue: [...state.queue, track]));
   }
 
   /// Queues [track] to play right after the current one.
-  void insertNext(Track track) {
-    if (state.queue.isEmpty) return setQueue([track]);
+  void insertNext(Track added) {
+    if (state.queue.isEmpty) return setQueue([added]);
+    final track = _own(added);
     final current = state.currentTrack;
     final at = _originalQueue.indexWhere((t) => identical(t, current));
     _originalQueue.insert(at < 0 ? _originalQueue.length : at + 1, track);
@@ -154,26 +99,25 @@ class QueueManager {
   void move(int from, int to) {
     final q = [...state.queue];
     if (from < 0 || from >= q.length || to < 0 || to >= q.length) return;
-    final current = state.currentTrack;
     q.insert(to, q.removeAt(from));
     if (!state.shuffleEnabled) _originalQueue = List.from(q);
     _setState(
       state.copyWith(
         queue: q,
-        currentIndex: q.indexWhere((t) => identical(t, current)),
+        currentIndex: indexAfterMove(state.currentIndex, from, to),
       ),
     );
   }
 
   /// Manual skip to the next track. Returns new index or null at the end.
-  int? next() => _moveTo(state._nextIndex);
+  int? next() => _moveTo(state.nextIndex);
 
   /// Call when the current track finished playing by itself. Honours
   /// repeat-one (same index again). Returns null when the queue has ended.
-  int? onTrackCompleted() => _moveTo(state._completedIndex);
+  int? onTrackCompleted() => _moveTo(state.completedIndex);
 
   /// Move to previous track. Returns new index or null if at start.
-  int? previous() => _moveTo(state._prevIndex);
+  int? previous() => _moveTo(state.prevIndex);
 
   int? _moveTo(int? idx) {
     if (idx == null) return null;
@@ -218,6 +162,17 @@ class QueueManager {
     _setState(state.copyWith(queue: const [], currentIndex: 0));
   }
 
+  /// [track], or a copy when that very object is already queued. Entries
+  /// are told apart by identity (which one is current, where it sits in the
+  /// original order), so the same object must never be queued twice.
+  Track _own(Track track) =>
+      _originalQueue.any((t) => identical(t, track)) ? track.copy() : track;
+
+  List<Track> _distinct(List<Track> tracks) {
+    final seen = Set<Track>.identity();
+    return [for (final t in tracks) seen.add(t) ? t : t.copy()];
+  }
+
   /// Clamps [index] into `0..length-1`; 0 for an empty list.
   int _clampIndex(int index, int length) =>
       length == 0 ? 0 : index.clamp(0, length - 1);
@@ -232,4 +187,13 @@ class QueueManager {
   }
 
   void dispose() => _subject.close();
+}
+
+/// Where the entry at [index] is after the entry at [from] was moved to
+/// [to]. Arithmetic, so it holds whatever the entries are.
+int indexAfterMove(int index, int from, int to) {
+  if (index == from) return to;
+  if (from < index && to >= index) return index - 1;
+  if (from > index && to <= index) return index + 1;
+  return index;
 }

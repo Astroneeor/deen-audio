@@ -87,12 +87,29 @@ AyahTile _tile(WidgetTester tester, int ayah) => tester.widget<AyahTile>(
 );
 
 void main() {
-  testWidgets('a surah that is not downloaded gets a calm prompt', (
+  testWidgets('a surah that is not downloaded plays by streaming', (
     tester,
   ) async {
-    final h = await _pump(tester, [quranTrack(2)]);
+    final h = await _pump(tester, [quranTrack(2)], timings: false);
+    expect(find.text('Streaming · Download to keep offline'), findsOneWidget);
+    expect(find.text('Open Downloads'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.play_arrow_rounded));
+    await tester.pump();
+    expect(h.audio.calls, ['playQueue']);
     expect(
-      find.text("Al-Faatiha by Test Reciter isn't downloaded yet."),
+      h.audio.queue![h.audio.startIndex!].filePath,
+      'https://example.com/audio/001.mp3',
+    );
+  });
+
+  testWidgets('a surah the reciter has nowhere gets a calm prompt', (
+    tester,
+  ) async {
+    final h = await _pump(tester, [
+      quranTrack(2, artist: 'Library Reciter', downloaded: false),
+    ]);
+    expect(
+      find.text("Al-Faatiha by Library Reciter isn't downloaded yet."),
       findsOneWidget,
     );
     expect(find.text('Open Downloads'), findsOneWidget);

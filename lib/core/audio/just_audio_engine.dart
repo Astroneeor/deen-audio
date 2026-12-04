@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_media_kit/just_audio_media_kit.dart';
 import 'package:rxdart/rxdart.dart';
@@ -37,7 +38,11 @@ bool initAudioBackend() {
 /// playlist (gapless) instead of a fresh load.
 class JustAudioEngine implements AudioEngine {
   final _player = AudioPlayer();
+  final _playFailures = StreamController<Object>.broadcast();
   ConcatenatingAudioSource? _playlist;
+
+  @override
+  Stream<Object> get playFailures => _playFailures.stream;
 
   @override
   Stream<Duration> get positionStream => _player.positionStream;
@@ -94,35 +99,59 @@ class JustAudioEngine implements AudioEngine {
     Duration? position,
   }) async {
     final children = [
-      for (final p in paths) await LocalTrackSource(p).toAudioSource(),
+      for (final p in paths) await TrackSource.of(p).toAudioSource(),
     ];
     final playlist = ConcatenatingAudioSource(children: children);
     _playlist = playlist;
     try {
-      await _player.setAudioSource(
+      // Started first: it puts the player into its pre-load idle state
+      // synchronously, which [_failedToOpen] must not mistake for a failure.
+      final opened = _player.setAudioSource(
         playlist,
         initialIndex: index,
         initialPosition: position,
       );
+      await Future.any([opened, _failedToOpen()]);
       return true;
     } on PlayerInterruptedException {
       return false;
     } on PlayerException catch (e) {
       throw EngineLoadException(e.message);
+    } on MissingPluginException catch (e) {
+      throw EngineUnavailableException(e.message);
     }
   }
 
-  @override
-  Future<void> append(String path) async {
-    await _playlist?.add(await LocalTrackSource(path).toAudioSource());
-  }
+  /// Fails once the player drops from loading back to idle. The libmpv
+  /// backend reports a file it cannot open that way and never completes the
+  /// load itself, which would leave the app waiting for ever.
+  ///
+  /// Errors on the event stream are left out: just_audio passes the
+  /// backend's raw channel errors through it (and replays the last one to
+  /// each new listener), and the load's own answer is the one that names
+  /// the failure.
+  Future<void> _failedToOpen() => _player.playbackEventStream
+      .handleError((Object _) {})
+      .map((e) => e.processingState)
+      .skipWhile((s) => s != ProcessingState.loading)
+      .firstWhere((s) => s == ProcessingState.idle)
+      .then((_) => throw const EngineLoadException('could not be opened'));
 
   @override
+  Future<void> append(String path) async {
+    await _playlist?.add(await TrackSource.of(path).toAudioSource());
+  }
+
+  /// Appends, then moves into place. The libmpv backend's own insert leaves
+  /// the item at the end of its playlist (it moves from one past the end),
+  /// while append and move are right on every backend.
+  @override
   Future<void> insert(int index, String path) async {
-    await _playlist?.insert(
-      index,
-      await LocalTrackSource(path).toAudioSource(),
-    );
+    final playlist = _playlist;
+    if (playlist == null) return;
+    await playlist.add(await TrackSource.of(path).toAudioSource());
+    final move = moveAfterAppend(playlist.length, index);
+    if (move != null) await playlist.move(move.from, move.to);
   }
 
   @override
@@ -132,11 +161,19 @@ class JustAudioEngine implements AudioEngine {
   Future<void> move(int from, int to) async => _playlist?.move(from, to);
 
   /// just_audio's play() completes only when playback stops; callers here
-  /// just want it started.
+  /// just want it started. A refused start is reported on [playFailures],
+  /// after pausing: just_audio goes on saying "playing" otherwise.
   @override
   Future<void> play() async {
     unawaited(
-      _player.play().catchError((Object e) => debugPrint('play failed: $e')),
+      _player.play().catchError((Object e) async {
+        // A newer load took over: not a refusal, and it may be playing.
+        if (e is PlayerInterruptedException) return;
+        if (e is PlatformException && e.code == 'abort') return;
+        debugPrint('play failed: $e');
+        await _player.pause().catchError((Object _) {});
+        if (!_playFailures.isClosed) _playFailures.add(e);
+      }),
     );
   }
 
@@ -161,5 +198,8 @@ class JustAudioEngine implements AudioEngine {
   });
 
   @override
-  Future<void> dispose() => _player.dispose();
+  Future<void> dispose() async {
+    await _playFailures.close();
+    await _player.dispose();
+  }
 }

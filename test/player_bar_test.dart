@@ -129,6 +129,31 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
   });
 
+  testWidgets('a track that will not open says so in one line, and the '
+      'button offers play again', (tester) async {
+    init();
+    await pump(tester);
+    expect(find.byIcon(Icons.info_outline), findsNothing);
+
+    engine.failPaths.add('/m/1.mp3');
+    await handler.playQueue([_t(1)]);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(
+      find.text("Couldn't open Surah 1. The file may have been moved."),
+      findsOneWidget,
+    );
+    expect(button(tester, 'Play (Space)').onPressed, isNotNull);
+    expect(find.byIcon(Icons.pause_rounded), findsNothing);
+
+    engine.failPaths.clear();
+    await tester.tap(find.byIcon(Icons.play_arrow_rounded));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byIcon(Icons.info_outline), findsNothing);
+    expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
+  });
+
   testWidgets('speed menu presets set the speed', (tester) async {
     init();
     await handler.playQueue([_t(1)]);

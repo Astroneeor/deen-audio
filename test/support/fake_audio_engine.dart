@@ -13,6 +13,18 @@ class FakeAudioEngine implements AudioEngine {
   /// Completes loads only when the test completes it (null: at once).
   Completer<void>? loadGate;
 
+  /// The platform refuses to start playback (a browser's autoplay policy).
+  bool refusePlay = false;
+
+  /// Where the backend ends up after a load instead of the asked index (it
+  /// moved past a file it could not open).
+  int? indexAfterLoad;
+
+  final _failures = StreamController<Object>.broadcast();
+
+  @override
+  Stream<Object> get playFailures => _failures.stream;
+
   final _position = BehaviorSubject<Duration>.seeded(Duration.zero);
   final _duration = BehaviorSubject<Duration?>.seeded(null);
   final _volume = BehaviorSubject<double>.seeded(1.0);
@@ -77,6 +89,13 @@ class FakeAudioEngine implements AudioEngine {
     _position.add(Duration.zero);
   }
 
+  /// The backend lost what it was playing (connection gone, file removed)
+  /// and still says it is playing.
+  void breakOff() {
+    _processing = EngineProcessing.idle;
+    _emit();
+  }
+
   /// The end of the playlist was reached with no loop.
   void complete() {
     _processing = EngineProcessing.completed;
@@ -99,7 +118,7 @@ class FakeAudioEngine implements AudioEngine {
       throw const EngineLoadException('cannot open');
     }
     loadedPaths = List.of(paths);
-    _index.add(index);
+    _index.add(indexAfterLoad ?? index);
     _position.add(position ?? Duration.zero);
     _processing = EngineProcessing.ready;
     _emit();
@@ -145,6 +164,12 @@ class FakeAudioEngine implements AudioEngine {
     calls.add('play');
     _playing = true;
     _emit();
+    if (refusePlay) {
+      // As JustAudioEngine does: back to paused, then the failure.
+      _playing = false;
+      _emit();
+      _failures.add(StateError('NotAllowedError'));
+    }
   }
 
   @override
@@ -169,6 +194,8 @@ class FakeAudioEngine implements AudioEngine {
           ? 'seek ${position.inSeconds}'
           : 'seek ${position.inSeconds} @$index',
     );
+    // Like just_audio, a player that is still loading drops the seek.
+    if (_processing == EngineProcessing.loading) return;
     if (index != null) _index.add(index);
     if (reportSeeks) _position.add(position);
   }

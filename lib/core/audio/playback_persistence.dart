@@ -9,6 +9,7 @@ import 'audio_handler.dart';
 import 'playback_store.dart';
 import 'queue_manager.dart';
 import 'track_codec.dart';
+import 'track_location.dart';
 
 /// Saves playback state as it changes and puts it back at launch: volume,
 /// shuffle, repeat and speed; the last queue, paused where it was; and a
@@ -18,11 +19,14 @@ class PlaybackPersistence {
     this._handler,
     this._store, {
     bool Function(String path)? fileExists,
-  }) : _exists = fileExists ?? ((p) => File(p).existsSync());
+  }) : _onDisk = fileExists ?? ((p) => File(p).existsSync());
 
   final DeenAudioHandler _handler;
   final PlaybackStore _store;
-  final bool Function(String path) _exists;
+  final bool Function(String path) _onDisk;
+
+  /// A streamed track is always there to try; a file must still exist.
+  bool _exists(String location) => isRemoteAudio(location) || _onDisk(location);
 
   /// Tracks longer than this get a resume position.
   static const longTrack = Duration(minutes: 10);
@@ -140,6 +144,10 @@ class PlaybackPersistence {
     final q = _handler.queueManager.state;
     final track = q.currentTrack;
     if (track == null) return;
+    // Until the engine has the track open its position reads zero: writing
+    // that would lose the place of a session that is still being put back
+    // (or whose file would not open).
+    if (!justChanged && !_handler.positionKnown) return;
     final pos = justChanged ? Duration.zero : _handler.position;
     final now = (index: q.currentIndex, position: pos);
     if (_savedPosition != now) {

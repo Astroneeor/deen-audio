@@ -114,4 +114,88 @@ void main() {
       expect(_ids(q.state), [1, 2, 3]);
     });
   });
+
+  group('the same track queued twice', () {
+    test('is two entries that are told apart', () {
+      final a = _track(1);
+      q.setQueue([a, _track(2), _track(3)]);
+      q.addTrack(a);
+      expect(_ids(q.state), [1, 2, 3, 1]);
+      expect(identical(q.state.queue[3], a), isFalse);
+      expect(identical(q.state.queue[0], a), isTrue);
+    });
+
+    test('a reorder keeps the playing copy current', () {
+      final a = _track(1);
+      q.setQueue([a, _track(2), _track(3)]);
+      q.addTrack(a);
+      q.jumpTo(3); // the second copy is playing
+      q.move(1, 2);
+      expect(_ids(q.state), [1, 3, 2, 1]);
+      expect(q.state.currentIndex, 3, reason: 'did not snap to the first copy');
+      expect(q.state.hasNext, isFalse);
+    });
+
+    test('turning shuffle off finds the playing copy', () {
+      final a = _track(1);
+      q.setQueue([a, _track(2), _track(3)]);
+      q.addTrack(a);
+      q.jumpTo(3);
+      q.setShuffleEnabled(true);
+      q.setShuffleEnabled(false);
+      expect(q.state.currentIndex, 3);
+    });
+
+    test('play next of the playing track adds a copy after it', () {
+      final a = _track(1);
+      q.setQueue([a, _track(2)]);
+      q.insertNext(a);
+      expect(_ids(q.state), [1, 1, 2]);
+      expect(q.next(), 1);
+      expect(identical(q.state.currentTrack, a), isFalse);
+    });
+
+    test('a list that holds one track twice is queued as two', () {
+      final a = _track(1);
+      q.setQueue([a, _track(2), a], startIndex: 2);
+      expect(q.state.currentIndex, 2);
+      expect(identical(q.state.queue[0], q.state.queue[2]), isFalse);
+      expect(q.playedOrder, isNull);
+      q.setShuffleEnabled(true);
+      expect(q.playedOrder!.toSet(), {0, 1, 2});
+    });
+  });
+
+  group('indexAfterMove', () {
+    test('follows the moved entry itself', () {
+      expect(indexAfterMove(2, 2, 0), 0);
+      expect(indexAfterMove(0, 0, 3), 3);
+    });
+
+    test('shifts by one when the move crosses it', () {
+      expect(indexAfterMove(2, 0, 2), 1, reason: 'from before to its place');
+      expect(indexAfterMove(2, 0, 3), 1, reason: 'from before to after');
+      expect(indexAfterMove(2, 3, 2), 3, reason: 'from after to its place');
+      expect(indexAfterMove(2, 3, 0), 3, reason: 'from after to before');
+    });
+
+    test('stays when the move is all on one side', () {
+      expect(indexAfterMove(2, 0, 1), 2);
+      expect(indexAfterMove(2, 3, 4), 2);
+    });
+
+    test('agrees with moving a real list, for every case', () {
+      for (var n = 1; n <= 5; n++) {
+        for (var cur = 0; cur < n; cur++) {
+          for (var from = 0; from < n; from++) {
+            for (var to = 0; to < n; to++) {
+              final list = List.generate(n, (i) => i);
+              list.insert(to, list.removeAt(from));
+              expect(indexAfterMove(cur, from, to), list.indexOf(cur));
+            }
+          }
+        }
+      }
+    });
+  });
 }

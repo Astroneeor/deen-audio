@@ -89,12 +89,22 @@ final activeReciterProvider = Provider<String?>((ref) {
       choices.first;
 });
 
-/// Surah numbers each offered reciter can play right now, for marking
-/// which reciters have the open surah.
+/// Surah numbers each offered reciter has on this device, for marking
+/// which reciters have the open surah downloaded.
 final reciterAvailabilityProvider = Provider<Map<String, Set<int>>>((ref) {
   final tracks = ref.watch(recitationTracksProvider);
   return {
     for (final r in ref.watch(reciterChoicesProvider))
       r: availableSurahs(tracks, r),
+  };
+});
+
+/// Surah numbers each offered reciter can stream from the catalog, for
+/// telling "streams" from "not available" in the reciter picker.
+final reciterStreamableProvider = Provider<Map<String, Set<int>>>((ref) {
+  final catalog = ref.watch(recitationCatalogProvider);
+  return {
+    for (final r in ref.watch(reciterChoicesProvider))
+      r: streamableSurahs(catalog, r),
   };
 });

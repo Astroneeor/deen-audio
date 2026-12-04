@@ -83,6 +83,37 @@ void main() {
     expect(engine.volume, 1);
   });
 
+  test(
+    'shuffling during an end-of-track timer does not end it early',
+    () async {
+      await svc.playQueue([_t(1), _t(2), _t(3)], startIndex: 2);
+      final timer = SleepTimerController(svc);
+      engine.setDuration(const Duration(minutes: 5));
+      timer.startEndOfTrack();
+
+      // The playing track moves to index 0 of the shuffled order, and back.
+      await svc.setShuffleEnabled(true);
+      await Future<void>.delayed(Duration.zero);
+      expect(svc.queueState.currentIndex, 0);
+      expect(timer.state.endOfTrack, isTrue);
+      expect(engine.playing, isTrue);
+      await svc.setShuffleEnabled(false);
+      await Future<void>.delayed(Duration.zero);
+      expect(timer.state.endOfTrack, isTrue);
+      expect(engine.playing, isTrue);
+
+      // Reordering other rows does not end it either; the track ending does.
+      await svc.moveInQueue(0, 1);
+      await Future<void>.delayed(Duration.zero);
+      expect(timer.state.endOfTrack, isTrue);
+      engine.advanceTo(0);
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+      expect(timer.state.active, isFalse);
+      expect(engine.playing, isFalse);
+    },
+  );
+
   test('end of track with nothing playing does nothing', () {
     final timer = SleepTimerController(svc);
     timer.startEndOfTrack();

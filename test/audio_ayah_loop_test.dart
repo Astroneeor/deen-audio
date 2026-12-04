@@ -34,4 +34,34 @@ void main() {
     again.onPosition(_s(12));
     expect(again.onPosition(_s(2)), LoopStep.left);
   });
+
+  group('a span that runs to the end of the recording', () {
+    // The surah's last ayah, 30-35 s, in a file 35 s long: position updates
+    // 200 ms apart (in real time) that straddle the default margin.
+    final ticks = [for (var ms = 30020; ms < 35000; ms += 200) ms];
+
+    test('with the default margin the end can fall between two updates', () {
+      final loop = AyahLoop(start: _s(30), end: _s(35));
+      final steps = ticks.map((ms) => loop.onPosition(_s(ms / 1000)));
+      expect(steps, everyElement(LoopStep.none), reason: 'the track ends');
+    });
+
+    test('its wider margin always catches the end', () {
+      for (final speed in [0.5, 1.0, 1.5, 2.0]) {
+        final margin = AyahLoop.marginAtTrackEnd(speed);
+        for (var offset = 0; offset < 400; offset += 20) {
+          final loop = AyahLoop(start: _s(30), end: _s(35), endMargin: margin);
+          final step = (200 * speed).round();
+          var restarted = false;
+          for (var ms = 30000 + offset; ms < 35000; ms += step) {
+            if (loop.onPosition(_s(ms / 1000)) == LoopStep.restart) {
+              restarted = true;
+              break;
+            }
+          }
+          expect(restarted, isTrue, reason: 'speed $speed, offset $offset');
+        }
+      }
+    });
+  });
 }

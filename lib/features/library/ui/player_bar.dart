@@ -7,6 +7,7 @@ import '../../../core/theme/sakina_tokens.dart';
 import '../../now_playing/ui/now_playing_layer.dart';
 import 'player_bar_controls.dart';
 import 'player_bar_extras.dart';
+import 'player_bar_notice.dart';
 
 /// Persistent bottom player bar shown on every screen via [AppScaffold].
 ///
@@ -24,6 +25,7 @@ class PlayerBar extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Divider(height: 1, thickness: 1, color: context.sk.rule),
+          const PlayerBarNotice(),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
             child: Row(

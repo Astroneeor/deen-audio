@@ -84,15 +84,16 @@ void main() {
       expect(rec.catalogFileId, isNull);
     });
 
-    test('a surah that is not downloaded is not available', () {
+    test('a surah neither here nor in the catalog is not available', () {
       final rec = findRecitation(
-        tracks: [quranTrack(2)],
+        tracks: [quranTrack(2, artist: 'Library Reciter', downloaded: false)],
         catalog: timedFixtureCatalog(),
-        reciter: 'Test Reciter',
+        reciter: 'Library Reciter',
         surah: 1,
       );
       expect(rec.isAvailable, isFalse);
       expect(rec.track, isNull);
+      expect(rec.streaming, isFalse);
     });
   });
 
@@ -275,7 +276,20 @@ void main() {
     }
 
     test('says what is missing, and nothing when all is there', () async {
-      expect(await noticeFor([quranTrack(2)]), RecitationNotice.notDownloaded);
+      expect(
+        await noticeFor([
+          quranTrack(2, artist: 'Library Reciter', downloaded: false),
+        ]),
+        RecitationNotice.notDownloaded,
+      );
+      expect(await noticeFor([quranTrack(2)]), RecitationNotice.streaming);
+      expect(
+        await noticeFor([
+          quranTrack(2),
+        ], fetch: const AsyncData(TimingsResult.failed)),
+        RecitationNotice.timingsFailed,
+        reason: 'streaming, and its timings could not be fetched',
+      );
       expect(
         await noticeFor([
           quranTrack(1, artist: 'Test Reciter', downloaded: false),

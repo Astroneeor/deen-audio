@@ -1,13 +1,15 @@
 import 'dart:async';
 
 import 'package:audio_service/audio_service.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/track.dart';
 import 'alert_player.dart';
 import 'audio_handler.dart';
 import 'media_mapping.dart';
+import 'playback_error.dart';
 import 'queue_manager.dart';
+
+export 'audio_providers.dart';
 
 /// Central audio engine. The ONLY public interface for playback in the app.
 /// UI code interacts exclusively with this service via Riverpod providers;
@@ -85,6 +87,10 @@ class AudioPlayerService {
   /// uses it for play history (set by `playbackHistoryProvider`).
   set onTrackStarted(void Function(Track track, Duration? duration)? f) =>
       _handler.onTrackStarted = f;
+
+  /// Why there is no sound (a file or stream that would not open, a
+  /// refused start), or null; cleared when something plays again.
+  Stream<PlaybackError?> get playbackErrorStream => _handler.errorStream;
 
   Future<void> pause() => _handler.pause();
   Future<void> resume() => _handler.play();
@@ -173,6 +179,25 @@ class AudioPlayerService {
   /// Whether the listening queue is playing right now.
   bool get isPlaying => playing;
 
+  /// Pauses the queue for an alert sound; [resumeAfterAlert] then resumes
+  /// only if nothing else (the user, OS media keys, the sleep timer, a new
+  /// queue) paused or played in between, and says whether it did.
+  Future<void> pauseForAlert() => _handler.pauseForAlert();
+  Future<bool> resumeAfterAlert() => _handler.resumeAfterAlert();
+
+  // ── Loop gaps (hifz) ──────────────────────────────────────────────────────
+
+  /// True in the silence between two repeats of a loop.
+  bool get inGap => _handler.inGap;
+
+  /// Pauses for the silence between two repeats of a loop that carries on
+  /// from [resumeAt]. A play or pause from anywhere else ends the gap, with
+  /// playback put at [resumeAt]; [resumeFromGap] then does nothing and
+  /// returns false. [cancelGap] forgets the gap and stays paused.
+  Future<void> pauseForGap(Duration resumeAt) => _handler.pauseForGap(resumeAt);
+  Future<bool> resumeFromGap() => _handler.resumeFromGap();
+  void cancelGap() => _handler.cancelGap();
+
   /// Plays an alert sound on its own player, leaving the queue as it is.
   /// Completes when the sound ends or [stopAlert] is called.
   Future<void> playAlert(String filePath) async => _alerts?.play(filePath);
@@ -183,56 +208,3 @@ class AudioPlayerService {
   Stream<bool> get alertPlayingStream =>
       _alerts?.playingStream ?? Stream.value(false);
 }
-
-// ── Riverpod providers ────────────────────────────────────────────────────────
-
-/// The raw audio handler. Overridden in ProviderScope at startup (main.dart
-/// builds it before runApp). Never access this directly from feature code.
-final audioHandlerProvider = Provider<DeenAudioHandler>((ref) {
-  throw UnimplementedError(
-    'audioHandlerProvider must be overridden at startup',
-  );
-});
-
-/// The app's audio API. Use this from all feature code and widgets.
-final audioPlayerServiceProvider = Provider<AudioPlayerService>((ref) {
-  return AudioPlayerService(
-    ref.watch(audioHandlerProvider),
-    ref.watch(alertPlayerProvider),
-  );
-});
-
-/// Current OS-level playback state.
-final playbackStateProvider = StreamProvider<PlaybackState>((ref) {
-  return ref.watch(audioPlayerServiceProvider).playbackStateStream;
-});
-
-/// Metadata of the currently loaded track.
-final currentTrackProvider = StreamProvider<MediaItem?>((ref) {
-  return ref.watch(audioPlayerServiceProvider).currentTrackStream;
-});
-
-/// Position within the current track.
-final positionProvider = StreamProvider<Duration>((ref) {
-  return ref.watch(audioPlayerServiceProvider).positionStream;
-});
-
-/// Duration of the current track (null until loaded).
-final durationProvider = StreamProvider<Duration?>((ref) {
-  return ref.watch(audioPlayerServiceProvider).durationStream;
-});
-
-/// Volume level (0.0–1.0).
-final volumeProvider = StreamProvider<double>((ref) {
-  return ref.watch(audioPlayerServiceProvider).volumeStream;
-});
-
-/// Playback speed (0.5–2.0).
-final speedProvider = StreamProvider<double>((ref) {
-  return ref.watch(audioPlayerServiceProvider).speedStream;
-});
-
-/// Live queue state: track list, current index, shuffle, repeat.
-final queueStateProvider = StreamProvider<QueueState>((ref) {
-  return ref.watch(audioPlayerServiceProvider).queueStateStream;
-});

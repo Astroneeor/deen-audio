@@ -45,7 +45,13 @@ abstract class AudioEngine {
   /// Moves the item at [from] to [to] without interrupting playback.
   Future<void> move(int from, int to);
 
+  /// Asks for playback to start. A refusal (browser autoplay policy, no
+  /// audio device) arrives on [playFailures], with [playing] back to false.
   Future<void> play();
+
+  /// Each start of playback the platform refused.
+  Stream<Object> get playFailures;
+
   Future<void> pause();
   Future<void> stop();
 
@@ -88,4 +94,23 @@ class EngineLoadException implements Exception {
 
   @override
   String toString() => 'EngineLoadException: $message';
+}
+
+/// No audio backend is available at all (libmpv is not installed).
+class EngineUnavailableException implements Exception {
+  const EngineUnavailableException(this.message);
+  final String? message;
+
+  @override
+  String toString() => 'EngineUnavailableException: $message';
+}
+
+/// Inserting at [index] done as "append, then move": the move to make once
+/// the item has been appended to a playlist that is then [lengthAfterAppend]
+/// long, or null when the appended item is already in place (or [index] is
+/// out of range, which leaves it at the end).
+({int from, int to})? moveAfterAppend(int lengthAfterAppend, int index) {
+  final last = lengthAfterAppend - 1;
+  if (last <= 0 || index < 0 || index >= last) return null;
+  return (from: last, to: index);
 }
