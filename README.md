@@ -204,8 +204,14 @@ Playback shortcuts are suppressed when a text field has focus.
 
 | Platform | Path |
 |---|---|
-| Linux | `~/.local/share/deen_audio/` |
-| macOS | `~/Library/Application Support/deen_audio/` |
-| Windows | `%APPDATA%\deen_audio\` |
+| Linux | `~/.local/share/dev.neeorlab.deen_audio/` |
+| macOS | `~/Library/Containers/com.example.deenAudio/Data/Library/Application Support/com.example.deenAudio/` (sandboxed) |
+| Windows | `%APPDATA%\Deen Audio\Deen Audio\` |
+
+Version 0.1.0 used `~/.local/share/com.example.deen_audio/` on Linux and `%APPDATA%\com.example\deen_audio\` on Windows. The first start of a newer version moves that folder to the path above (a rename, nothing is copied; a symlinked folder stays a symlink). If the move fails, the app says so and does not start on an empty database.
+
+A diagnostic log is kept in the `logs` subfolder (`deen_audio.log`, at most about 1 MB with one older file): startup steps and errors, with home-folder paths, e-mail addresses and tokens removed. **Settings → About → Open log folder** opens it. Attach it when reporting a problem.
+
+Uninstalling on Windows removes the program only; this folder is kept, and the uninstaller says where it is.
 
 The SQLite database `deen_audio.sqlite` lives here and holds the Quran text, the library index, bookmarks, last-read position, the library folder and all settings. Files left by older versions (`deen_audio.isar` and the per-setting `.txt`/`.json` files) are deleted once, on the first launch of the SQLite build.
