@@ -15,6 +15,7 @@ class FakeDesktopWindow implements DesktopWindow {
   Rect currentBounds;
   bool maximized = false;
   bool visible = true;
+  bool minimized = false;
   bool preventClose = false;
   bool destroyed = false;
   Size? minimumSize;
@@ -61,9 +62,12 @@ class FakeDesktopWindow implements DesktopWindow {
   @override
   Future<bool> isVisible() async => visible;
   @override
+  Future<bool> isMinimized() async => minimized;
+  @override
   Future<void> show() async {
     calls.add('show');
     visible = true;
+    minimized = false;
   }
 
   @override

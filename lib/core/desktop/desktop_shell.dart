@@ -106,7 +106,9 @@ class DesktopShell {
 
   Future<void> _toggleWindow() async {
     // Ask the window: it may have been shown or hidden some other way.
-    _visible = await _window.isVisible();
+    // A minimised window counts as visible on Windows; a tray click should
+    // bring it back, not hide it.
+    _visible = await _window.isVisible() && !await _window.isMinimized();
     if (_visible) {
       await _saveWindow?.call();
       await _window.hide();

@@ -20,6 +20,10 @@ abstract class DesktopWindow {
 
   Future<bool> isVisible();
 
+  /// Minimised to the taskbar. Windows still reports such a window as
+  /// visible.
+  Future<bool> isMinimized();
+
   /// Shows (restoring if minimised) and focuses the window.
   Future<void> show();
   Future<void> hide();

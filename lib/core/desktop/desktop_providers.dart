@@ -5,6 +5,7 @@ import '../audio/audio_player_service.dart';
 import '../providers/foundation_providers.dart';
 import 'desktop_shell.dart';
 import 'desktop_startup.dart';
+import 'instance_channel.dart';
 import 'tray_port.dart';
 
 /// Provides what main.dart prepared before the first frame (window, saved
@@ -106,6 +107,10 @@ final desktopShellProvider = Provider<DesktopShell?>((ref) {
         debugPrint('Desktop shell did not start: $e');
         ref.read(trayAvailableProvider.notifier).state = false;
       });
+  // A second launch, or the OS / installer asking the app to close.
+  final instance = InstanceChannel()
+    ..listen(onActivate: shell.showWindow, onQuit: shell.quit);
+  ref.onDispose(instance.dispose);
   ref.listen<bool>(keepInTrayProvider, (_, keep) => shell.setKeepInTray(keep));
   ref.listen(playbackStateProvider, (_, __) => syncPlayback());
   ref.listen(currentTrackProvider, (_, __) => syncPlayback());
