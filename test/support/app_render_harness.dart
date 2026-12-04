@@ -43,6 +43,7 @@ import 'package:deen_audio/features/reading/data/reading_session_tracker.dart';
 import 'package:deen_audio/features/reading/providers/reading_providers.dart';
 import 'package:deen_audio/features/recitation/data/recitation_finder.dart';
 import 'package:deen_audio/features/recitation/providers/hifz_controller.dart';
+import 'package:deen_audio/features/recitation/providers/playing_recitation_providers.dart';
 import 'package:deen_audio/features/recitation/providers/recitation_providers.dart';
 import 'package:deen_audio/features/recitation/providers/reciter_providers.dart';
 import 'package:deen_audio/features/settings/providers/settings_providers.dart';
@@ -89,6 +90,9 @@ class _Alerts extends PrayerAlertSettingsNotifier {
 }
 
 class _Svc implements AudioPlayerService {
+  @override
+  Duration get resumePosition => const Duration(seconds: 94);
+
   @override
   dynamic noSuchMethod(Invocation invocation) => null;
 }
@@ -294,6 +298,9 @@ List<Override> _recitation(RenderRec rec) => [
     playing: rec == RenderRec.reciting,
   )),
   recitingAyahProvider.overrideWithValue(rec == RenderRec.reciting ? 3 : null),
+  // Now playing follows the playing track, not the reader.
+  playingAyahProvider.overrideWithValue(rec == RenderRec.reciting ? 3 : null),
+  playingAyahsProvider.overrideWith((ref) => _ayahs()),
 ];
 
 /// What the now-playing frames play: nothing special, the recited

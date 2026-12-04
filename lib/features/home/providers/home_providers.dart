@@ -39,6 +39,25 @@ final homeLastPlayedProvider = Provider<Track?>((ref) {
   return recent.isEmpty ? null : recent.first;
 });
 
+/// What the player holds: the session put back at launch, or whatever was
+/// played since (a streamed surah is in no Library list, but it is here).
+/// [at] is where a press of play carries on.
+typedef HomeSession = ({Track track, Duration at, bool playing});
+
+/// The player's loaded track for "Continue listening"; null when the queue
+/// is empty.
+final homeSessionProvider = Provider<HomeSession?>((ref) {
+  final track = ref.watch(
+    queueStateProvider.select((q) => q.valueOrNull?.currentTrack),
+  );
+  if (track == null) return null;
+  final playing = ref.watch(
+    playbackStateProvider.select((s) => s.valueOrNull?.playing ?? false),
+  );
+  final at = ref.read(audioPlayerServiceProvider).resumePosition;
+  return (track: track, at: at, playing: playing);
+});
+
 /// What Home offers before anything has been played: Al-Faatiha by the
 /// preferred reciter, streamed unless it is on this device, with the
 /// reciter's following surahs queued behind it. Null while the catalog is
@@ -81,6 +100,15 @@ class HomeActions {
     final at = album.indexWhere((t) => t.trackKey == track.trackKey);
     final svc = _ref.read(audioPlayerServiceProvider);
     at < 0 ? svc.playTrack(track) : svc.playQueue(album, startIndex: at);
+  }
+
+  /// Carries on with what the player holds, where it was (or pauses it):
+  /// the queue is kept, nothing is started over.
+  void toggleSession() {
+    final svc = _ref.read(audioPlayerServiceProvider);
+    (_ref.read(homeSessionProvider)?.playing ?? false)
+        ? svc.pause()
+        : svc.resume();
   }
 
   /// Plays [homeStarterProvider]: Al-Faatiha, then onward through the

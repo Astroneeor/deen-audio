@@ -69,6 +69,10 @@ abstract class HandlerCore extends BaseAudioHandler with SeekHandler {
       playbackState.map((s) => s.speed).distinct();
   Duration get position => engine.position;
   Duration? get duration => engine.duration;
+
+  /// Where a press of play carries on: the place a session put back
+  /// without being opened is waiting at, otherwise [position].
+  Duration get resumePosition => playlist.deferred ?? engine.position;
   double get volume => mixer.volume;
   double get speed => engine.speed;
   bool get playing => engine.playing;

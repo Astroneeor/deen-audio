@@ -5,13 +5,15 @@ import 'package:go_router/go_router.dart';
 import '../../../app/router.dart';
 import '../../../core/theme/sakina_tokens.dart';
 import '../../../shared/layout/compact_layout.dart';
+import '../../../shared/utils/duration_formatter.dart';
 import '../../prayer/providers/prayer_providers.dart';
 import '../../recitation/providers/reciter_providers.dart';
 import '../data/home_time.dart';
 import '../providers/home_providers.dart';
 import 'home_card.dart';
 
-/// Home's listening card. Once something has been played it continues it;
+/// Home's listening card. It continues what the player holds (the session
+/// put back at launch, streamed or local), else the last Library play;
 /// before that it offers one action, "Listen now": Al-Faatiha and onward by
 /// the default reciter, streamed, with nothing to download or set up first.
 class HomeListenCard extends ConsumerWidget {
@@ -22,6 +24,25 @@ class HomeListenCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final actions = ref.read(homeActionsProvider);
+    // What the player holds comes first: a session put back at launch (a
+    // streamed surah included) is continued, never replaced.
+    final session = ref.watch(homeSessionProvider);
+    if (session != null) {
+      final track = session.track;
+      final at = session.at;
+      return HomeCard(
+        label: session.playing ? 'Now playing' : 'Continue listening',
+        icon: _icon,
+        title: track.title,
+        detail: [
+          if (track.artist != null) track.artist!,
+          if (!session.playing && at >= const Duration(seconds: 1))
+            'at ${formatDuration(at)}',
+        ].join(' · '),
+        action: session.playing ? 'Pause' : 'Resume',
+        onTap: actions.toggleSession,
+      );
+    }
     final played = ref.watch(homeLastPlayedProvider);
     if (played != null) {
       final now = ref.watch(clockProvider)();

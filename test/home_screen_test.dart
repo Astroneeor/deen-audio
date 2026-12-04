@@ -1,6 +1,7 @@
 import 'package:audio_service/audio_service.dart';
 import 'package:deen_audio/app/router.dart';
 import 'package:deen_audio/core/audio/audio_player_service.dart';
+import 'package:deen_audio/core/audio/queue_manager.dart';
 import 'package:deen_audio/core/models/surah.dart';
 import 'package:deen_audio/core/models/track.dart';
 import 'package:deen_audio/features/adhkar/data/adhkar_repository.dart';
@@ -23,6 +24,15 @@ import 'package:deen_audio/core/providers/foundation_providers.dart';
 
 class _Svc implements AudioPlayerService {
   final calls = <String>[];
+
+  @override
+  Duration resumePosition = Duration.zero;
+
+  @override
+  Future<void> resume() async => calls.add('resume');
+
+  @override
+  Future<void> pause() async => calls.add('pause');
 
   @override
   Future<void> playQueue(List<Track> tracks, {int startIndex = 0}) async =>
@@ -57,11 +67,14 @@ Surah _surah(int n, String en) => Surah()
 Future<(ProviderContainer, _Svc, GoRouter)> _pump(
   WidgetTester tester, {
   List<Track>? tracks,
+  Track? session,
+  Duration sessionAt = Duration.zero,
+  bool playing = false,
 }) async {
   tester.view.physicalSize = const Size(1100, 900);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  final svc = _Svc();
+  final svc = _Svc()..resumePosition = sessionAt;
   final container = ProviderContainer(
     overrides: [
       audioPlayerServiceProvider.overrideWithValue(svc),
@@ -69,6 +82,12 @@ Future<(ProviderContainer, _Svc, GoRouter)> _pump(
       updateCheckerProvider.overrideWithValue(null),
       currentTrackProvider.overrideWith(
         (ref) => Stream<MediaItem?>.value(null),
+      ),
+      queueStateProvider.overrideWith(
+        (ref) => Stream.value(QueueState(queue: [?session])),
+      ),
+      playbackStateProvider.overrideWith(
+        (ref) => Stream.value(PlaybackState(playing: playing)),
       ),
       settingsRepositoryProvider.overrideWithValue(EmptySettingsRepository()),
       clockProvider.overrideWithValue(() => _now),
@@ -178,5 +197,51 @@ void main() {
     expect(find.text('Al-Faatiha'), findsOneWidget);
     await tester.tap(find.text('Listen now'));
     expect(svc.calls, ['Surah 1,Surah 2 @0']);
+  });
+
+  // A surah streamed from the catalog is not a Library track: it has no
+  // play history there. What was last played is the session the player
+  // holds (put back at launch), and Home continues that.
+  Track streamed() => _t(36, 'Catalog Reciter')
+    ..title = '36. Yaseen'
+    ..filePath = 'https://example.com/audio/036.mp3';
+
+  testWidgets('a streamed surah put back at launch is continued where it '
+      'was, not replaced by "Listen now"', (tester) async {
+    final (_, svc, _) = await _pump(
+      tester,
+      tracks: const [],
+      session: streamed(),
+      sessionAt: const Duration(minutes: 2, seconds: 15),
+    );
+    expect(find.text('CONTINUE LISTENING'), findsOneWidget);
+    expect(find.text('36. Yaseen'), findsOneWidget);
+    expect(find.text('Catalog Reciter · at 02:15'), findsOneWidget);
+    expect(find.text('Listen now'), findsNothing);
+    expect(find.text('START LISTENING'), findsNothing);
+    await tester.tap(find.text('Resume'));
+    expect(svc.calls, ['resume'], reason: 'the queue is not replaced');
+  });
+
+  testWidgets('the session wins over an older Library play, and resumes '
+      'rather than restarting its album', (tester) async {
+    final (_, svc, _) = await _pump(tester, session: streamed());
+    expect(find.text('Catalog Reciter'), findsOneWidget);
+    await tester.tap(find.text('Resume'));
+    expect(svc.calls, ['resume']);
+  });
+
+  testWidgets('while it plays the card says so and pauses', (tester) async {
+    final (_, svc, _) = await _pump(
+      tester,
+      tracks: const [],
+      session: streamed(),
+      sessionAt: const Duration(seconds: 40),
+      playing: true,
+    );
+    expect(find.text('NOW PLAYING'), findsOneWidget);
+    expect(find.text('Catalog Reciter'), findsOneWidget);
+    await tester.tap(find.text('Pause'));
+    expect(svc.calls, ['pause']);
   });
 }

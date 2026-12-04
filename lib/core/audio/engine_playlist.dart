@@ -123,6 +123,9 @@ class EnginePlaylist {
     onCurrentChanged();
   }
 
+  /// Where a deferred session waits to start, or null when none does.
+  Duration? get deferred => _deferred;
+
   /// Where the next load should start, when [defer] left one waiting.
   Duration? takeDeferred() {
     final d = _deferred;

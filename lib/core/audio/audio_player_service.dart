@@ -55,6 +55,10 @@ class AudioPlayerService {
   QueueState get queueState => _handler.queueManager.state;
 
   Duration get position => _handler.position;
+
+  /// Where a press of play carries on (also right after launch, before a
+  /// restored stream has been opened).
+  Duration get resumePosition => _handler.resumePosition;
   Duration? get duration => _handler.duration;
   bool get playing => _handler.playing;
   double get volume => _handler.volume;
