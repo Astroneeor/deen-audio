@@ -188,4 +188,48 @@ void main() {
       );
     }, skip: Platform.isWindows ? 'symlinks need privileges' : false);
   });
+
+  group('pathAfterMove', () {
+    test('Linux: a file under the old folder is found in the new one', () {
+      expect(
+        pathAfterMove(
+          '/home/a/.local/share/com.example.deen_audio/downloads/r/001.mp3',
+          from: '/home/a/.local/share/com.example.deen_audio',
+          to: '/home/a/.local/share/dev.neeorlab.deen_audio',
+          windows: false,
+        ),
+        '/home/a/.local/share/dev.neeorlab.deen_audio/downloads/r/001.mp3',
+      );
+    });
+
+    test('Windows: drive and folder case do not matter', () {
+      expect(
+        pathAfterMove(
+          r'c:\Users\a\AppData\Roaming\COM.example\deen_audio\downloads\r\001.mp3',
+          from: r'C:\Users\a\AppData\Roaming\com.example\deen_audio',
+          to: r'C:\Users\a\AppData\Roaming\Deen Audio\Deen Audio',
+          windows: true,
+        ),
+        r'C:\Users\a\AppData\Roaming\Deen Audio\Deen Audio\downloads\r\001.mp3',
+      );
+    });
+
+    test('paths outside the old folder are left alone', () {
+      for (final path in [
+        '/home/a/HalalAudio/Quran/001.mp3',
+        '/home/a/.local/share/com.example.deen_audio_other/001.mp3',
+        '/home/a/.local/share/com.example.deen_audio',
+      ]) {
+        expect(
+          pathAfterMove(
+            path,
+            from: '/home/a/.local/share/com.example.deen_audio',
+            to: '/home/a/.local/share/dev.neeorlab.deen_audio',
+            windows: false,
+          ),
+          path,
+        );
+      }
+    });
+  });
 }

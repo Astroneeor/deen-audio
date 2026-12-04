@@ -31,6 +31,37 @@ String? legacyDataDirFor(
   return null;
 }
 
+/// Where [path], saved while the data folder was [from], is now that the
+/// folder is [to]. Paths outside [from] come back unchanged.
+String pathAfterMove(
+  String path, {
+  required String from,
+  required String to,
+  required bool windows,
+}) {
+  final ctx = windows ? p.windows : p.posix;
+  if (!ctx.isWithin(from, path)) return path;
+  return ctx.join(to, ctx.relative(path, from: from));
+}
+
+/// [pathAfterMove] for this platform and the app-support folder [current]:
+/// maps a path under v0.1.0's data folder to the same file under [current].
+/// The saved playback session holds such paths for downloaded recitations.
+String Function(String path) legacyPathRelocator(Directory current) {
+  final legacy = legacyDataDirFor(
+    current.path,
+    windows: Platform.isWindows,
+    linux: Platform.isLinux,
+  );
+  if (legacy == null) return (path) => path;
+  return (path) => pathAfterMove(
+    path,
+    from: legacy,
+    to: current.path,
+    windows: Platform.isWindows,
+  );
+}
+
 /// The old data folder exists but could not be put in place. Starting anyway
 /// would open an empty database and look like data loss, so startup stops
 /// and shows this instead.

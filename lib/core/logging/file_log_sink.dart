@@ -45,22 +45,34 @@ class FileLogSink implements LogSink {
   }
 }
 
-/// Starts the file log in `<app support>/logs`. Never throws: when the
-/// folder cannot be created the app runs with [AppLog.none].
-AppLog startFileLog(Directory appSupport) {
-  try {
-    final dir = Directory(p.join(appSupport.path, logFolderName))
-      ..createSync(recursive: true);
-    final env = Platform.environment;
-    return AppLog(
-      FileLogSink(dir),
-      folder: dir.path,
-      homeFolders: [?env['USERPROFILE'], ?env['HOME']],
-    );
-  } catch (_) {
-    return AppLog.none;
+/// Starts the file log in `<app support>/logs`. When [appSupport] is not
+/// known (null) or that folder cannot be created, the log goes to
+/// `<fallback>/logs` instead ([fallback] defaults to `deen_audio` in the
+/// system temp folder), so a start that fails that early still leaves
+/// something to read. Never throws: with no usable folder at all the app
+/// runs with [AppLog.none].
+AppLog startFileLog(Directory? appSupport, {Directory? fallback}) {
+  for (final base in [() => appSupport, () => fallback ?? _tempLogBase()]) {
+    try {
+      final parent = base();
+      if (parent == null) continue;
+      final dir = Directory(p.join(parent.path, logFolderName))
+        ..createSync(recursive: true);
+      final env = Platform.environment;
+      return AppLog(
+        FileLogSink(dir),
+        folder: dir.path,
+        homeFolders: [?env['USERPROFILE'], ?env['HOME']],
+      );
+    } catch (_) {
+      // Try the next place.
+    }
   }
+  return AppLog.none;
 }
+
+Directory _tempLogBase() =>
+    Directory(p.join(Directory.systemTemp.path, 'deen_audio'));
 
 /// Opens [folder] in the system file manager; false if that failed.
 Future<bool> openFolderInFileManager(String folder) async {

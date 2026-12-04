@@ -18,11 +18,17 @@ class PlaybackPersistence {
     this._handler,
     this._store, {
     bool Function(String path)? fileExists,
-  }) : _exists = fileExists ?? ((p) => File(p).existsSync());
+    String Function(String path)? relocate,
+  }) : _exists = fileExists ?? ((p) => File(p).existsSync()),
+       _relocate = relocate ?? ((p) => p);
 
   final DeenAudioHandler _handler;
   final PlaybackStore _store;
   final bool Function(String path) _exists;
+
+  /// Where a saved path that no longer exists may be now: the app's data
+  /// folder moved after v0.1.0, and the session keeps absolute paths.
+  final String Function(String path) _relocate;
 
   /// Tracks longer than this get a resume position.
   static const longTrack = Duration(minutes: 10);
@@ -65,10 +71,16 @@ class PlaybackPersistence {
     );
   }
 
-  /// Reads the last session. Tracks whose file is gone are dropped.
+  /// Reads the last session. Tracks whose file is gone are dropped, unless
+  /// the file is found where the data folder moved to.
   Future<SavedSession?> loadSession() async {
     final s = await _store.loadSession();
     if (s == null) return null;
+    for (final t in s.tracks) {
+      if (_exists(t.filePath)) continue;
+      final moved = _relocate(t.filePath);
+      if (moved != t.filePath && _exists(moved)) t.filePath = moved;
+    }
     final kept = s.tracks.where((t) => _exists(t.filePath)).toList();
     if (kept.isEmpty) return null;
     if (kept.length == s.tracks.length) return s;

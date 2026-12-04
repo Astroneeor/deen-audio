@@ -47,7 +47,13 @@ Future<void> main() async {
     log.info('startup: database open');
   } catch (e, st) {
     log.error('startup: database', e, st);
-    runApp(StartupErrorApp(error: e, databasePath: await _databasePath()));
+    runApp(
+      StartupErrorApp(
+        error: e,
+        databasePath: await _databasePath(),
+        logFolder: log.folder,
+      ),
+    );
     return;
   }
 
@@ -142,20 +148,29 @@ Future<_Foundation> _openFoundation() async {
 }
 
 /// Moves v0.1.0's data folder into place and starts the log file in the
-/// app-support folder. Never throws: without a usable folder the log drops
-/// everything, and a failed move is returned for the startup error screen.
+/// app-support folder (in the temp folder when that one cannot be found or
+/// written). Never throws: a failed move is returned for the startup error
+/// screen, and the log drops everything only if no folder is usable.
 Future<(AppLog, LegacyDataMoveException?)> _startLog() async {
+  Directory? dir;
+  LegacyDataMoveException? moveError;
+  Object? failure;
   try {
-    final dir = await getApplicationSupportDirectory();
-    final moveError = await adoptLegacyDataDir(dir);
+    dir = await getApplicationSupportDirectory();
+    moveError = await adoptLegacyDataDir(dir);
+  } catch (e) {
+    failure = e;
+  }
+  try {
     final log = startFileLog(dir)..install();
     log.info(
       'startup: Deen Audio on ${Platform.operatingSystem} '
       '(${Platform.operatingSystemVersion})',
     );
+    if (failure != null) log.error('startup: app-support folder', failure);
     return (log, moveError);
   } catch (_) {
-    return (AppLog.none, null);
+    return (AppLog.none, moveError);
   }
 }
 
@@ -176,7 +191,13 @@ Future<void> _restorePlayback(
   DeenAudioHandler handler,
   PlaybackStore store,
 ) async {
-  final persistence = PlaybackPersistence(handler, store);
+  var relocate = (String path) => path;
+  try {
+    // Downloaded tracks in a session saved by v0.1.0 point into the data
+    // folder it used, which step 0 moved.
+    relocate = legacyPathRelocator(await getApplicationSupportDirectory());
+  } catch (_) {}
+  final persistence = PlaybackPersistence(handler, store, relocate: relocate);
   try {
     await persistence.applyPrefs();
     final session = await persistence.loadSession();

@@ -180,6 +180,23 @@ void main() {
       expect(sink.file.readAsLinesSync(), ['two']);
     });
 
+    test('startFileLog falls back when the app-support folder is unknown '
+        'or unusable', () {
+      final fallback = Directory(p.join(dir.path, 'tmp'));
+      final unknown = startFileLog(null, fallback: fallback)..info('one');
+      expect(unknown.folder, p.join(fallback.path, logFolderName));
+
+      // A file where the folder should be: the logs folder cannot be made.
+      final blocked = File(p.join(dir.path, 'not-a-folder'))..writeAsStringSync('x');
+      final log = startFileLog(Directory(blocked.path), fallback: fallback)
+        ..info('two');
+      expect(log.folder, p.join(fallback.path, logFolderName));
+      expect(
+        File(p.join(fallback.path, logFolderName, logFileName)).readAsLinesSync(),
+        [endsWith('I one'), endsWith('I two')],
+      );
+    });
+
     test('startFileLog writes under <app support>/logs', () {
       final log = startFileLog(dir)..info('startup: first frame');
       expect(log.folder, p.join(dir.path, logFolderName));
