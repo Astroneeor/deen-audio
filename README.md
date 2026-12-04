@@ -1,112 +1,108 @@
 # Deen Audio
 
-Offline-first Islamic desktop audio player — Spotify for halal content.
+A calm, offline-first home for Quran, adhkar and your own halal audio, on
+your computer. Open it, press play, and get on with remembrance.
+
+Free and open source. No ads. No account needed. No analytics.
+
+Desktop app for Windows and Linux, plus an installable web app for phones
+(in progress). Version 0.1.x is a pre-release.
+
+- [PRIVACY.md](PRIVACY.md): what is stored, and every network request the app can make
+- [CONTENT-LICENSES.md](CONTENT-LICENSES.md): where the texts, audio and fonts come from and on what terms (they are not under the GPL)
+- [SECURITY.md](SECURITY.md): how to report a vulnerability
+- [LICENSE](LICENSE): the code is GPL-3.0
 
 ## Features
 
-- **Audio library** — scan any local folder; plays MP3, M4A, FLAC, OGG, AAC, WAV, Opus; auto-detects type (Quran / Adhkar / Nasheed / White Noise) from sub-folder name
-- **Quran reader** — side-by-side surah list and ayah reader; Arabic text (RTL, Amiri font); English translation toggle; per-ayah bookmarks; last-read position restored on relaunch
-- **Adhkar** — morning and evening dhikr cards with Arabic text, transliteration, translation, and repetition count; built-in tasbih counter (33 / 99 / ∞ targets)
-- **Persistent player bar** — play/pause, previous/next, seek slider, shuffle, repeat, volume; OS media controls (Linux MPRIS, Windows SMTC, macOS Media Center)
-- **Keyboard shortcuts** — `Space` play/pause · `←/→` seek ±10 s · `N` next track · `S` toggle shuffle · `Ctrl+B` collapse sidebar
-- **Desktop shell** — window size, position and maximised state remembered per display; closes to the system tray (optional) with playback controls in the tray menu; collapsible sidebar with a mini player
-- **Settings** — change library folder, adjust Quran font size (persisted), rescan library
-- **Dark theme** — deep background with warm gold accent; shimmer loading skeletons; no ads, no internet required
+- **Quran reader**: Uthmani text in the Amiri Quran font, English translation toggle, bookmarks, search (`Ctrl+K`), reading history, last-read position restored on relaunch. Works with no internet.
+- **Recitation**: five reciters. Press play on a surah and it streams straight away; nothing has to be downloaded first. Download a reciter or a surah in **Downloads** to keep it offline. The reader follows the recitation ayah by ayah, and any ayah or range can be looped for hifz.
+- **Adhkar**: Hisn al-Muslim in Arabic, by chapter, with a tasbih counter.
+- **Hadith**: optional downloads (Arabic collections; an English encyclopedia on desktop), with search and bookmarks.
+- **Prayer times**: calculated on your device from coordinates you enter, with an optional chime or athan and a qiblah direction. Times are calculated; follow your local mosque.
+- **Your own audio**: scan a folder of MP3, M4A, FLAC, OGG, AAC, WAV or Opus files; playlists and favourites. The app ships no music.
+- **Player**: persistent player bar, queue, shuffle, repeat, speed, sleep timer, volume; OS media controls (Linux MPRIS, Windows SMTC).
+- **Desktop shell**: remembers its window, hides to the system tray, runs as a single copy, keyboard shortcuts.
+- **Optional sign-in and sync** of bookmarks, playlists and settings with a self-hosted server ([server/README.md](server/README.md)). Everything works without it.
 
----
+## Install
 
-## Requirements
+Download a build from the project's GitHub Releases page.
 
-- Flutter 3.41 or later (`flutter --version`) — the SQLite package (`sqlite3` 3.x, used through Drift) relies on Dart build hooks
-- Dart SDK ≥ 3.11 (bundled with Flutter 3.41)
+- **Windows**: the installer or the portable zip. Builds are not code-signed yet, so Windows may warn before running them.
+- **Linux**: `.deb`, AppImage or tar.gz. Playback needs libmpv (`sudo apt install libmpv2`; on other distros the package that ships `libmpv.so.2`). The `.deb` pulls in the tray library; tar.gz and AppImage users install `libayatana-appindicator3-1` themselves.
 
-### Linux
+If libmpv is missing the app still opens, and the player bar says so:
+"Nothing can play yet. Install libmpv2, then restart Deen Audio."
 
-```bash
-# Build toolchain
-sudo apt install clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev lld build-essential \
-  libayatana-appindicator3-dev
+How releases are cut: [RELEASING.md](RELEASING.md).
 
-# Audio playback (needed to run the app, not to compile it)
-sudo apt install libmpv2
-```
+## Build from source
 
-- `lld` is required when Flutter is installed via snap. Without it the linker step fails.
-- `libmpv2` provides `libmpv.so.2`, which the audio backend (`just_audio_media_kit` / `media_kit`) loads at startup. Without it the app still opens but nothing plays; the console prints `Audio backend unavailable`. On other distros install the package that ships `libmpv.so.2` (often `mpv-libs` or `libmpv`).
-- `build-essential` (`make` + a C compiler) is used by `media_kit_libs_linux`, which downloads and compiles mimalloc during the first build, so that build needs internet access.
-- SQLite needs no system package: `package:sqlite3`'s build hook downloads a prebuilt SQLite library for the target platform during the first `flutter run`/`build`/`test` (internet needed once; it is cached afterwards) and bundles it with the app. The same applies on macOS and Windows.
-- Media keys and the desktop media widget use MPRIS over the D-Bus session bus (`audio_service_mpris`); no extra package is needed on a standard desktop session.
-- The system tray icon (`tray_manager`) needs **libayatana-appindicator3**: the `-dev` package to build, and `libayatana-appindicator3-1` to run. The tray plugin links it directly, so the built app will not start without it (the `.deb` depends on it; tar.gz and AppImage users install it themselves). Older distros that only ship `libappindicator3-dev` / `libappindicator3-1` work too.
-- The tray icon is shown by a StatusNotifier host: KDE, XFCE, Cinnamon, MATE and Budgie have one; on GNOME enable the **AppIndicator and KStatusNotifierItem Support** extension (`gnome-shell-extension-appindicator` on Ubuntu, where it is on by default). Without a host the app logs `No system tray (StatusNotifier) host` and closing the window quits as usual instead of hiding to an invisible tray. The check uses `gdbus` (from `libglib2.0-bin`, present on standard desktops).
-
-### macOS
-
-Xcode command-line tools:
+Needs Flutter 3.41 or later (Dart 3.11).
 
 ```bash
-xcode-select --install
-```
+# Linux build tools
+sudo apt install clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev lld \
+  build-essential libayatana-appindicator3-dev libmpv2
 
-### Windows
-
-Visual Studio 2022 with the **Desktop development with C++** workload (installer → Individual components → MSVC + Windows SDK).
-
----
-
-## Build & run
-
-```bash
-# 1. Clone
-git clone <repo-url>
-cd deen-audio
-
-# 2. Dependencies
 flutter pub get
-
-# 3. Generate the Drift database code (required after any table change in
-#    lib/core/database/tables/)
-dart run build_runner build --delete-conflicting-outputs
-
-# 4. Run
-flutter run -d linux      # Linux
-flutter run -d macos      # macOS
-flutter run -d windows    # Windows
-
-# Release builds
-flutter build linux   --release
-flutter build macos   --release
+dart run build_runner build --delete-conflicting-outputs   # after a table change in lib/core/database/tables/
+flutter run -d linux        # or: -d windows
+flutter build linux --release
 flutter build windows --release
 ```
+
+- **Windows** needs Visual Studio 2022 with the *Desktop development with C++* workload.
+- **Linux**: `lld` is required when Flutter comes from snap. `build-essential` is used by `media_kit_libs_linux`, which compiles mimalloc on the first build.
+- The first build downloads a prebuilt SQLite (the `sqlite3` package's build hook) and, on Linux, the mimalloc source. After that, builds work offline.
+- **macOS**: the code builds (`flutter build macos`) and the release workflow makes an unsigned build, but macOS is not a supported target yet.
+- The tray icon needs a StatusNotifier host. KDE, XFCE, Cinnamon, MATE and Budgie have one; on GNOME enable the *AppIndicator and KStatusNotifierItem Support* extension. Without a host, closing the window quits instead of hiding.
 
 ### Web app (phones)
 
 Phones use an installable web app built from the same code:
 
 ```bash
-tool/build_web.sh          # -> build/web (served under /deen-audio/ by default)
+tool/build_web.sh                  # -> build/web, for a site under /deen-audio/
+tool/build_web.sh --base-href /    # for a site at the root of its own domain
+tool/build_web.sh --check          # compile only
 ```
 
-See [docs/web-app.md](docs/web-app.md) for hosting, offline behaviour and what
-the web app leaves out.
+The script fetches `sqlite3.wasm` (pinned by checksum), builds the app and
+writes the service worker's file list, so the installed app opens offline.
+Recitation is streamed on the web; your own files, the athan download and
+notifications are desktop only. It is not publicly hosted yet, the phone
+layout is still being built, and it has not been tested on a real phone.
+Details: [docs/web-app.md](docs/web-app.md).
 
----
+### Tests and CI
 
-## Content setup
+```bash
+flutter analyze
+flutter test
+node tool/sw_test.mjs       # service worker tests (Node only)
+```
 
-The complete Quran text, an English translation and the Quran font ship with the app — the reader works fully offline with no setup. Only recitation audio has to be added by you.
+GitHub Actions runs `flutter analyze` and the whole test suite on every push
+and pull request (`.github/workflows/ci.yml`), and checks that the web build
+compiles on pull requests (`web-check.yml`). A version tag runs the same
+checks, then builds and smoke-tests the Linux and Windows packages and
+drafts a release with checksums (`release.yml`).
 
-### 1. Quran text and translation (bundled)
+## Content
 
-| File | Content | Source |
-|------|---------|--------|
-| `assets/quran/quran_simple.json` | All 114 surahs / 6236 ayahs, Uthmani text | [Tanzil](https://tanzil.net) Quran Text, Uthmani, version 1.1 |
-| `assets/quran/translation_en.json` | Saheeh International (English) | [tanzil.net/trans](https://tanzil.net/trans/) — `en.sahih` |
+The Quran text, an English translation, the Arabic adhkar and all fonts ship
+with the app. Recitation, hadith and the athan are fetched from their
+sources only when you ask. The sources, their terms and the open questions
+are in [CONTENT-LICENSES.md](CONTENT-LICENSES.md); the same credits are in
+Settings → About.
 
-**Attribution.** The Quran text is © 2007–2026 [Tanzil Project](https://tanzil.net), licensed under Creative Commons Attribution 3.0. It is included verbatim: Tanzil's terms forbid changing the text and require that the source be indicated with a link to [tanzil.net](https://tanzil.net) so users can keep track of updates. The full notices are in `assets/quran/TANZIL_LICENSE.txt`. Never edit the JSON files by hand.
+**The app never edits a source text.** The Quran text is byte-for-byte what
+[Tanzil](https://tanzil.net) publishes (Uthmani, version 1.1, CC BY 3.0,
+changes not allowed). Never edit the JSON files by hand.
 
-The ayah text is byte-for-byte what Tanzil publishes. In particular, Tanzil prefixes the basmala to ayah 1 of every surah except Al-Fatiha (where it is ayah 1) and At-Tawba (which has none); the app leaves it there.
-
-To regenerate the files (for example after a Tanzil update), download the sources into an empty directory and run the converter:
+To regenerate the Quran files after a Tanzil update:
 
 ```bash
 mkdir /tmp/quran-dl && cd /tmp/quran-dl
@@ -120,120 +116,98 @@ python3 -I tools/build_quran_assets.py /tmp/quran-dl assets/quran
 flutter test test/quran_assets_test.dart
 ```
 
-The converter pins the SHA-256 of the source files and refuses changed ones unless `--allow-new-version` is passed. After changing the data, bump `QuranRepository.dataVersion` in `lib/features/quran/data/quran_repository.dart` — existing installs then re-seed their database automatically on next launch (bookmarks are kept).
+The converter pins the SHA-256 of the source files and refuses changed ones
+unless `--allow-new-version` is passed. Then bump
+`QuranRepository.dataVersion`; installs re-seed on next launch and keep
+their bookmarks.
 
-### 2. Quran recitation audio
+`assets/catalog/catalog.json` lists what the app can stream or download
+(reciters, hadith collections, the athan), with each file's address and
+size. A download whose size differs is rejected. Downloads are stored under
+the data folder in `audio/<pack id>/` and resume after an interruption.
 
-Download full-surah MP3s from [quranicaudio.com](https://quranicaudio.com) or per-ayah files from [everyayah.com](https://everyayah.com):
+### Your own audio
 
-```bash
-# Example: download all surahs for Mishary Alafasy via wget
-mkdir -p ~/HalalAudio/Quran/MisharyAlafasy
-for i in $(seq -w 1 114); do
-  wget -q "https://download.quranicaudio.com/quran/mishaari_raashid_al_3afaasee/${i}.mp3" \
-       -O ~/HalalAudio/Quran/MisharyAlafasy/${i}.mp3
-done
-```
+Pick any folder in Library → **Scan Folder**. Sub-folder names set the type:
 
-#### In-app downloads (catalog)
-
-The app also ships a download catalog, `assets/catalog/catalog.json`, listing full-surah MP3s it can fetch on request (a Downloads screen is being added). Nothing is downloaded unless you ask for it; files are stored under the app's data folder in `audio/<pack id>/` and resume after an interruption.
-
-| Pack | Reciter | Source page |
-|---|---|---|
-| `qa-alafasy` | Mishari Rashid al-Afasy | [quranicaudio.com/quran/5](https://quranicaudio.com/quran/5) |
-| `qa-abdulbaset-murattal` | AbdulBaset AbdulSamad (Murattal) | [quranicaudio.com/quran/37](https://quranicaudio.com/quran/37) |
-| `qa-husary` | Mahmoud Khaleel Al-Husary | [quranicaudio.com/quran/16](https://quranicaudio.com/quran/16) |
-| `qa-minshawi` | Muhammad Siddiq al-Minshawi | [quranicaudio.com/quran/6](https://quranicaudio.com/quran/6) |
-| `qa-sudais` | Abdur-Rahman as-Sudais | [quranicaudio.com/quran/7](https://quranicaudio.com/quran/7) |
-
-**Attribution and terms.** All audio in the catalog is downloaded directly from [QuranicAudio.com](https://quranicaudio.com) (`download.quranicaudio.com`), whose [About page](https://quranicaudio.com/about) states: *"Mp3s on this site may be downloaded and used for personal use free of charge. However, you may not use these files for commercial purposes as many of these files have rules and regulations that prevent their sale except by the publishing companies."* The same note is stored in each pack's `licenceNote`. Every URL in the catalog was checked (HTTP 200, `audio/mpeg`) when the catalog was built on 2026-11-13; `sizeBytes` is the size the server reported then, and a download whose size differs is rejected.
-
-### 3. Arabic font (bundled)
-
-Quran text is rendered with **Amiri Quran** (`assets/fonts/AmiriQuran-Regular.ttf`, family `Amiri Quran` in `pubspec.yaml`), © 2010–2022 The Amiri Project Authors, from [github.com/google/fonts](https://github.com/google/fonts/tree/main/ofl/amiriquran) (upstream: [aliftype/amiri](https://github.com/aliftype/amiri)). It is licensed under the SIL Open Font License 1.1 — see `assets/fonts/AmiriQuran-OFL.txt`.
-
-### 4. Audio library folder structure
-
-Place audio files anywhere; the app lets you pick the root folder at runtime. The recommended layout maps to auto-detected track types:
-
-```
-~/HalalAudio/
-  Quran/
-    MisharyAlafasy/       ← artist name becomes "artist" field
-      001.mp3
-      002.mp3
-  Adhkar/
-    morning_playlist/
-  Nasheeds/
-  WhiteNoise/
-```
-
-Sub-folder detection rules:
-
-| Folder name contains | Detected type |
+| Folder name contains | Type |
 |---|---|
 | `quran` | Quran |
 | `adhkar`, `dhikr`, `azkar` | Adhkar |
-| `noise`, `ambient`, `white` | White Noise |
+| `noise`, `ambient`, `white` | White noise |
 | anything else | Nasheed |
 
-Open the app → Library tab → **Scan Folder** → select `~/HalalAudio`.
-
----
+The parent folder's name becomes the artist (for example
+`~/HalalAudio/Quran/MisharyAlafasy/001.mp3`).
 
 ## Keyboard shortcuts
 
 | Key | Action |
 |---|---|
 | `Space` | Play / pause |
-| `←` | Seek back 10 s |
-| `→` | Seek forward 10 s |
-| `N` | Next track |
-| `S` | Toggle shuffle |
-| `Ctrl+B` (`⌘B`) | Collapse / expand the sidebar |
+| `←` / `→` | Seek back / forward 10 s |
+| `N` / `P` | Next / previous track |
+| `S` / `R` | Shuffle / repeat |
+| `M` | Mute |
+| `Ctrl+B` | Collapse / expand the sidebar |
 | `Ctrl+K` / `Ctrl+F` | Quran search |
+| `?` | Show all shortcuts |
+| `Esc` | Close the top layer (search, queue, now playing) |
 
-Playback shortcuts are suppressed when a text field has focus.
+Playback shortcuts are off while a text field has focus.
 
-## Desktop window and tray
+## Window, tray and single instance
 
 - The window reopens at the size and position it had, per display, and
-  maximised if it was. If that display is gone it opens on one that is
-  connected, fitted to its screen. Minimum size 880 × 560.
+  maximised if it was. Minimum size 880 × 560.
 - Closing the window hides Deen Audio to the system tray while
-  **Settings → Desktop → Keep running in tray** is on (the default), so athan
-  and background recitation carry on. The tray menu has Show/Hide,
-  the current track, Play/Pause, Next, Previous and **Quit**, which really
-  quits. With the setting off, or on a desktop without a tray, closing quits.
-- The sidebar collapses to an icon rail (`Ctrl+B` or the « button) with a
-  mini player; the choice is remembered.
-- Only one copy runs (Linux and Windows): starting Deen Audio again shows
-  the window of the copy that is already running, which may be hidden in
-  the tray.
-
-**Developing with the app installed.** Debug and profile builds are left out
-of the one-copy rule, so `flutter run` starts even while an installed copy
-sits in the tray. Both copies then use the same data folder and database.
-A release build does the same when started with
-`DEEN_AUDIO_ALLOW_SECOND_INSTANCE=1` in its environment (for example
-`DEEN_AUDIO_ALLOW_SECOND_INSTANCE=1 flutter run --release`); otherwise quit
-the installed copy from its tray menu first.
-
----
+  **Settings → Desktop → Keep running in tray** is on (the default), so
+  athan and recitation carry on. The tray menu has Show/Hide, the current
+  track, Play/Pause, Next, Previous and **Quit**. With the setting off, or
+  on a desktop without a tray, closing quits.
+- **Only one copy runs.** Starting Deen Audio again shows the window of the
+  copy that is already running, which may be hidden in the tray.
+- Debug and profile builds are left out of that rule, so `flutter run`
+  starts while an installed copy sits in the tray; both then share one data
+  folder. A release build does the same with
+  `DEEN_AUDIO_ALLOW_SECOND_INSTANCE=1` in its environment.
 
 ## Data locations
 
 | Platform | Path |
 |---|---|
 | Linux | `~/.local/share/dev.neeorlab.deen_audio/` |
-| macOS | `~/Library/Containers/com.example.deenAudio/Data/Library/Application Support/com.example.deenAudio/` (sandboxed) |
 | Windows | `%APPDATA%\Deen Audio\Deen Audio\` |
+| Web app | the browser's storage for the app's site |
 
-Version 0.1.0 used `~/.local/share/com.example.deen_audio/` on Linux and `%APPDATA%\com.example\deen_audio\` on Windows. The first start of a newer version moves that folder to the path above (a rename, nothing is copied; a symlinked folder stays a symlink). If the move fails, the app says so and does not start on an empty database.
+**The app id changed after 0.1.0** (from `com.example.deen_audio` to
+`dev.neeorlab.deen_audio`). Version 0.1.0 kept its data in
+`~/.local/share/com.example.deen_audio/` on Linux and
+`%APPDATA%\com.example\deen_audio\` on Windows. The first start of a newer
+version moves that folder to the path above (a rename; nothing is copied,
+and a symlinked folder stays a symlink). If the move fails, the app says so
+and does not start on an empty database.
 
-A diagnostic log is kept in the `logs` subfolder (`deen_audio.log`, at most about 1 MB with one older file): startup steps and errors, with home-folder paths, e-mail addresses and tokens removed. **Settings → About → Open log folder** opens it, and the screen shown when the app cannot start names the folder. Attach it when reporting a problem. If the data folder cannot be found or written, the log goes to `deen_audio/logs` in the system temp folder instead.
+The folder holds the SQLite database `deen_audio.sqlite` (Quran text,
+library index, bookmarks, reading history, settings), downloaded files, and
+the log.
 
-Uninstalling on Windows removes the program only; this folder is kept, and the uninstaller says where it is.
+**Logs.** A diagnostic log is kept in the `logs` subfolder
+(`deen_audio.log`, about 1 MB at most, plus one older file): start-up steps
+and errors, with home-folder paths, email addresses and tokens removed. It
+never leaves your device unless you send it. **Settings → About → Open log
+folder** opens it, and the screen shown when the app cannot start names the
+folder. If the data folder cannot be written, the log goes to
+`deen_audio/logs` in the system temp folder.
 
-The SQLite database `deen_audio.sqlite` lives here and holds the Quran text, the library index, bookmarks, last-read position, the library folder and all settings. Files left by older versions (`deen_audio.isar` and the per-setting `.txt`/`.json` files) are deleted once, on the first launch of the SQLite build.
+Uninstalling on Windows removes the program only; the data folder is kept,
+and the uninstaller says where it is.
+
+## Contributing
+
+Read [CLAUDE.md](CLAUDE.md) for the architecture and coding rules. Report
+bugs and text errors as GitHub issues; report security problems privately
+([SECURITY.md](SECURITY.md)).
+
+This is a sadaqah jariyah project. No scholar or institution has reviewed or
+endorsed it.
