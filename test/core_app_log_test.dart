@@ -137,6 +137,27 @@ void main() {
       );
     });
 
+    // PRIVACY.md, README.md and SECURITY.md say exactly this; if redaction
+    // gets stronger, update those three files.
+    test('file names, paths outside the home folder and streamed addresses '
+        'stay', () {
+      expect(
+        AppLog.redact(
+          'Could not load /home/amina/HalalAudio/Quran/Alafasy/036.mp3: x',
+          homeFolders: const ['/home/amina'],
+        ),
+        'Could not load ~/HalalAudio/Quran/Alafasy/036.mp3: x',
+      );
+      const outside = r'Could not load E:\Audio\Nasheeds\track one.mp3: x';
+      expect(AppLog.redact(outside), outside);
+      const mounted = 'Could not load /mnt/media/Quran/002.mp3: x';
+      expect(AppLog.redact(mounted), mounted);
+      const stream =
+          'Could not load https://download.quranicaudio.com/quran/'
+          'mishaari_raashid_al_3afaasee/036.mp3: x';
+      expect(AppLog.redact(stream), stream);
+    });
+
     test('ordinary diagnostics are left alone', () {
       const line = 'startup: first frame (linux, audio backend ok)';
       expect(AppLog.redact(line), line);
