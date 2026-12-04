@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:deen_audio/features/hadith/data/hadeethenc_categories.dart';
@@ -143,6 +144,38 @@ void main() {
     expect(calls, 4, reason: 'one category, four tries; the other not started');
   });
 
+  test('a request that got no answer in time is cancelled before the next '
+      'try, not left running', () async {
+    final client = _SlowOnce();
+    final fetcher = HadeethEncCategoryFetcher(
+      client: client,
+      concurrency: 1,
+      timeout: const Duration(milliseconds: 30),
+      wait: (_) async {},
+    );
+    final (categories, _) = await fetcher.fetch(
+      collectionId: 'c',
+      knownIds: const {},
+    );
+    expect(categories, hasLength(2));
+    expect(client.cancelled, 1);
+  });
+
+  test('a failure below HTTP (TLS handshake, bad connection) is retried too',
+      () async {
+    var calls = 0;
+    final fetcher = fetcherFor((req) async {
+      // dart:io's HandshakeException is not a ClientException.
+      if (++calls <= 2) throw const _Handshake();
+      return _answer(req);
+    });
+    final (categories, _) = await fetcher.fetch(
+      collectionId: 'c',
+      knownIds: const {},
+    );
+    expect(categories, hasLength(2));
+  });
+
   test('a 404 is not retried', () async {
     var calls = 0;
     final fetcher = fetcherFor((_) async {
@@ -264,4 +297,27 @@ void main() {
       });
     });
   });
+}
+
+class _Handshake implements Exception {
+  const _Handshake();
+}
+
+/// Never answers the first request (until it is aborted); then answers like
+/// the recorded API.
+class _SlowOnce extends http.BaseClient {
+  var _first = true;
+  var cancelled = 0;
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    if (_first) {
+      _first = false;
+      await (request as http.Abortable).abortTrigger;
+      cancelled++;
+      throw http.RequestAbortedException(request.url);
+    }
+    final r = _answer(http.Request('GET', request.url));
+    return http.StreamedResponse(Stream.value(r.bodyBytes), r.statusCode);
+  }
 }

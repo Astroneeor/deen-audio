@@ -167,26 +167,36 @@ class HadeethEncCategoryFetcher {
     }
   }
 
-  /// GETs and decodes [path]. A timeout, a connection error, a 408, 425, 429
-  /// or 5xx is tried again (up to [attempts] in all) after a pause; other
-  /// statuses fail at once.
+  /// GETs and decodes [path]. No answer in [timeout] (the request is then
+  /// cancelled, not left running), a connection or TLS error, a 408, 425,
+  /// 429 or 5xx is tried again (up to [attempts] in all) after a pause;
+  /// other statuses and an answer that is not JSON fail at once.
   Future<Object?> _get(String path, Map<String, String> query) async {
     final uri = _base.resolve(path).replace(queryParameters: query);
     for (var attempt = 1; ; attempt++) {
       http.Response? res;
       Object error;
+      final abort = Completer<void>();
       try {
-        res = await _client.get(uri).timeout(timeout);
-        if (res.statusCode == 200)
+        res = await _client
+            .send(http.AbortableRequest('GET', uri, abortTrigger: abort.future))
+            .then(http.Response.fromStream)
+            .timeout(timeout);
+        if (res.statusCode == 200) {
           return jsonDecode(utf8.decode(res.bodyBytes));
+        }
         error = http.ClientException('HTTP ${res.statusCode}', uri);
         if (!_transient(res.statusCode)) throw error;
       } on TimeoutException {
+        abort.complete();
         error = http.ClientException(
           'No answer in ${timeout.inSeconds} s',
           uri,
         );
-      } on http.ClientException catch (e) {
+      } on FormatException {
+        rethrow;
+      } on Exception catch (e) {
+        // Also what dart:io throws below HTTP (TLS handshake, socket).
         if (res != null && !_transient(res.statusCode)) rethrow;
         error = e;
       }
