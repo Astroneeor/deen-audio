@@ -7,6 +7,7 @@ import '../../../core/models/content_pack.dart';
 import '../../../core/network/quran_foundation/qf_auth.dart';
 import '../../../core/network/quran_foundation/qf_client.dart';
 import '../../../core/network/quran_foundation/qf_config.dart';
+import '../../../core/platform/platform_capabilities.dart';
 import '../../../core/providers/foundation_providers.dart';
 import '../../downloads/providers/content_providers.dart';
 import '../../downloads/providers/download_providers.dart';
@@ -15,6 +16,15 @@ import '../data/qf/qf_content_sync.dart';
 
 /// Quran Foundation API settings from `--dart-define` (see [QfConfig]).
 final qfConfigProvider = Provider<QfConfig>((_) => QfConfig.fromEnvironment());
+
+/// Whether Quran.com content can be fetched in this build. A browser needs
+/// the owner's proxy: the token endpoint refuses cross-origin requests, and
+/// a client secret must never ship in JavaScript.
+final qfAvailableProvider = Provider<bool>((ref) {
+  final config = ref.watch(qfConfigProvider);
+  final web = ref.watch(platformCapabilitiesProvider).isWeb;
+  return config.isConfigured && (!web || config.viaProxy);
+});
 
 /// Access tokens for the Quran Foundation API (none through a proxy).
 final qfAuthProvider = Provider<QfAuth>(
@@ -116,7 +126,7 @@ final qfActionsProvider = StateNotifierProvider<QfActions, QfBusy>(
 /// the last sync is a week old, syncs them once in the background. Created
 /// once, so rebuilds that read it schedule nothing more.
 final qfWeeklySyncProvider = Provider<void>((ref) {
-  if (!ref.watch(qfConfigProvider).isConfigured) return;
+  if (!ref.watch(qfAvailableProvider)) return;
   final actions = ref.read(qfActionsProvider.notifier);
   final timer = Timer(const Duration(seconds: 5), actions.syncIfDue);
   ref.onDispose(timer.cancel);

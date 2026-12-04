@@ -72,8 +72,9 @@ class PlatformCapabilities {
   final bool canPickFiles;
 
   /// Large audio (recitation, athan) can be downloaded and kept. False on
-  /// web in this version: recitation is streamed there. Small content packs
-  /// (hadith, ayah timings) are stored on every platform.
+  /// web in this version, which has no recitation at all until the player
+  /// can stream it. Small content packs (hadith, ayah timings) are stored
+  /// on every platform.
   final bool canDownloadFiles;
 
   /// Notifications shown by the running app (athan, reminders).

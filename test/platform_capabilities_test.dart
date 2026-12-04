@@ -1,4 +1,6 @@
 // The platform seam: what each platform can do, and the screens that read it.
+import 'dart:convert';
+
 import 'package:deen_audio/core/database/app_database.dart';
 import 'package:deen_audio/core/notifications/alert_notifier.dart';
 import 'package:deen_audio/core/notifications/notification_providers.dart';
@@ -7,8 +9,10 @@ import 'package:deen_audio/core/platform/web_host.dart';
 import 'package:deen_audio/core/platform/web_host_scope.dart';
 import 'package:deen_audio/core/providers/foundation_providers.dart';
 import 'package:deen_audio/core/sync/auth_session.dart';
+import 'package:deen_audio/features/downloads/data/catalog.dart';
 import 'package:deen_audio/features/library/data/library_scanner.dart';
 import 'package:deen_audio/features/library/providers/library_providers.dart';
+import 'package:deen_audio/features/library/ui/library_empty_state.dart';
 import 'package:deen_audio/features/settings/providers/settings_providers.dart';
 import 'package:deen_audio/features/settings/ui/settings_screen.dart';
 import 'package:flutter/material.dart';
@@ -27,6 +31,39 @@ class _FakeScanner implements LibraryScanner {
 }
 
 const _phone = PlatformCapabilities.web(keyboard: false);
+
+Map<String, Object?> _hadithPack(String id, String title, String format) => {
+  'id': id,
+  'kind': 'hadithCollection',
+  'title': title,
+  'sourceName': 'Example Source',
+  'sourceUrl': 'https://example.com/$id',
+  'version': '1.0.0',
+  'attribution': 'Example Source',
+  'language': 'ar',
+  'format': format,
+  'files': [
+    {
+      'id': '$id-file',
+      'title': 'Texts',
+      'url': 'https://example.com/$id.dat',
+      'sizeBytes': 8,
+      'fileName': '$id.dat',
+    },
+  ],
+};
+
+/// One pack a browser can fetch and one it cannot (HadeethEnc's CSV host
+/// sends no cross-origin header).
+final _hadithCatalog = Catalog.parse(
+  jsonEncode({
+    'version': 1,
+    'packs': [
+      _hadithPack('enc', 'Translated Encyclopedia', 'hadeethenc-csv'),
+      _hadithPack('ara', 'Arabic Collection', 'fawaz-edition'),
+    ],
+  }),
+);
 
 Future<void> _pumpSettings(
   WidgetTester tester,
@@ -171,19 +208,73 @@ void main() {
   });
 
   group('Downloads', () {
-    testWidgets('web: recitation is streamed, so no reciter packs to download; '
-        'hadith packs are still offered', (tester) async {
+    testWidgets('web: no reciter packs, and no promise of streaming', (
+      tester,
+    ) async {
       await pumpDownloadsScreen(
         tester,
         overrides: [platformCapabilitiesProvider.overrideWithValue(_phone)],
       );
       expect(find.text('Test Reciter'), findsNothing);
       expect(find.text('Download all'), findsNothing);
-      expect(find.textContaining('streamed'), findsOneWidget);
+      expect(find.textContaining('streamed'), findsNothing);
+      expect(
+        find.textContaining('not available in the web app yet'),
+        findsOneWidget,
+      );
+    });
 
+    testWidgets('web: a hadith pack whose host refuses browsers is left out', (
+      tester,
+    ) async {
+      await pumpDownloadsScreen(
+        tester,
+        catalog: _hadithCatalog,
+        overrides: [platformCapabilitiesProvider.overrideWithValue(_phone)],
+      );
       await tester.tap(find.text('Hadith'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('streamed'), findsNothing);
+      expect(find.text('Arabic Collection'), findsOneWidget);
+      expect(find.text('Translated Encyclopedia'), findsNothing);
+    });
+
+    testWidgets('desktop: every hadith pack is offered', (tester) async {
+      await pumpDownloadsScreen(tester, catalog: _hadithCatalog);
+      await tester.tap(find.text('Hadith'));
+      await tester.pumpAndSettle();
+      expect(find.text('Arabic Collection'), findsOneWidget);
+      expect(find.text('Translated Encyclopedia'), findsOneWidget);
+    });
+  });
+
+  group('Library', () {
+    Future<void> pumpEmpty(WidgetTester tester, PlatformCapabilities caps) =>
+        tester.pumpWidget(
+          ProviderScope(
+            overrides: [platformCapabilitiesProvider.overrideWithValue(caps)],
+            child: const MaterialApp(
+              home: Scaffold(body: LibraryEmptyState(isScanning: false)),
+            ),
+          ),
+        );
+
+    testWidgets('web: the empty library does not promise playback', (
+      tester,
+    ) async {
+      await pumpEmpty(tester, _phone);
+      expect(find.textContaining('you play'), findsNothing);
+      expect(
+        find.textContaining('not available in the web app yet'),
+        findsOneWidget,
+      );
+      expect(find.text('Choose a folder'), findsNothing);
+      expect(find.text('Browse downloads'), findsNothing);
+    });
+
+    testWidgets('desktop: folder and downloads are offered', (tester) async {
+      await pumpEmpty(tester, PlatformCapabilities.desktop);
+      expect(find.text('Choose a folder'), findsOneWidget);
+      expect(find.text('Browse downloads'), findsOneWidget);
     });
   });
 

@@ -19,12 +19,14 @@ class DownloadsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final catalog = ref.watch(catalogProvider);
-    // Large audio is not kept in the web app (it streams recitation); the
-    // small imported packs (hadith) are.
-    final audio = ref.watch(platformCapabilitiesProvider).canDownloadFiles;
-    const streamed =
-        'Recitation is streamed in the web app. Keeping it for offline '
-        'listening is not available here yet.';
+    // Large audio is not kept in the web app, and nothing there plays
+    // recitation from the network yet; the small imported packs (hadith)
+    // are kept, where the browser is allowed to fetch them.
+    final caps = ref.watch(platformCapabilitiesProvider);
+    final audio = caps.canDownloadFiles;
+    const noAudio =
+        'Recitation is not available in the web app yet. Use the desktop '
+        'app to download and listen.';
 
     return DefaultTabController(
       length: 4,
@@ -53,7 +55,7 @@ class DownloadsScreen extends ConsumerWidget {
                 children: [
                   _Shelf(
                     packs: audio ? _ofKind(c, PackKind.quranReciter) : const [],
-                    emptyHint: audio ? null : streamed,
+                    emptyHint: audio ? null : noAudio,
                   ),
                   _Shelf(
                     packs: audio ? _ofKind(c, PackKind.adhkarScans) : const [],
@@ -61,7 +63,12 @@ class DownloadsScreen extends ConsumerWidget {
                         'Adhkar scans will appear here once a source is '
                         'available.',
                   ),
-                  _Shelf(packs: _ofKind(c, PackKind.hadithCollection)),
+                  _Shelf(
+                    packs: [
+                      for (final p in _ofKind(c, PackKind.hadithCollection))
+                        if (!caps.isWeb || p.fetchableInBrowser) p,
+                    ],
+                  ),
                   const QfShelf(),
                 ],
               ),

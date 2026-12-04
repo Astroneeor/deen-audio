@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/quran_foundation/qf_models.dart';
+import '../../../core/platform/platform_capabilities.dart';
 import '../../../core/theme/sakina_tokens.dart';
 import '../../quran/data/qf/qf_content_sync.dart';
 import '../../quran/providers/qf_providers.dart';
@@ -17,15 +18,19 @@ class QfShelf extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final sk = context.sk;
     final small = TextStyle(fontSize: SakinaType.xs, color: sk.textMuted);
-    if (!ref.watch(qfConfigProvider).isConfigured) {
+    if (!ref.watch(qfAvailableProvider)) {
+      final web = ref.watch(platformCapabilitiesProvider).isWeb;
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(SakinaShape.space6),
           child: Text(
-            'Quran.com downloads need Quran Foundation API access, which '
-            'this build was made without.\nFor development, run with '
-            '--dart-define=QF_CLIENT_ID=… and QF_CLIENT_SECRET=… '
-            '(or QF_PROXY_URL=…).',
+            web
+                ? 'Quran.com translations and tafsir are not available in '
+                      'the web app yet.'
+                : 'Quran.com downloads need Quran Foundation API access, which '
+                      'this build was made without.\nFor development, run with '
+                      '--dart-define=QF_CLIENT_ID=… and QF_CLIENT_SECRET=… '
+                      '(or QF_PROXY_URL=…).',
             textAlign: TextAlign.center,
             style: TextStyle(color: sk.textMuted),
           ),
