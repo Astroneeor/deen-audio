@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/audio/audio_player_service.dart';
+import '../../../core/audio/playback_error.dart';
 import '../../../core/models/surah.dart';
 import '../../../core/models/track.dart';
 import '../../adhkar/data/adhkar_repository.dart';
@@ -10,6 +11,8 @@ import '../../prayer/providers/prayer_providers.dart';
 import '../../quran/providers/quran_providers.dart';
 import '../../reading/providers/reading_providers.dart';
 import '../../quran/providers/quran_search_providers.dart';
+import '../../recitation/data/recitation_finder.dart';
+import '../../recitation/providers/reciter_providers.dart';
 import '../data/home_time.dart';
 
 /// Which adhkar Home offers now (morning until Dhuhr, then evening).
@@ -36,6 +39,31 @@ final homeLastPlayedProvider = Provider<Track?>((ref) {
   return recent.isEmpty ? null : recent.first;
 });
 
+/// What Home offers before anything has been played: Al-Faatiha by the
+/// preferred reciter, streamed unless it is on this device, with the
+/// reciter's following surahs queued behind it. Null while the catalog is
+/// loading, or when there is no reciter to offer.
+final homeStarterProvider = Provider<SurahRecitation?>((ref) {
+  final reciter = ref.watch(preferredReciterProvider);
+  if (reciter == null) return null;
+  final rec = findRecitation(
+    tracks: ref.watch(recitationTracksProvider),
+    catalog: ref.watch(recitationCatalogProvider),
+    reciter: reciter,
+    surah: 1,
+  );
+  return rec.isAvailable ? rec : null;
+});
+
+/// Whether the last thing the player tried was a stream it could not open
+/// or keep (offline, most likely), so Home can say so in place.
+final homeStreamTroubleProvider = Provider<bool>((ref) {
+  final error = ref.watch(playbackErrorProvider).valueOrNull;
+  return error != null &&
+      (error.kind == PlaybackErrorKind.cannotStream ||
+          (error.kind == PlaybackErrorKind.stopped && error.remote));
+});
+
 /// What Home's cards do (UI calls these; navigation stays in the UI).
 class HomeActions {
   HomeActions(this._ref);
@@ -54,6 +82,20 @@ class HomeActions {
     final svc = _ref.read(audioPlayerServiceProvider);
     at < 0 ? svc.playTrack(track) : svc.playQueue(album, startIndex: at);
   }
+
+  /// Plays [homeStarterProvider]: Al-Faatiha, then onward through the
+  /// reciter's surahs. Does nothing when there is no starter.
+  void listenNow() {
+    final rec = _ref.read(homeStarterProvider);
+    if (rec == null) return;
+    _ref
+        .read(audioPlayerServiceProvider)
+        .playQueue(rec.queue, startIndex: rec.index);
+  }
+
+  /// Makes [reciter] the default reciter (Home's "Change reciter").
+  void chooseReciter(String reciter) =>
+      _ref.read(defaultReciterProvider.notifier).set(reciter);
 
   /// Opens the reader at [surah]:[ayah] (ayah at the top).
   void continueReading(int surah, int ayah) {

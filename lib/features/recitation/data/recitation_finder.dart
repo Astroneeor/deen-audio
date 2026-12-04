@@ -68,6 +68,14 @@ List<String> reciterNames(List<Track> tracks, Catalog? catalog) {
     ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
 }
 
+/// The reciter offered when the user has chosen none and has no recitation
+/// on this device: the catalog's first reciter pack (the catalog lists its
+/// default first).
+String? catalogDefaultReciter(Catalog? catalog) => catalog?.packs
+    .where((p) => p.kind == PackKind.quranReciter)
+    .firstOrNull
+    ?.title;
+
 /// Surah numbers [reciter] has a playable track for.
 Set<int> availableSurahs(List<Track> tracks, String reciter) => {
   for (final t in tracks)

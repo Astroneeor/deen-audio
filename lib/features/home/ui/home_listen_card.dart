@@ -1,0 +1,127 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../app/router.dart';
+import '../../../core/theme/sakina_tokens.dart';
+import '../../prayer/providers/prayer_providers.dart';
+import '../../recitation/providers/reciter_providers.dart';
+import '../data/home_time.dart';
+import '../providers/home_providers.dart';
+import 'home_card.dart';
+
+/// Home's listening card. Once something has been played it continues it;
+/// before that it offers one action, "Listen now": Al-Faatiha and onward by
+/// the default reciter, streamed, with nothing to download or set up first.
+class HomeListenCard extends ConsumerWidget {
+  const HomeListenCard({super.key});
+
+  static const _icon = Icons.headphones_outlined;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final actions = ref.read(homeActionsProvider);
+    final played = ref.watch(homeLastPlayedProvider);
+    if (played != null) {
+      final now = ref.watch(clockProvider)();
+      return HomeCard(
+        label: 'Continue listening',
+        icon: _icon,
+        title: played.title,
+        detail: [
+          if (played.artist != null) played.artist!,
+          formatAgo(played.lastPlayed!, now.toUtc()),
+        ].join(' · '),
+        action: 'Play',
+        onTap: () => actions.continueListening(played),
+      );
+    }
+
+    final starter = ref.watch(homeStarterProvider);
+    if (starter == null) {
+      // No catalog (still loading, or it failed) and no audio of the user's.
+      return HomeCard(
+        label: 'Start listening',
+        icon: _icon,
+        title: 'Nothing played yet',
+        detail: 'Add your audio in the Library',
+        action: 'Open Library',
+        onTap: () => context.go(AppRoutes.library),
+      );
+    }
+    final offline = starter.streaming && ref.watch(homeStreamTroubleProvider);
+    return HomeCard(
+      label: 'Start listening',
+      icon: _icon,
+      title: 'Al-Faatiha',
+      detail: offline
+          ? "Couldn't reach the recitation. It streams, so it needs a "
+                'connection.'
+          : starter.reciter,
+      detailMaxLines: offline ? 2 : 1,
+      footnote: const _ChangeReciter(),
+      action: offline ? 'Try again' : 'Listen now',
+      onTap: actions.listenNow,
+    );
+  }
+}
+
+/// "Change reciter": a quiet link that lists the reciters; the pick becomes
+/// the default reciter (the same setting as in Settings).
+class _ChangeReciter extends ConsumerWidget {
+  const _ChangeReciter();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final sk = context.sk;
+    final choices = ref.watch(reciterChoicesProvider);
+    final current = ref.watch(preferredReciterProvider);
+    if (choices.length < 2) return const SizedBox.shrink();
+    return PopupMenuButton<String>(
+      tooltip: 'Choose who recites',
+      position: PopupMenuPosition.under,
+      color: sk.raised,
+      shape: RoundedRectangleBorder(
+        borderRadius: SakinaShape.radius,
+        side: BorderSide(color: sk.rule),
+      ),
+      onSelected: ref.read(homeActionsProvider).chooseReciter,
+      itemBuilder: (_) => [
+        for (final r in choices)
+          PopupMenuItem(
+            value: r,
+            height: 40,
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 22,
+                  child: r == current
+                      ? Icon(Icons.check, size: 16, color: sk.accentText)
+                      : null,
+                ),
+                Flexible(
+                  child: Text(
+                    r,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 13, color: sk.text),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Text(
+          'Change reciter',
+          style: TextStyle(
+            fontSize: SakinaType.xs,
+            color: sk.textMuted,
+            decoration: TextDecoration.underline,
+            decorationColor: sk.textMuted,
+          ),
+        ),
+      ),
+    );
+  }
+}

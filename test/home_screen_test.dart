@@ -5,11 +5,14 @@ import 'package:deen_audio/core/models/surah.dart';
 import 'package:deen_audio/core/models/track.dart';
 import 'package:deen_audio/features/adhkar/data/adhkar_repository.dart';
 import 'package:deen_audio/features/adhkar/providers/adhkar_providers.dart';
+import 'package:deen_audio/features/downloads/data/catalog.dart';
+import 'package:deen_audio/features/downloads/providers/download_providers.dart';
 import 'package:deen_audio/features/home/ui/home_screen.dart';
 import 'package:deen_audio/features/library/providers/library_providers.dart';
 import 'package:deen_audio/features/prayer/providers/prayer_providers.dart';
 import 'package:deen_audio/features/quran/providers/quran_providers.dart';
 import 'package:deen_audio/features/quran/providers/quran_search_providers.dart';
+import 'package:deen_audio/features/updates/providers/update_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -62,6 +65,8 @@ Future<(ProviderContainer, _Svc, GoRouter)> _pump(
   final container = ProviderContainer(
     overrides: [
       audioPlayerServiceProvider.overrideWithValue(svc),
+      catalogProvider.overrideWith((ref) async => Catalog(const [])),
+      updateCheckerProvider.overrideWithValue(null),
       currentTrackProvider.overrideWith(
         (ref) => Stream<MediaItem?>.value(null),
       ),
@@ -153,14 +158,25 @@ void main() {
     expect(c.read(selectedChapterIdProvider), HisnBook.morningEveningId);
   });
 
-  testWidgets('with nothing played, Home points to the Library', (
-    tester,
-  ) async {
-    await _pump(tester, tracks: [_t(1, 'A')]);
+  testWidgets('with nothing played and no reciter to offer, Home points to '
+      'the Library, with no empty section below', (tester) async {
+    await _pump(tester, tracks: const []);
     expect(find.text('Nothing played yet'), findsOneWidget);
-    expect(find.text('What you play shows up here.'), findsOneWidget);
+    expect(find.text('Recently played'), findsNothing);
+    expect(find.text('What you play shows up here.'), findsNothing);
     await tester.tap(find.text('Open Library'));
     await tester.pumpAndSettle();
     expect(find.text('page ${AppRoutes.library}'), findsOneWidget);
+  });
+
+  testWidgets('with audio on this device but nothing played, Listen now '
+      'starts that reciter at Al-Faatiha', (tester) async {
+    final (_, svc, _) = await _pump(
+      tester,
+      tracks: [_t(2, 'A'), _t(1, 'A'), _t(1, 'B')],
+    );
+    expect(find.text('Al-Faatiha'), findsOneWidget);
+    await tester.tap(find.text('Listen now'));
+    expect(svc.calls, ['Surah 1,Surah 2 @0']);
   });
 }
