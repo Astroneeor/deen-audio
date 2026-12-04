@@ -14,9 +14,12 @@ import 'hifz_dialog.dart';
 /// open surah's recitation has no ayah timings. [compact] (a narrow reader
 /// header) shows a running loop as one icon, its details in the tooltip.
 class HifzControls extends ConsumerWidget {
-  const HifzControls({super.key, this.compact = false});
+  const HifzControls({super.key, this.compact = false, this.touch = false});
 
   final bool compact;
+
+  /// 44 px buttons, worded for a finger (the phone reader).
+  final bool touch;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -25,7 +28,12 @@ class HifzControls extends ConsumerWidget {
     if (timings == null || timings.spans.isEmpty) return const SizedBox();
     final hifz = ref.read(hifzControllerProvider.notifier);
     if (loop != null) {
-      return _ActiveLoop(loop: loop, onStop: hifz.stop, compact: compact);
+      return _ActiveLoop(
+        loop: loop,
+        onStop: hifz.stop,
+        compact: compact,
+        touch: touch,
+      );
     }
 
     final ayahs = [for (final s in timings.spans) s.ayah];
@@ -33,6 +41,7 @@ class HifzControls extends ConsumerWidget {
       builder: (context) => PlayerButton(
         tooltip: 'Repeat for memorising',
         icon: Icons.repeat_on_outlined,
+        size: touch ? 44 : 32,
         onPressed: () async {
           final ayah = ref.read(recitingAyahProvider) ?? ayahs.first;
           final picked = await showPlayerMenu<int>(context, [
@@ -82,11 +91,12 @@ class _ActiveLoop extends StatelessWidget {
     required this.loop,
     required this.onStop,
     this.compact = false,
+    this.touch = false,
   });
 
   final HifzLoop loop;
   final VoidCallback onStop;
-  final bool compact;
+  final bool compact, touch;
 
   @override
   Widget build(BuildContext context) {
@@ -107,10 +117,11 @@ class _ActiveLoop extends StatelessWidget {
       return DecoratedBox(
         decoration: frame,
         child: PlayerButton(
-          tooltip: 'Repeating $what · $count. Click to stop',
+          tooltip:
+              'Repeating $what · $count. ${touch ? 'Tap' : 'Click'} to stop',
           icon: Icons.repeat_on_rounded,
           iconSize: 16,
-          size: 30,
+          size: touch ? 44 : 30,
           active: true,
           onPressed: onStop,
         ),

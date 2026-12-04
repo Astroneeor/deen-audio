@@ -4,13 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/models/ayah.dart';
 import '../../../../core/theme/app_fonts.dart';
 import '../../../../core/theme/sakina_tokens.dart';
+import '../../../../shared/layout/compact_layout.dart';
 import '../../../../shared/widgets/sakina_glow.dart';
 import '../../data/qf/qf_html.dart';
 import '../../providers/qf_reader_providers.dart';
 
 /// An ayah's Arabic text (rtl, Amiri Quran, never altered). With a
-/// word-by-word set on and one gloss per word, hovering a word shows its
-/// gloss; otherwise it is plain text. It glows (the Sakina halo) while
+/// word-by-word set on and one gloss per word, hovering a word (tapping
+/// it, on a phone) shows its gloss; otherwise it is plain text. It glows (the Sakina halo) while
 /// [glowing] or inside a lit [SakinaGlowScope] (an ayah reached from search).
 class AyahArabicText extends ConsumerWidget {
   const AyahArabicText({
@@ -76,6 +77,10 @@ class AyahArabicText extends ConsumerWidget {
                         child: Tooltip(
                           message: qfPlainText(glosses[i++]),
                           waitDuration: const Duration(milliseconds: 150),
+                          // A phone has no pointer to hover with.
+                          triggerMode: context.isCompact
+                              ? TooltipTriggerMode.tap
+                              : null,
                           child: Text(text, style: style),
                         ),
                       )

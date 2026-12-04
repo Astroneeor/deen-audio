@@ -8,8 +8,10 @@ import '../../../../core/platform/platform_capabilities.dart';
 import '../../../../core/theme/sakina_tokens.dart';
 import '../../../../shared/layout/compact_layout.dart';
 import '../../../../shared/widgets/compact/compact_top_bar.dart';
+import '../../../../shared/widgets/route_mirror.dart';
 import '../../../hadith/ui/hadith_search_section.dart';
 import '../../../now_playing/providers/now_playing_providers.dart';
+import '../../providers/quran_pane.dart';
 import '../../providers/quran_search_providers.dart';
 import 'quran_search_panel.dart';
 
@@ -28,13 +30,14 @@ Future<void> showQuranSearch(BuildContext context) {
         ref
             .read(quranSearchActionsProvider)
             .openAyah(hit.surahNumber, hit.ayahNumber);
-        router.go(AppRoutes.quran);
+        ref.read(quranPaneProvider.notifier).showReader();
+        goToTab(router, AppRoutes.quran);
       },
       onOpenHadith: (hadith) {
         Navigator.of(dialogContext).pop();
         ref.read(nowPlayingOpenProvider.notifier).state = false;
         openHadithFromSearch(ref, hadith);
-        router.go(AppRoutes.hadith);
+        goToTab(router, AppRoutes.hadith);
       },
     ),
   );

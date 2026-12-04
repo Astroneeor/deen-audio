@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_fonts.dart';
 import '../../../core/theme/sakina_tokens.dart';
+import '../../../shared/layout/compact_layout.dart';
 import '../../../shared/widgets/shimmer_box.dart';
 import '../../reading/providers/reading_providers.dart';
 import '../providers/bookmark_providers.dart';
@@ -21,11 +22,14 @@ class BookmarksView extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(32, 24, 32, 16),
-          child: Text('Bookmarks', style: context.display(SakinaType.xl)),
-        ),
-        Divider(height: 1, color: sk.rule),
+        // A phone has the title in its top bar.
+        if (!context.isCompact) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(32, 24, 32, 16),
+            child: Text('Bookmarks', style: context.display(SakinaType.xl)),
+          ),
+          Divider(height: 1, color: sk.rule),
+        ],
         Expanded(
           child: entries.when(
             skipLoadingOnReload: true,
@@ -70,6 +74,65 @@ class _BookmarkRow extends ConsumerWidget {
       ref.read(quranPaneProvider.notifier).showReader();
     }
 
+    final where = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          name,
+          style: TextStyle(
+            color: sk.text,
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        Text(
+          'Ayah ${b.ayahNumber}',
+          style: TextStyle(color: sk.brassText, fontSize: 12),
+        ),
+      ],
+    );
+    final arabic = Text(
+      entry.ayah?.arabicText ?? '',
+      textDirection: TextDirection.rtl,
+      textAlign: TextAlign.right,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        fontFamily: AppFonts.quranText,
+        fontSize: context.isCompact ? 24 : 22,
+        height: 1.8,
+        color: sk.text,
+      ),
+    );
+    final remove = IconButton(
+      tooltip: 'Remove bookmark',
+      icon: const Icon(Icons.bookmark, size: 18),
+      color: sk.brassText,
+      onPressed: () => ref
+          .read(quranRepositoryProvider)
+          .toggleBookmark(b.surahNumber, b.ayahNumber),
+    );
+    if (context.isCompact) {
+      // Where it is and the remove button, then the ayah at full width.
+      return InkWell(
+        onTap: open,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 4, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(child: where),
+                  remove,
+                ],
+              ),
+              Padding(padding: const EdgeInsets.only(right: 12), child: arabic),
+            ],
+          ),
+        ),
+      );
+    }
     return InkWell(
       onTap: open,
       child: Padding(
@@ -77,50 +140,10 @@ class _BookmarkRow extends ConsumerWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(
-              width: 150,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    name,
-                    style: TextStyle(
-                      color: sk.text,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  Text(
-                    'Ayah ${b.ayahNumber}',
-                    style: TextStyle(color: sk.brassText, fontSize: 12),
-                  ),
-                ],
-              ),
-            ),
+            SizedBox(width: 150, child: where),
             const SizedBox(width: SakinaShape.space4),
-            Expanded(
-              child: Text(
-                entry.ayah?.arabicText ?? '',
-                textDirection: TextDirection.rtl,
-                textAlign: TextAlign.right,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontFamily: AppFonts.quranText,
-                  fontSize: 22,
-                  height: 1.8,
-                  color: sk.text,
-                ),
-              ),
-            ),
-            IconButton(
-              tooltip: 'Remove bookmark',
-              icon: const Icon(Icons.bookmark, size: 18),
-              color: sk.brassText,
-              onPressed: () => ref
-                  .read(quranRepositoryProvider)
-                  .toggleBookmark(b.surahNumber, b.ayahNumber),
-            ),
+            Expanded(child: arabic),
+            remove,
           ],
         ),
       ),
@@ -141,9 +164,13 @@ class _Empty extends StatelessWidget {
           const SizedBox(height: SakinaShape.space4),
           Text('No bookmarks yet', style: context.display(20)),
           const SizedBox(height: SakinaShape.space2),
-          Text(
-            'Use the bookmark beside any ayah to keep your place.',
-            style: TextStyle(color: context.sk.textMuted, fontSize: 13),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: SakinaShape.space4),
+            child: Text(
+              'Use the bookmark beside any ayah to keep your place.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: context.sk.textMuted, fontSize: 13),
+            ),
           ),
         ],
       ),
@@ -161,11 +188,12 @@ class _Skeleton extends StatelessWidget {
       physics: const NeverScrollableScrollPhysics(),
       children: [
         for (var i = 0; i < 5; i++) ...[
-          const Row(
+          Row(
             children: [
-              ShimmerBox(width: 120, height: 14),
-              Spacer(),
-              ShimmerBox(width: 320, height: 24),
+              const ShimmerBox(width: 120, height: 14),
+              const Spacer(),
+              // Narrower in a phone window.
+              ShimmerBox(width: context.isCompact ? 100 : 320, height: 24),
             ],
           ),
           const SizedBox(height: 28),

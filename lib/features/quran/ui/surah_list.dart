@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/sakina_tokens.dart';
 import '../../../core/theme/app_fonts.dart';
+import '../../../shared/layout/compact_layout.dart';
 import '../../../shared/widgets/shimmer_box.dart';
 import '../../reading/providers/reading_providers.dart';
 import '../../../shared/widgets/context_menu.dart';
@@ -24,12 +25,14 @@ class SurahList extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Header
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
-          child: Text('Surahs', style: context.display(18)),
-        ),
-        Divider(height: 1, color: context.sk.rule),
+        // Header (the phone's top bar already names the page)
+        if (!context.isCompact) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
+            child: Text('Surahs', style: context.display(18)),
+          ),
+          Divider(height: 1, color: context.sk.rule),
+        ],
 
         // List
         Expanded(

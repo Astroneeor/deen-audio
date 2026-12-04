@@ -66,15 +66,21 @@ final _cases = <_Case>[
   _case('library empty', AppRoutes.library, empty: true),
   _case('playlists', AppRoutes.playlists),
   _case('playlists empty', AppRoutes.playlists, empty: true),
+  // The surah list; the reader is a page under it.
   _case('quran', AppRoutes.quran),
+  _case('quran reader', AppRoutes.surah(1)),
   _case(
     'quran reciting',
-    AppRoutes.quran,
+    AppRoutes.surah(1),
     rec: RenderRec.reciting,
     np: RenderNp.quran,
     extra: renderPlayerExtras,
   ),
-  _case('quran not downloaded', AppRoutes.quran, rec: RenderRec.notDownloaded),
+  _case(
+    'quran not downloaded',
+    AppRoutes.surah(1),
+    rec: RenderRec.notDownloaded,
+  ),
   _case(
     'quran progress',
     AppRoutes.quran,
@@ -109,34 +115,6 @@ const _stillOverflows = <String, String>{
       'playlists/ui/playlist_detail.dart:56 right 275px; playlists/ui/playlist_detail.dart:188 right 61px; library/ui/track_list_tile.dart:80 right 163px',
   'playlists empty @ 320x568':
       'playlists/ui/playlists_screen.dart:209 right 7px; playlists/ui/playlists_screen.dart:197 bottom 193px',
-  'quran @ 390x844':
-      'quran/ui/ayah_reader_header.dart:101 right 15px; quran/ui/ayah_tile.dart:66 right 26px',
-  'quran @ 360x740':
-      'quran/ui/ayah_reader_header.dart:101 right 45px; quran/ui/ayah_tile.dart:66 right 56px',
-  'quran @ 320x568': 'quran/ui/ayah_reader_header.dart:101 right 85px',
-  'quran reciting @ 390x844':
-      'quran/ui/ayah_reader_header.dart:101 right 15px; quran/ui/ayah_tile.dart:66 right 26px',
-  'quran reciting @ 360x740':
-      'quran/ui/ayah_reader_header.dart:101 right 45px; quran/ui/ayah_tile.dart:66 right 56px',
-  'quran reciting @ 320x568': 'quran/ui/ayah_reader_header.dart:101 right 85px',
-  'quran not downloaded @ 390x844':
-      'quran/ui/ayah_reader_header.dart:101 right 15px; recitation/ui/recitation_notice_strip.dart:127 right 77px; quran/ui/ayah_reader.dart:180 bottom 349px',
-  'quran not downloaded @ 360x740':
-      'quran/ui/ayah_reader_header.dart:101 right 45px; recitation/ui/recitation_notice_strip.dart:127 right 107px; quran/ui/ayah_reader.dart:180 bottom 450px',
-  'quran not downloaded @ 320x568':
-      'quran/ui/ayah_reader_header.dart:101 right 85px; recitation/ui/recitation_notice_strip.dart:127 right 147px; quran/ui/ayah_reader.dart:180 bottom 617px',
-  'quran progress @ 390x844':
-      'quran/ui/ayah_reader_header.dart:101 right 15px; quran/ui/ayah_tile.dart:66 right 26px; reading/ui/reading_progress_view.dart:47 right 76px; reading/ui/reading_progress_view.dart:128 right 102px; reading/ui/reading_progress_cards.dart:62 right 105px',
-  'quran progress @ 360x740':
-      'quran/ui/ayah_reader_header.dart:101 right 45px; quran/ui/ayah_tile.dart:66 right 56px; reading/ui/reading_progress_view.dart:47 right 106px',
-  'quran progress @ 320x568':
-      'quran/ui/ayah_reader_header.dart:101 right 85px; reading/ui/reading_progress_view.dart:47 right 146px',
-  'quran bookmarks @ 390x844':
-      'quran/ui/ayah_reader_header.dart:101 right 15px; quran/ui/ayah_tile.dart:66 right 26px; quran/ui/bookmarks_view.dart:77 right 137px',
-  'quran bookmarks @ 360x740':
-      'quran/ui/ayah_reader_header.dart:101 right 45px; quran/ui/ayah_tile.dart:66 right 56px; quran/ui/bookmarks_view.dart:77 right 167px',
-  'quran bookmarks @ 320x568':
-      'quran/ui/ayah_reader_header.dart:101 right 85px; quran/ui/bookmarks_view.dart:77 right 207px',
   'hadith open @ 390x844':
       'hadith/ui/hadith_list_view.dart:74 right 7px; hadith/ui/hadith_detail_view.dart:41 right 219px',
   'hadith open @ 360x740': 'hadith/ui/hadith_list_view.dart:74 right 37px',

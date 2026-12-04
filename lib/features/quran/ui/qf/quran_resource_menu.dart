@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/router.dart';
 import '../../../../core/models/content_pack.dart';
 import '../../../../core/theme/sakina_tokens.dart';
+import '../../../../shared/layout/compact_layout.dart';
 import '../../data/qf/qf_content_sync.dart';
 import '../../providers/qf_providers.dart';
 import '../../providers/qf_reader_providers.dart';
@@ -111,7 +112,9 @@ class QuranResourceMenu extends ConsumerWidget {
           ),
         if (wordSets.isNotEmpty) ...[
           const PopupMenuDivider(),
-          heading('WORD BY WORD (HOVER)'),
+          heading(
+            context.isCompact ? 'WORD BY WORD (TAP)' : 'WORD BY WORD (HOVER)',
+          ),
           item(const _Words(null), 'Off', words == null),
           for (final p in wordSets)
             item(_Words(_id(p)), p.title, p.id == words?.id),

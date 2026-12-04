@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/models/ayah.dart';
 import '../../../core/theme/sakina_tokens.dart';
+import '../../../shared/layout/compact_layout.dart';
 import '../../../shared/widgets/shimmer_box.dart';
 import '../../recitation/providers/recitation_providers.dart';
 import '../providers/quran_providers.dart';
@@ -46,6 +47,8 @@ class AyahList extends ConsumerWidget {
         ref.watch(recitationPlaybackProvider).loaded &&
         ref.watch(surahTimingsProvider).valueOrNull != null;
 
+    final compact = context.isCompact;
+
     bool onMetrics(ScrollMetricsNotification n) {
       if (n.depth == 0) onScrolled();
       return false;
@@ -69,7 +72,9 @@ class AyahList extends ConsumerWidget {
           registry: registry,
           child: ListView.separated(
             controller: controller,
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
+            padding: compact
+                ? const EdgeInsets.symmetric(horizontal: 8, vertical: 12)
+                : const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
             itemCount: ayahs.length,
             separatorBuilder: (_, __) => Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -88,7 +93,9 @@ class AyahList extends ConsumerWidget {
                   child: AyahTile(
                     ayah: ayah,
                     showTranslation: showTranslation,
-                    fontSize: fontSize,
+                    fontSize: compact && fontSize < minPhoneArabic
+                        ? minPhoneArabic
+                        : fontSize,
                     isBookmarked: bookmarked.contains(n),
                     isReciting: reciting == n,
                     onTap: canSeek ? () => onSeek(n) : null,
@@ -106,6 +113,9 @@ class AyahList extends ConsumerWidget {
   }
 }
 
+/// The least size of the Quran's Arabic on a phone, whatever the setting.
+const double minPhoneArabic = 24;
+
 /// Shimmer placeholder while a surah's ayahs load.
 class AyahListSkeleton extends StatelessWidget {
   const AyahListSkeleton({super.key});
@@ -119,10 +129,19 @@ class AyahListSkeleton extends StatelessWidget {
         for (var i = 0; i < 4; i++) ...[
           const Align(
             alignment: Alignment.centerRight,
-            child: ShimmerBox(width: 420, height: 30),
+            child: FractionallySizedBox(
+              widthFactor: 0.8,
+              child: ShimmerBox(width: double.infinity, height: 30),
+            ),
           ),
           const SizedBox(height: 12),
-          const ShimmerBox(width: 300, height: 14),
+          const Align(
+            alignment: Alignment.centerLeft,
+            child: FractionallySizedBox(
+              widthFactor: 0.6,
+              child: ShimmerBox(width: double.infinity, height: 14),
+            ),
+          ),
           const SizedBox(height: 28),
         ],
       ],

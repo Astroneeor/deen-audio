@@ -22,4 +22,19 @@ class AppRoutes {
 
   /// Where the app opens.
   static const String landing = home;
+
+  /// The tabs that have pages under them, `<tab>/<page>`: an open surah
+  /// (`/quran/2`, with an optional `?ayah=255`), `/quran/bookmarks`,
+  /// `/quran/progress`, a playlist, an adhkar chapter, how deep the hadith
+  /// browser is. Each of these screens keeps its URL and its state in step
+  /// with a `RouteMirror`, so browser back and the system back gesture
+  /// return to the list.
+  static const withPages = {quran, hadith, playlists, adhkar};
+
+  /// The page [page] under the tab at [tab].
+  static String pageOf(String tab, Object page) => '$tab/$page';
+
+  /// The Quran reader at [surah], scrolled to [ayah] when given.
+  static String surah(int surah, {int? ayah}) =>
+      '$quran/$surah${ayah == null ? '' : '?ayah=$ayah'}';
 }

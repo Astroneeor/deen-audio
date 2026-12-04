@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/models/ayah.dart';
 import '../../../core/theme/sakina_tokens.dart';
+import '../../../shared/layout/compact_layout.dart';
 import '../../../shared/widgets/star_specks.dart';
 import 'qf/ayah_qf_text.dart';
 import 'qf/tafsir_panel.dart';
@@ -41,7 +42,9 @@ class AyahTile extends StatelessWidget {
         child: AnimatedContainer(
           duration: SakinaShape.settle,
           curve: SakinaShape.ease,
-          padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
+          padding: context.isCompact
+              ? const EdgeInsets.fromLTRB(12, 4, 8, 12)
+              : const EdgeInsets.fromLTRB(14, 8, 14, 12),
           decoration: BoxDecoration(
             // The theme's mark wash (malachite / lifted paper / saffron).
             color: isReciting ? sk.markWash : sk.markWash.withValues(alpha: 0),
@@ -59,6 +62,8 @@ class AyahTile extends StatelessWidget {
   }
 
   Widget _content(BuildContext context) {
+    // A finger needs a bigger target than a pointer.
+    final button = context.isCompact ? compactTapTarget : 32.0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -94,7 +99,10 @@ class AyahTile extends StatelessWidget {
               iconSize: 16,
               // Compact: a full 48 px target here pushed the Arabic down.
               visualDensity: VisualDensity.compact,
-              constraints: const BoxConstraints.tightFor(width: 32, height: 32),
+              constraints: BoxConstraints.tightFor(
+                width: button,
+                height: button,
+              ),
               padding: EdgeInsets.zero,
               tooltip: isBookmarked ? 'Remove bookmark' : 'Bookmark ayah',
             ),
