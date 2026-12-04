@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
 import '../../../core/models/content_pack.dart';
 import '../../../core/storage/file_store.dart';
+import '../../hadith/data/hadeethenc_parser.dart';
 import 'catalog.dart';
 import 'content_pack_installer.dart';
 import 'content_pack_store.dart';
@@ -66,19 +68,49 @@ class ContentUpdates {
     return result;
   }
 
-  /// Downloads [version] of [pack] over its file and imports it.
-  Future<void> update(CatalogPack pack, String version) async {
+  /// Downloads [version] of [pack] beside its file, imports it, and only
+  /// then replaces the installed file: a bad download or a failed import
+  /// leaves the installed version and its file as they were. Returns whether
+  /// the update was installed; a failure is shown through the installer's
+  /// progress. A download kept from a failed import is reused, so its
+  /// category fetch continues instead of starting again.
+  Future<bool> update(CatalogPack pack, String version) async {
     final template = pack.updateUrlTemplate;
     if (template == null) throw StateError('${pack.id} has no update URL');
     final url = Uri.parse(template.replaceAll('{version}', version));
     final target = DownloadService.pathFor(pack, pack.files.single);
     final part = '$target.update';
-    await _files.delete(part);
+    try {
+      if (!await _holds(pack, part, version)) {
+        await _files.delete(part);
+        await _files.delete('$part.categories');
+        await _download(url, part);
+        if (!await _holds(pack, part, version)) {
+          await _files.delete(part);
+          throw FormatException(
+            '${url.host} did not send version $version of ${pack.title}',
+          );
+        }
+      }
+    } catch (e) {
+      _installer.reportFailure(pack.id, e);
+      return false;
+    }
+    final result = await _installer.install(pack, part);
+    if (result.phase != InstallPhase.done) return false;
+    await _files.rename(part, target);
+    return true;
+  }
+
+  /// Streams [url] to `<part>.part` and renames it to [part] once the whole
+  /// body arrived, so [part] is never a truncated file.
+  Future<void> _download(Uri url, String part) async {
     final res = await _client.send(http.Request('GET', url)).timeout(timeout);
     if (res.statusCode != 200) {
       throw http.ClientException('HTTP ${res.statusCode}', url);
     }
-    final sink = await _files.openAppend(part);
+    await _files.delete('$part.part');
+    final sink = await _files.openAppend('$part.part');
     try {
       await for (final chunk in res.stream.timeout(timeout)) {
         sink.add(chunk);
@@ -87,7 +119,22 @@ class ContentUpdates {
     } finally {
       await sink.close();
     }
-    await _files.rename(part, target);
-    await _installer.install(pack, target);
+    await _files.rename('$part.part', part);
+  }
+
+  /// Whether the file at [path] exists and says it is [version] of [pack].
+  /// Only HadeethEnc's CSV names its version (and only it has updates).
+  Future<bool> _holds(CatalogPack pack, String path, String version) async {
+    if (!await _files.exists(path)) return false;
+    if (pack.format != PackFormat.hadeethencCsv) return false;
+    final head = <int>[];
+    await for (final chunk in _files.openRead(path)) {
+      head.addAll(chunk);
+      if (head.length >= 4000) break;
+    }
+    return HadeethEncParser.versionOf(
+          utf8.decode(head, allowMalformed: true),
+        ) ==
+        version;
   }
 }
