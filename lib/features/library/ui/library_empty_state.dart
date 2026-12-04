@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/router.dart';
 import '../../../core/models/track.dart';
+import '../../../core/platform/platform_capabilities.dart';
 import '../../../core/theme/sakina_tokens.dart';
 import '../../../shared/widgets/star_specks.dart';
 import '../../../shared/widgets/shimmer_box.dart';
@@ -77,6 +78,7 @@ class LibraryEmptyState extends ConsumerWidget {
       );
     }
 
+    final caps = ref.watch(platformCapabilitiesProvider);
     // Scrolls rather than overflowing when the window is very short.
     return StarSpecks(
       seed: 5,
@@ -94,8 +96,12 @@ class LibraryEmptyState extends ConsumerWidget {
               Text('Your library is empty', style: context.display(20)),
               const SizedBox(height: 8),
               Text(
-                'Download recitations, or choose a folder of your own audio\n'
-                '(for example ~/HalalAudio/) to import it.',
+                !caps.canScanFolders
+                    ? 'Listening is not available in the web app yet.\n'
+                          'Use the desktop app to download recitations or '
+                          'import your own audio.'
+                    : 'Download recitations, or choose a folder of your own audio\n'
+                          '(for example ~/HalalAudio/) to import it.',
                 style: TextStyle(color: context.sk.textMuted, fontSize: 13),
                 textAlign: TextAlign.center,
               ),
@@ -105,17 +111,19 @@ class LibraryEmptyState extends ConsumerWidget {
                 spacing: 12,
                 runSpacing: 8,
                 children: [
-                  ElevatedButton.icon(
-                    onPressed: () =>
-                        ref.read(scanNotifierProvider.notifier).pickAndScan(),
-                    icon: const Icon(Icons.folder_open_outlined, size: 18),
-                    label: const Text('Choose a folder'),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: () => context.go(AppRoutes.downloads),
-                    icon: const Icon(Icons.download_outlined, size: 18),
-                    label: const Text('Browse downloads'),
-                  ),
+                  if (caps.canScanFolders)
+                    ElevatedButton.icon(
+                      onPressed: () =>
+                          ref.read(scanNotifierProvider.notifier).pickAndScan(),
+                      icon: const Icon(Icons.folder_open_outlined, size: 18),
+                      label: const Text('Choose a folder'),
+                    ),
+                  if (caps.canDownloadFiles)
+                    OutlinedButton.icon(
+                      onPressed: () => context.go(AppRoutes.downloads),
+                      icon: const Icon(Icons.download_outlined, size: 18),
+                      label: const Text('Browse downloads'),
+                    ),
                 ],
               ),
             ],

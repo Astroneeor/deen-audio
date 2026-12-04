@@ -31,6 +31,13 @@ class SakinaType {
   static const String text = 'Noto Sans';
   static const String arabic = 'Noto Naskh Arabic';
 
+  /// Bundled families tried, in order, for a character the style's own
+  /// family lacks: Arabic inside Latin text, Latin punctuation inside Arabic
+  /// text. Set on the theme's text styles, which every `Text` inherits from.
+  /// Without it the desktop falls back to whatever the system has, and the
+  /// web app (which has no system fonts) asks a font server for one.
+  static const List<String> fallback = [arabic, text];
+
   static const double meta = 11;
   static const double xs = 12, sm = 14, md = 16, lg = 20, xl = 28, xxl = 44;
   static const double leadingArabic = 1.8;

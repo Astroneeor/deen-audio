@@ -1,6 +1,7 @@
 import 'package:deen_audio/core/models/content_pack.dart';
 import 'package:deen_audio/core/network/quran_foundation/qf_config.dart';
 import 'package:deen_audio/core/network/quran_foundation/qf_models.dart';
+import 'package:deen_audio/core/platform/platform_capabilities.dart';
 import 'package:deen_audio/features/downloads/providers/content_providers.dart';
 import 'package:deen_audio/features/downloads/ui/qf_shelf.dart';
 import 'package:deen_audio/features/quran/data/qf/qf_content_sync.dart';
@@ -34,6 +35,7 @@ Future<_FakeSync> _pump(
   WidgetTester tester, {
   required QfConfig config,
   List<InstalledPack> packs = const [],
+  PlatformCapabilities caps = PlatformCapabilities.desktop,
 }) async {
   tester.view.physicalSize = const Size(1000, 1400);
   tester.view.devicePixelRatio = 1;
@@ -43,6 +45,7 @@ Future<_FakeSync> _pump(
     ProviderScope(
       overrides: [
         qfConfigProvider.overrideWithValue(config),
+        platformCapabilitiesProvider.overrideWithValue(caps),
         qfContentSyncProvider.overrideWithValue(sync),
         installedPacksProvider.overrideWith((_) => Stream.value(packs)),
         qfResourcesProvider.overrideWith(
@@ -64,6 +67,30 @@ void main() {
     await _pump(tester, config: QfConfig.from());
     expect(find.textContaining('QF_CLIENT_ID'), findsOneWidget);
     expect(find.text('Browse Quran.com'), findsNothing);
+  });
+
+  testWidgets('web: direct credentials are not enough, a proxy is needed', (
+    tester,
+  ) async {
+    const web = PlatformCapabilities.web(keyboard: false);
+    await _pump(
+      tester,
+      config: QfConfig.from(clientId: 'id', clientSecret: 'secret'),
+      caps: web,
+    );
+    expect(find.text('Browse Quran.com'), findsNothing);
+    expect(find.textContaining('QF_CLIENT_ID'), findsNothing);
+    expect(
+      find.textContaining('not available in the web app yet'),
+      findsOneWidget,
+    );
+
+    await _pump(
+      tester,
+      config: QfConfig.from(proxyUrl: 'https://proxy.example'),
+      caps: web,
+    );
+    expect(find.text('Browse Quran.com'), findsOneWidget);
   });
 
   testWidgets('lists resources only after Browse, then downloads one', (

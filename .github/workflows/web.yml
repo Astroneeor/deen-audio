@@ -1,0 +1,91 @@
+# Builds the installable web app (the phone version of Deen Audio) and
+# publishes it with GitHub Pages.
+#
+# Deploying is off until the owner switches it on:
+#   1. Settings -> Pages -> Source = "GitHub Actions".
+#   2. Settings -> Secrets and variables -> Actions -> Variables:
+#      WEB_DEPLOY = true.
+# Until then a push to main only runs the compile check
+# (.github/workflows/web-check.yml, which is also what pull requests run),
+# so no commit shows a failed deploy. "Run workflow" by hand builds and
+# deploys whatever WEB_DEPLOY says; it fails at the deploy step if step 1
+# has not been done.
+#
+# The site is served under /<repository name>/ unless the repository
+# variable WEB_BASE_HREF says otherwise (set it to "/" when the site gets its
+# own domain; a browser ties all of a user's data to the address, so settle
+# the address before people start using it).
+#
+# Optional repository variables, baked into the JavaScript at build time and
+# therefore public: WEB_DART_DEFINES, a space-separated list such as
+# "QF_PROXY_URL=https://..." (never put a secret here).
+#
+# This workflow cannot be called from another one. Only the default
+# GITHUB_TOKEN is used. The deploy job alone gets pages: write and
+# id-token: write.
+name: web
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # One deploy at a time, never cancelled half-way.
+  group: web-deploy
+  cancel-in-progress: false
+
+env:
+  FLUTTER_VERSION: "3.41.2"
+
+jobs:
+  check:
+    name: Check (deploying is off)
+    if: github.event_name == 'push' && vars.WEB_DEPLOY != 'true'
+    uses: ./.github/workflows/web-check.yml
+
+  build:
+    name: Build the web app
+    if: github.event_name == 'workflow_dispatch' || vars.WEB_DEPLOY == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Service worker tests
+        run: node tool/sw_test.mjs
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      # The script checks its own output (precache list, build id, renderer
+      # and fonts served from the site) and fails the job if any is missing.
+      - name: Build
+        env:
+          BASE_HREF: ${{ vars.WEB_BASE_HREF || format('/{0}/', github.event.repository.name) }}
+          WEB_DART_DEFINES: ${{ vars.WEB_DART_DEFINES }}
+        run: |
+          defines=()
+          for d in $WEB_DART_DEFINES; do defines+=("--dart-define=$d"); done
+          tool/build_web.sh --base-href "$BASE_HREF" "${defines[@]}"
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: build/web
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

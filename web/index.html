@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Replaced by `flutter build web --base-href` (see tool/build_web.sh). -->
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <!-- Which build this page belongs to: tool/web_precache.py writes the
+       build id here, and web/sw.js reads it to give the page that build's
+       files only. Keep the tag on one line, exactly in this form. -->
+  <meta name="deen-build" content="dev">
+  <!-- viewport-fit=cover lets the page reach under the notch; Flutter rewrites
+       this tag at startup and deen_web.js puts viewport-fit back. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Quran, recitation, adhkar and prayer times. No ads, works offline.">
+  <meta name="theme-color" content="#142D32">
+  <meta name="color-scheme" content="dark light">
+
+  <!-- Installed web app: Android Chrome, and iOS Safari "Add to Home Screen"
+       (iOS ignores the manifest's icons and needs an opaque 180 px one). -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Deen Audio">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="manifest" href="manifest.json">
+  <title>Deen Audio</title>
+
+  <style>
+    /* Painted before Flutter's first frame, so launch never flashes white. */
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: #142D32;
+      overscroll-behavior: none;
+    }
+    body {
+      /* The app has its own long-press menus: keep Safari's callout and the
+         grey tap flash out of the way. */
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .notice {
+      box-sizing: border-box;
+      min-height: 100%;
+      padding: 15vh 24px 24px;
+      color: #E9E2D0;
+      font: 16px/1.5 system-ui, sans-serif;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <noscript>
+    <div class="notice">
+      <h1>Deen Audio</h1>
+      <p>Deen Audio needs JavaScript to run. Turn it on for this site and reload the page.</p>
+    </div>
+  </noscript>
+  <!-- File storage, safe areas, offline support and updates. -->
+  <script src="deen_web.js"></script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

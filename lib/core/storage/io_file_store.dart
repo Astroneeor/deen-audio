@@ -31,6 +31,10 @@ class IoFileStore implements FileStore {
   Future<bool> exists(String rel) => File(_abs(rel)).exists();
 
   @override
+  Future<bool> existsAt(String location) async =>
+      isRemoteLocation(location) || await File(location).exists();
+
+  @override
   Future<int> size(String rel) async {
     final file = File(_abs(rel));
     return await file.exists() ? await file.length() : 0;

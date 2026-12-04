@@ -6,11 +6,9 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqlite3/sqlite3.dart' as sqlite;
 
-/// File name of the database inside the app-support directory. While the app
-/// runs a `deen_audio.sqlite-wal` file sits beside it (write-ahead log); a
-/// copy or backup of the database must take both, or be made while the app
-/// is closed.
-const databaseFileName = 'deen_audio.sqlite';
+import 'database_name.dart';
+
+export 'database_name.dart' show databaseFileName;
 
 /// The database file is held by another running copy of the app.
 /// [toString] is what the startup error screen shows.
@@ -31,8 +29,8 @@ class DatabaseInUseException implements Exception {
 /// prebuilt SQLite library into every desktop build (Linux, Windows, macOS);
 /// package:sqlite3 loads it from there automatically.
 ///
-/// This is the single connection factory: a web implementation would be added
-/// beside it (conditional import), not in callers.
+/// The web build opens the database through web_connection.dart instead;
+/// lib/core/platform/ picks one of the two with a conditional import.
 QueryExecutor openNativeConnection() {
   return LazyDatabase(() async {
     final dir = await getApplicationSupportDirectory();

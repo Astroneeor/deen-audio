@@ -1,5 +1,4 @@
 import 'dart:developer' as developer;
-import 'dart:io';
 
 import '../../../core/storage/file_store.dart';
 
@@ -25,7 +24,7 @@ class AlertSounds {
        _loadChime = loadChime,
        _downloadedAthan = downloadedAthan,
        _customAthan = customAthan,
-       _fileExists = fileExists ?? ((p) => File(p).exists());
+       _fileExists = fileExists ?? files.existsAt;
 
   static const chimeRel = 'alerts/chime.wav';
 

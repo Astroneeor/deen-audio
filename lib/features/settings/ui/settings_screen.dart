@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/logging/app_log.dart';
+import '../../../core/platform/platform_capabilities.dart';
 import '../../../core/theme/sakina_tokens.dart';
 import '../../../shared/widgets/sakina_label.dart';
 import '../../prayer/ui/athan_settings_tiles.dart';
@@ -24,6 +25,10 @@ class SettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // What this platform cannot do (the web app has no tray and no folder
+    // access) is left out rather than shown disabled.
+    final caps = ref.watch(platformCapabilitiesProvider);
+    final storage = ref.watch(databaseStorageProvider);
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 28),
       child: Column(
@@ -35,10 +40,14 @@ class SettingsScreen extends ConsumerWidget {
           // ── Library ─────────────────────────────────────────────────────────
           _section(context, 'Appearance', [const ThemeChoiceTile()]),
           const SizedBox(height: 24),
-          _section(context, 'Desktop', [const KeepInTrayTile()]),
-          const SizedBox(height: 24),
-          _section(context, 'Library', [const LibraryFolderTile()]),
-          const SizedBox(height: 24),
+          if (caps.hasTray) ...[
+            _section(context, 'Desktop', [const KeepInTrayTile()]),
+            const SizedBox(height: 24),
+          ],
+          if (caps.canScanFolders) ...[
+            _section(context, 'Library', [const LibraryFolderTile()]),
+            const SizedBox(height: 24),
+          ],
 
           // ── Prayer ──────────────────────────────────────────────────────────
           _section(context, 'Prayer Times', [const LocationTile()]),
@@ -73,6 +82,7 @@ class SettingsScreen extends ConsumerWidget {
               'Flutter 3 · SQLite (Drift) · Riverpod',
             ),
             if (ref.watch(appLogProvider).folder != null) const LogFolderTile(),
+            if (storage != null) _infoTile(context, 'Storage', storage.label),
             for (final credit in appCredits) CreditTile(credit),
           ]),
         ],

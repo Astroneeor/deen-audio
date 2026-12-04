@@ -51,6 +51,27 @@ abstract class AlertNotifier {
   Future<void> dispose();
 }
 
+/// [AlertNotifier] for a platform with no notifications of its own (the web
+/// app): shows nothing and never touches a plugin.
+class SilentAlertNotifier implements AlertNotifier {
+  const SilentAlertNotifier();
+
+  @override
+  Future<bool> init() async => false;
+
+  @override
+  Future<void> show(AppNotification notification) async {}
+
+  @override
+  Future<void> cancel(int id) async {}
+
+  @override
+  Stream<NotificationTap> get taps => const Stream.empty();
+
+  @override
+  Future<void> dispose() async {}
+}
+
 /// Stable 31-bit notification id for an alert key.
 int notificationIdFor(String key) {
   var h = 0x811c9dc5; // FNV-1a

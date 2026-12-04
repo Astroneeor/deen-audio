@@ -1,31 +1,32 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 
 import 'app/app.dart';
 import 'app/startup_error_app.dart';
 import 'app/startup_state.dart';
-import 'core/audio/audio_handler.dart';
+// initAudioBackend comes from the platform seam below (it has no desktop
+// audio backend to register in a browser).
+import 'core/audio/audio_handler.dart' hide initAudioBackend;
 import 'core/audio/audio_player_service.dart';
 import 'core/audio/playback_persistence.dart';
 import 'core/audio/playback_store.dart';
 import 'core/database/app_database.dart';
-import 'core/database/connection/native_connection.dart';
+import 'core/database/connection/private_files.dart';
 import 'core/database/device_settings_repository.dart';
 import 'core/database/legacy_cleanup.dart';
 import 'core/desktop/desktop_providers.dart';
 import 'core/desktop/desktop_startup.dart';
 import 'core/database/settings_repository.dart';
 import 'core/logging/app_log.dart';
-import 'core/logging/file_log_sink.dart';
 import 'core/providers/foundation_providers.dart';
-import 'core/storage/io_file_store.dart';
-import 'core/storage/legacy_data_dir.dart';
+import 'core/platform/platform_capabilities.dart';
+import 'core/platform/platform_io.dart'
+    if (dart.library.js_interop) 'core/platform/platform_web.dart';
+import 'core/platform/web_host.dart';
+import 'core/storage/file_store.dart';
 import 'core/sync/auth_session.dart';
 import 'core/sync/sync_stamper.dart';
 
@@ -34,8 +35,10 @@ Future<void> main() async {
 
   // 0. Put the data folder of v0.1.0 (template identifiers) where this
   //    version looks for it, then start the log file. A release build has
-  //    no console, so every later step leaves a line there.
-  final (log, moveError) = await _startLog();
+  //    no console, so every later step leaves a line there. (Neither exists
+  //    in a browser.) This must stay ahead of step 1: the database opens
+  //    whatever file is in the folder at that moment.
+  final (log, moveError) = await startPlatformLog();
 
   // 1. Open the SQLite database. It is required: if it cannot be opened, a
   //    plain error screen is shown and nothing else starts, rather than
@@ -45,6 +48,10 @@ Future<void> main() async {
     if (moveError != null) throw moveError;
     foundation = await _openFoundation();
     log.info('startup: database open');
+    // The file (and its write-ahead log) exists now: keep other accounts on
+    // this computer out of it (Linux, macOS). Not awaited; sign-in awaits the
+    // same call before it stores a session.
+    unawaited(restrictAppDatabaseFiles());
   } catch (e, st) {
     log.error('startup: database', e, st);
     runApp(
@@ -67,8 +74,8 @@ Future<void> main() async {
     ),
   );
 
-  // 2. Register the just_audio backend for Linux/Windows (libmpv). Must
-  //    happen before the handler creates its player.
+  // 2. Register the just_audio backend for Linux/Windows (libmpv; nothing to
+  //    do in a browser). Must happen before the handler creates its player.
   final audioReady = initAudioBackend();
   log.info('startup: audio backend ${audioReady ? 'ok' : 'unavailable'}');
 
@@ -76,7 +83,7 @@ Future<void> main() async {
   //    shuffle, repeat and last session on it, so the first frame already
   //    shows them (the session's file opens in the background, paused).
   final audioHandler = DeenAudioHandler();
-  await _restorePlayback(audioHandler, foundation.playback);
+  await _restorePlayback(audioHandler, foundation.playback, foundation.files);
 
   // 4. Put the window back where it was and read the sidebar / tray
   //    preferences, before the first frame (the window is shown on it).
@@ -92,7 +99,9 @@ Future<void> main() async {
         fileStoreProvider.overrideWithValue(foundation.files),
         desktopStartupProvider.overrideWithValue(desktop),
         appLogProvider.overrideWithValue(log),
-        openLogFolderProvider.overrideWithValue(openFolderInFileManager),
+        openLogFolderProvider.overrideWithValue(openPlatformFolder),
+        databaseStorageProvider.overrideWithValue(foundation.storage),
+        webHostProvider.overrideWithValue(platformWebHost()),
         ...foundation.startup.overrides(),
       ],
       child: const DeenAudioApp(),
@@ -116,20 +125,22 @@ Future<void> main() async {
 typedef _Foundation = ({
   AppDatabase db,
   AccountAuthSession session,
-  IoFileStore files,
+  FileStore files,
+  DatabaseStorage? storage,
   StartupState startup,
   PlaybackStore playback,
 });
 
 /// Opens the database, reads (or creates) this installation's device id,
-/// roots the file store in the app-support directory and reads the saved
-/// appearance settings (theme, Quran font size) for the first frame.
+/// opens the file store (the app-support directory; browser storage on web)
+/// and reads the saved appearance settings (theme, Quran font size) for the
+/// first frame.
 Future<_Foundation> _openFoundation() async {
-  final db = AppDatabase(openNativeConnection());
+  final db = AppDatabase(openPlatformConnection());
   try {
     // The connection is lazy: this first query is what opens the file.
     final deviceId = await DeviceSettingsRepository(db).deviceId();
-    final files = IoFileStore(await getApplicationSupportDirectory());
+    final files = await openPlatformFileStore();
     final session = LocalAuthSession(deviceId: deviceId);
     final settings = SettingsRepository(db, SyncStamper(session: session));
     return (
@@ -137,6 +148,7 @@ Future<_Foundation> _openFoundation() async {
       // Signed out until the account controller restores a saved session.
       session: AccountAuthSession(deviceId: deviceId),
       files: files,
+      storage: await platformDatabaseStorage(),
       startup: await StartupState.read(settings),
       playback: PlaybackStore(settings, DeviceSettingsRepository(db)),
     );
@@ -147,39 +159,11 @@ Future<_Foundation> _openFoundation() async {
   }
 }
 
-/// Moves v0.1.0's data folder into place and starts the log file in the
-/// app-support folder (in the temp folder when that one cannot be found or
-/// written). Never throws: a failed move is returned for the startup error
-/// screen, and the log drops everything only if no folder is usable.
-Future<(AppLog, LegacyDataMoveException?)> _startLog() async {
-  Directory? dir;
-  LegacyDataMoveException? moveError;
-  Object? failure;
-  try {
-    dir = await getApplicationSupportDirectory();
-    moveError = await adoptLegacyDataDir(dir);
-  } catch (e) {
-    failure = e;
-  }
-  try {
-    final log = startFileLog(dir)..install();
-    log.info(
-      'startup: Deen Audio on ${Platform.operatingSystem} '
-      '(${Platform.operatingSystemVersion})',
-    );
-    if (failure != null) log.error('startup: app-support folder', failure);
-    return (log, moveError);
-  } catch (_) {
-    return (AppLog.none, moveError);
-  }
-}
-
 /// Full path of the database file, or null if the app-support directory
-/// cannot be resolved either.
+/// cannot be resolved either (and on web, where there is no file).
 Future<String?> _databasePath() async {
   try {
-    final dir = await getApplicationSupportDirectory();
-    return p.join(dir.path, databaseFileName);
+    return await platformDatabasePath();
   } catch (_) {
     return null;
   }
@@ -190,14 +174,16 @@ Future<String?> _databasePath() async {
 Future<void> _restorePlayback(
   DeenAudioHandler handler,
   PlaybackStore store,
+  FileStore files,
 ) async {
-  var relocate = (String path) => path;
-  try {
+  final persistence = PlaybackPersistence(
+    handler,
+    store,
+    fileExists: files.existsAt,
     // Downloaded tracks in a session saved by v0.1.0 point into the data
     // folder it used, which step 0 moved.
-    relocate = legacyPathRelocator(await getApplicationSupportDirectory());
-  } catch (_) {}
-  final persistence = PlaybackPersistence(handler, store, relocate: relocate);
+    relocate: await platformPathRelocator(),
+  );
   try {
     await persistence.applyPrefs();
     final session = await persistence.loadSession();

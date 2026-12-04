@@ -47,6 +47,13 @@ app.*.map.json
 # Release packaging output (packaging/linux/package.sh, CI)
 /dist/
 
+# Web build inputs fetched / compiled by tool/build_web.sh
+/web/sqlite3.wasm
+/web/sqlite3.wasm.tmp
+/web/drift_worker.js
+/web/drift_worker.js.deps
+/web/drift_worker.js.map
+
 # Never commit keys
 gitkey*
 *.pem

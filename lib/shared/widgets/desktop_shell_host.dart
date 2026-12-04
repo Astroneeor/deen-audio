@@ -1,5 +1,4 @@
-import 'dart:io';
-
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -30,7 +29,9 @@ class _DesktopShellHostState extends ConsumerState<DesktopShellHost> {
     _background = bg;
     // On Windows window_manager's background call changes the window's
     // composition (accent) mode, so it is left to the runner there.
-    if (Platform.isWindows) return;
+    // (defaultTargetPlatform rather than dart:io's Platform, which throws in
+    // a browser; there is no native window there at all.)
+    if (kIsWeb || defaultTargetPlatform == TargetPlatform.windows) return;
     ref
         .read(desktopStartupProvider)
         .window

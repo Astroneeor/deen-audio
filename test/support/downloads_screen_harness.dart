@@ -59,6 +59,7 @@ Future<FakeDownloadActions> pumpDownloadsScreen(
   List<DownloadItem> items = const [],
   Catalog? catalog,
   int usedBytes = 0,
+  List<Override> overrides = const [],
 }) async {
   final actions = FakeDownloadActions();
   await tester.pumpWidget(
@@ -68,6 +69,7 @@ Future<FakeDownloadActions> pumpDownloadsScreen(
         downloadItemsProvider.overrideWith((ref) => Stream.value(items)),
         downloadsUsedBytesProvider.overrideWith((ref) async => usedBytes),
         downloadActionsProvider.overrideWithValue(actions),
+        ...overrides,
       ],
       // A 220 px strip stands in for the app sidebar.
       child: const MaterialApp(

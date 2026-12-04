@@ -32,6 +32,17 @@ class MemoryFileStore implements FileStore {
   Future<bool> exists(String rel) async =>
       files.containsKey(normaliseStorePath(rel));
 
+  /// Locations outside the store that [existsAt] reports as present.
+  final Set<String> outside = {};
+
+  @override
+  Future<bool> existsAt(String location) async {
+    if (isRemoteLocation(location) || outside.contains(location)) return true;
+    final prefix = '$base${p.separator}';
+    if (!location.startsWith(prefix)) return false;
+    return exists(p.split(location.substring(prefix.length)).join('/'));
+  }
+
   @override
   Future<int> size(String rel) async => bytesOf(rel)?.length ?? 0;
 

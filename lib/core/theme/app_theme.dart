@@ -39,6 +39,7 @@ class AppTheme {
     TextStyle sans(double size, Color c, {FontWeight? w, double? ls}) =>
         TextStyle(
           fontFamily: SakinaType.text,
+          fontFamilyFallback: SakinaType.fallback,
           fontSize: size,
           color: c,
           fontWeight: w,
@@ -47,6 +48,7 @@ class AppTheme {
         );
     TextStyle serif(double size, {FontWeight w = FontWeight.w400}) => TextStyle(
       fontFamily: SakinaType.display,
+      fontFamilyFallback: SakinaType.fallback,
       fontSize: size,
       color: t.text,
       fontWeight: w,
@@ -58,6 +60,7 @@ class AppTheme {
       brightness: t.brightness,
       colorScheme: scheme,
       fontFamily: SakinaType.text,
+      fontFamilyFallback: SakinaType.fallback,
       scaffoldBackgroundColor: t.bg,
       canvasColor: t.bg,
       // Default dividers are the quiet hairline; structural borders (cards,
@@ -68,6 +71,7 @@ class AppTheme {
       textTheme: ThemeData(brightness: t.brightness).textTheme
           .apply(
             fontFamily: SakinaType.text,
+            fontFamilyFallback: SakinaType.fallback,
             bodyColor: t.text,
             displayColor: t.text,
           )

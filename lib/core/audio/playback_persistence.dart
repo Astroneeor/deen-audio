@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/foundation.dart';
@@ -18,17 +17,22 @@ class PlaybackPersistence {
   PlaybackPersistence(
     this._handler,
     this._store, {
-    bool Function(String path)? fileExists,
+    FutureOr<bool> Function(String path)? fileExists,
     String Function(String path)? relocate,
-  }) : _onDisk = fileExists ?? ((p) => File(p).existsSync()),
+  }) : _stored = fileExists ?? ((_) => true),
        _relocate = relocate ?? ((p) => p);
 
   final DeenAudioHandler _handler;
   final PlaybackStore _store;
-  final bool Function(String path) _onDisk;
+
+  /// Whether a saved track's file is still there. main.dart passes
+  /// `FileStore.existsAt`, so this file needs no dart:io (it also runs on
+  /// web); without one every saved track is kept.
+  final FutureOr<bool> Function(String path) _stored;
 
   /// A streamed track is always there to try; a file must still exist.
-  bool _exists(String location) => isRemoteAudio(location) || _onDisk(location);
+  Future<bool> _exists(String location) async =>
+      isRemoteAudio(location) || await _stored(location);
 
   /// Where a saved path that no longer exists may be now: the app's data
   /// folder moved after v0.1.0, and the session keeps absolute paths.
@@ -80,12 +84,15 @@ class PlaybackPersistence {
   Future<SavedSession?> loadSession() async {
     final s = await _store.loadSession();
     if (s == null) return null;
+    final kept = <Track>[];
     for (final t in s.tracks) {
-      if (_exists(t.filePath)) continue;
-      final moved = _relocate(t.filePath);
-      if (moved != t.filePath && _exists(moved)) t.filePath = moved;
+      if (!await _exists(t.filePath)) {
+        final moved = _relocate(t.filePath);
+        if (moved == t.filePath || !await _exists(moved)) continue;
+        t.filePath = moved;
+      }
+      kept.add(t);
     }
-    final kept = s.tracks.where((t) => _exists(t.filePath)).toList();
     if (kept.isEmpty) return null;
     if (kept.length == s.tracks.length) return s;
     // Some files are gone: keep the original order, on the same track

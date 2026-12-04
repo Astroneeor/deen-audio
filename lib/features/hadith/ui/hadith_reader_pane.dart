@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/router.dart';
 import '../../../core/models/hadith.dart';
+import '../../../core/platform/platform_capabilities.dart';
 import '../../../core/theme/sakina_tokens.dart';
 import '../providers/hadith_providers.dart';
 import '../providers/hadith_search_providers.dart';
@@ -118,11 +119,11 @@ class HadithHint extends StatelessWidget {
   );
 }
 
-class _NoCollections extends StatelessWidget {
+class _NoCollections extends ConsumerWidget {
   const _NoCollections();
 
   @override
-  Widget build(BuildContext context) => Center(
+  Widget build(BuildContext context, WidgetRef ref) => Center(
     child: Padding(
       padding: const EdgeInsets.all(SakinaShape.space5),
       child: Column(
@@ -140,8 +141,12 @@ class _NoCollections extends StatelessWidget {
           ),
           const SizedBox(height: SakinaShape.space2),
           Text(
-            'Download HadeethEnc.com\'s encyclopedia (Arabic and English, '
-            'with explanations) or an Arabic collection to read offline.',
+            // HadeethEnc's file cannot be fetched by a browser.
+            ref.watch(platformCapabilitiesProvider).isWeb
+                ? 'Download an Arabic collection to read offline.'
+                : 'Download HadeethEnc.com\'s encyclopedia (Arabic and '
+                      'English, with explanations) or an Arabic collection '
+                      'to read offline.',
             textAlign: TextAlign.center,
             style: TextStyle(color: context.sk.textMuted),
           ),

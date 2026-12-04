@@ -132,6 +132,11 @@ class CatalogPack {
   /// How the file is imported (imported packs: required).
   final PackFormat? format;
 
+  /// Whether a web page may download this pack. HadeethEnc's CSV host sends
+  /// no `Access-Control-Allow-Origin` header, so a browser refuses the
+  /// response; the other hosts in the catalog allow any origin.
+  bool get fetchableInBrowser => format != PackFormat.hadeethencCsv;
+
   /// Page announcing newer versions; `{version}` is replaced by the
   /// installed version.
   final String? updateCheckUrl;
