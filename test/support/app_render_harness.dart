@@ -15,6 +15,7 @@ import 'package:deen_audio/core/models/ayah.dart';
 import 'package:deen_audio/core/models/ayah_timings.dart';
 import 'package:deen_audio/core/models/bookmark.dart';
 import 'package:deen_audio/core/models/playlist.dart';
+import 'package:deen_audio/shared/layout/compact_dialogs.dart';
 import 'package:deen_audio/core/models/surah.dart';
 import 'package:deen_audio/core/models/track.dart';
 import 'package:deen_audio/core/providers/foundation_providers.dart';
@@ -477,6 +478,8 @@ Future<void> renderApp(
           routerConfig: r,
           theme: renderThemes[theme],
           debugShowCheckedModeBanner: false,
+          // As the app does (lib/app/app.dart).
+          builder: (context, child) => CompactDialogs(child: child!),
         ),
       ),
     ),

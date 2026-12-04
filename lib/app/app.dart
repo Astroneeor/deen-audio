@@ -11,6 +11,7 @@ import '../features/library/providers/playback_history.dart';
 import '../features/quran/providers/quran_providers.dart';
 import '../features/quran/providers/qf_providers.dart';
 import '../features/settings/providers/settings_providers.dart';
+import '../shared/layout/compact_dialogs.dart';
 import '../shared/widgets/star_specks.dart';
 import '../shared/widgets/desktop_shell_host.dart';
 import 'router.dart';
@@ -59,12 +60,15 @@ class _DeenAudioAppState extends ConsumerState<DeenAudioApp> {
       // Desktop window/tray host, the web app's safe areas and update line
       // (nothing on desktop), star-speck texture, and the optional account
       // scope (restores a saved session and syncs in the background; does
-      // nothing without a server or an account).
+      // nothing without a server or an account). On a phone, dialogs take
+      // the window's width.
       builder: (context, child) => DesktopShellHost(
         child: WebHostScope(
           child: SakinaTexture(
             specks: ref.watch(starSpecksProvider),
-            child: AccountSyncScope(child: child ?? const SizedBox.shrink()),
+            child: AccountSyncScope(
+              child: CompactDialogs(child: child ?? const SizedBox.shrink()),
+            ),
           ),
         ),
       ),
