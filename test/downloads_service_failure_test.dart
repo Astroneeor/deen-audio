@@ -192,6 +192,21 @@ void main() {
     expect(await h.files.exists(fatihaFinal), isFalse);
   });
 
+  test('bytes another writer appended to the .part: the size on disk is '
+      'what is verified, so the file is discarded', () async {
+    await h.startHeld();
+    h.files.files[fatihaPart]!.addAll([9, 9]); // e.g. a second app instance
+    h.server.held[fatihaUrl]!.add([4, 5, 6, 7, 8]);
+    await h.server.held[fatihaUrl]!.close();
+    await h.service.whenIdle().timeout(const Duration(seconds: 5));
+
+    final item = await h.row(fatiha);
+    expect(item.status, DownloadStatus.failed);
+    expect(item.error, contains('expected 8 bytes, got 10'));
+    expect(await h.files.exists(fatihaPart), isFalse);
+    expect(await h.files.exists(fatihaFinal), isFalse);
+  });
+
   test('an abort while reading the .part size sends no request', () async {
     final store = _GatedStore()..sizeGate = Completer<void>();
     await h.repo.upsert(

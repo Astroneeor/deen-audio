@@ -24,9 +24,30 @@ class StalledError implements Exception {
 const stalledReason = 'Connection stalled. Resume to continue.';
 const outOfDateReason = 'The catalog is out of date for this file';
 
+/// The request for [url], resuming at [offset]. It asks for the identity
+/// encoding: a CDN that gzips would otherwise report the compressed length
+/// (the catalog holds the real one) and serve ranges over compressed bytes,
+/// which do not line up with the decoded part on disk.
+http.Request transferRequest(Uri url, int offset) {
+  final request = http.Request('GET', url);
+  request.headers['Accept-Encoding'] = 'identity';
+  if (offset > 0) request.headers['Range'] = 'bytes=$offset-';
+  return request;
+}
+
+/// True when the body was sent compressed despite [transferRequest]: its
+/// Content-Length and Content-Range then count compressed bytes, while the
+/// client hands over (and the part holds) decoded ones.
+bool isContentEncoded(http.BaseResponse res) {
+  final encoding = (res.headers['content-encoding'] ?? '').trim().toLowerCase();
+  return encoding.isNotEmpty && encoding != 'identity';
+}
+
 /// The `first` position of a 206's `Content-Range: bytes first-last/total`,
-/// or null when the header is missing or malformed.
+/// or null when the header is missing or malformed, or the range is over a
+/// compressed body ([isContentEncoded]) and so cannot be appended.
 int? contentRangeStart(http.BaseResponse res) {
+  if (isContentEncoded(res)) return null;
   final m = RegExp(
     r'^bytes (\d+)-\d+/',
   ).firstMatch(res.headers['content-range'] ?? '');
@@ -34,8 +55,11 @@ int? contentRangeStart(http.BaseResponse res) {
 }
 
 /// The full file size the server says it has: Content-Length for a 200; for
-/// a 206 the `/total` of Content-Range, else [offset] + Content-Length.
+/// a 206 the `/total` of Content-Range, else [offset] + Content-Length. Null
+/// when unknown, which includes every compressed answer: the caller then
+/// verifies the size of what was actually written.
 int? serverTotal(http.BaseResponse res, int offset) {
+  if (isContentEncoded(res)) return null;
   if (res.statusCode == 206) {
     final total = RegExp(
       r'/(\d+)$',
