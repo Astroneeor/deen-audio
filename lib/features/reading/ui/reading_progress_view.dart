@@ -76,6 +76,9 @@ class _Body extends StatelessWidget {
   const _Body({required this.stats});
   final ReadingStats stats;
 
+  /// Pane width from which the khatm and rhythm panels sit side by side.
+  static const _sideBySide = 560.0;
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -83,15 +86,27 @@ class _Body extends StatelessWidget {
       children: [
         _ContinueCard(stats: stats),
         const SizedBox(height: SakinaShape.space4),
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(flex: 3, child: KhatmPanel(khatm: stats.khatm)),
-              const SizedBox(width: SakinaShape.space4),
-              Expanded(flex: 2, child: RhythmPanel(stats: stats)),
-            ],
-          ),
+        // Side by side where both fit; one above the other in a narrow pane.
+        LayoutBuilder(
+          builder: (context, box) => box.maxWidth < _sideBySide
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    KhatmPanel(khatm: stats.khatm),
+                    const SizedBox(height: SakinaShape.space4),
+                    RhythmPanel(stats: stats),
+                  ],
+                )
+              : IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(flex: 3, child: KhatmPanel(khatm: stats.khatm)),
+                      const SizedBox(width: SakinaShape.space4),
+                      Expanded(flex: 2, child: RhythmPanel(stats: stats)),
+                    ],
+                  ),
+                ),
         ),
         const SizedBox(height: SakinaShape.space4),
         ReadingWeekPanel(week: stats.week),
