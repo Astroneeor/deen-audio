@@ -29,6 +29,7 @@ import 'core/platform/web_host.dart';
 import 'core/storage/file_store.dart';
 import 'core/sync/auth_session.dart';
 import 'core/sync/sync_stamper.dart';
+import 'features/settings/data/content_licences.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -90,6 +91,7 @@ Future<void> main() async {
   final desktop = await prepareDesktop(DeviceSettingsRepository(foundation.db));
   log.info('startup: window ${desktop.window == null ? 'unmanaged' : 'ready'}');
 
+  registerContentLicences();
   runApp(
     ProviderScope(
       overrides: [
@@ -102,6 +104,7 @@ Future<void> main() async {
         openLogFolderProvider.overrideWithValue(openPlatformFolder),
         databaseStorageProvider.overrideWithValue(foundation.storage),
         webHostProvider.overrideWithValue(platformWebHost()),
+        deviceLocatorProvider.overrideWithValue(platformCurrentPosition),
         ...foundation.startup.overrides(),
       ],
       child: const DeenAudioApp(),
