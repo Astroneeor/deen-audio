@@ -1,0 +1,112 @@
+# Builds the installable web app (the phone version of Deen Audio) and
+# publishes it with GitHub Pages.
+#
+# - pull requests: compile check only (`tool/build_web.sh --check`), so a
+#   change that breaks the web build is caught before it is merged. Another
+#   workflow can run the same check with `uses: ./.github/workflows/web.yml`
+#   (called that way it only ever checks, whatever event started the caller).
+# - push to main, or run by hand: full build (tool/build_web.sh) and deploy.
+#
+# One-time setup in the repository: Settings -> Pages -> Source = "GitHub
+# Actions". The site is served under /<repository name>/ unless the
+# repository variable WEB_BASE_HREF says otherwise (set it to "/" when the
+# site gets its own domain; a browser ties all of a user's data to the
+# address, so settle the address before people start using it).
+#
+# Optional repository variables, baked into the JavaScript at build time and
+# therefore public: WEB_DART_DEFINES, a space-separated list such as
+# "QF_PROXY_URL=https://..." (never put a secret here).
+#
+# Only the default GITHUB_TOKEN is used. The deploy job alone gets
+# pages: write and id-token: write.
+name: web
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      check-only:
+        description: Compile check only; a called run never deploys.
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-${{ github.ref }}
+  # A deploy is never cancelled half-way; newer pull-request runs replace older ones.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  FLUTTER_VERSION: "3.41.2"
+
+jobs:
+  check:
+    name: Web build compiles
+    if: github.event_name == 'pull_request' || inputs.check-only
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - name: Compile for the web
+        run: tool/build_web.sh --check
+
+  build:
+    name: Build the web app
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && !inputs.check-only
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - name: Build
+        env:
+          BASE_HREF: ${{ vars.WEB_BASE_HREF || format('/{0}/', github.event.repository.name) }}
+          WEB_DART_DEFINES: ${{ vars.WEB_DART_DEFINES }}
+        run: |
+          defines=()
+          for d in $WEB_DART_DEFINES; do defines+=("--dart-define=$d"); done
+          tool/build_web.sh --base-href "$BASE_HREF" "${defines[@]}"
+      - name: Check the output
+        run: |
+          test -s build/web/index.html
+          test -s build/web/main.dart.js
+          test -s build/web/sqlite3.wasm
+          test -s build/web/drift_worker.js
+          # The worker must carry a real precache list, not the dev placeholder.
+          ! grep -q '@@PRECACHE@@' build/web/sw.js
+          # Nothing the page loads may point at a font or renderer CDN.
+          ! grep -R -l -E 'fonts\.gstatic\.com|www\.gstatic\.com/flutter-canvaskit' \
+            build/web/index.html build/web/deen_web.js build/web/sw.js
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: build/web
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

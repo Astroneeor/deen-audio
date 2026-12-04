@@ -78,6 +78,17 @@ flutter build macos   --release
 flutter build windows --release
 ```
 
+### Web app (phones)
+
+Phones use an installable web app built from the same code:
+
+```bash
+tool/build_web.sh          # -> build/web (served under /deen-audio/ by default)
+```
+
+See [docs/web-app.md](docs/web-app.md) for hosting, offline behaviour and what
+the web app leaves out.
+
 ---
 
 ## Content setup
