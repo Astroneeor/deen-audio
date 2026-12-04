@@ -37,6 +37,41 @@ services:
           - /auth/v1/verify
     plugins:
       - name: cors
+      # Code guesses per client address (Auth has its own limit behind this).
+      - name: rate-limiting
+        config:
+          minute: $AUTH_VERIFY_PER_MINUTE
+          hour: $AUTH_VERIFY_PER_HOUR
+          policy: local
+          limit_by: ip
+
+  ## Asking for a code email: /auth/v1/otp -> auth:9999/otp. A small
+  ## per-address budget, so one client cannot spend the server's hourly
+  ## email allowance or mail strangers from your SMTP account.
+  - name: auth-v1-otp
+    url: http://auth:9999/otp
+    routes:
+      - name: auth-v1-otp
+        strip_path: true
+        paths:
+          - /auth/v1/otp
+    plugins:
+      - name: cors
+      - name: key-auth
+        config:
+          hide_credentials: false
+      - name: acl
+        config:
+          hide_groups_header: true
+          allow:
+            - admin
+            - anon
+      - name: rate-limiting
+        config:
+          minute: $AUTH_OTP_PER_MINUTE
+          hour: $AUTH_OTP_PER_HOUR
+          policy: local
+          limit_by: ip
 
   ## Auth: /auth/v1/* -> auth:9999/*
   - name: auth-v1
@@ -57,6 +92,11 @@ services:
           allow:
             - admin
             - anon
+      - name: rate-limiting
+        config:
+          minute: $AUTH_PER_MINUTE
+          policy: local
+          limit_by: ip
 
   ## PostgREST: /rest/v1/* -> rest:3000/*
   - name: rest-v1

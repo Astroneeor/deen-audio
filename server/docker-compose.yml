@@ -22,8 +22,12 @@ services:
       - ./volumes/db/roles.sql:/docker-entrypoint-initdb.d/init-scripts/99-roles.sql:ro
       - ./volumes/db/jwt.sql:/docker-entrypoint-initdb.d/init-scripts/99-jwt.sql:ro
       # The Deen Audio schema, applied once when the data volume is created.
-      # For an existing database apply it by hand (README.md, "Migrations").
-      - ../supabase/migrations/20261201000000_sync_tables.sql:/docker-entrypoint-initdb.d/migrations/99-deen-sync.sql:ro
+      # For an existing database apply new files by hand (README.md,
+      # "Migrations"). Mount each file by name: they run in name order, and
+      # mounting the whole folder would hide the image's own migrations.
+      - ../supabase/migrations/20261201000000_sync_tables.sql:/docker-entrypoint-initdb.d/migrations/99-deen-1.sql:ro
+      - ../supabase/migrations/20261202000000_hadith_bookmarks.sql:/docker-entrypoint-initdb.d/migrations/99-deen-2.sql:ro
+      - ../supabase/migrations/20261204000000_signup_allowlist.sql:/docker-entrypoint-initdb.d/migrations/99-deen-3.sql:ro
       - db-data:/var/lib/postgresql/data
       - db-config:/etc/postgresql-custom
     healthcheck:
@@ -73,9 +77,30 @@ services:
       GOTRUE_EXTERNAL_PHONE_ENABLED: "false"
       GOTRUE_EXTERNAL_ANONYMOUS_USERS_ENABLED: "false"
       GOTRUE_MAILER_AUTOCONFIRM: "false"
-      GOTRUE_MAILER_OTP_EXP: ${MAILER_OTP_EXP:-3600}
-      GOTRUE_MAILER_OTP_LENGTH: ${MAILER_OTP_LENGTH:-6}
+      # A short-lived, 8-digit code: guessing it is the only way in, so the
+      # lifetime and length matter more than any per-address limit.
+      GOTRUE_MAILER_OTP_EXP: ${MAILER_OTP_EXP:-600}
+      GOTRUE_MAILER_OTP_LENGTH: ${MAILER_OTP_LENGTH:-8}
+      # Per-client limits. GoTrue applies NONE of them unless this header is
+      # set. X-Real-IP is written by Kong and cannot be forged by the caller
+      # (X-Forwarded-For can: Kong appends to whatever the client sent).
+      GOTRUE_RATE_LIMIT_HEADER: X-Real-IP
+      # Each per 5 minutes, per client address.
+      GOTRUE_RATE_LIMIT_VERIFY: ${RATE_LIMIT_VERIFY:-30}
+      GOTRUE_RATE_LIMIT_OTP: ${RATE_LIMIT_OTP:-30}
+      GOTRUE_RATE_LIMIT_TOKEN_REFRESH: ${RATE_LIMIT_TOKEN_REFRESH:-150}
+      # Code emails: per hour for the whole server, and one per address per
+      # this interval.
       GOTRUE_RATE_LIMIT_EMAIL_SENT: ${RATE_LIMIT_EMAIL_SENT:-30}
+      GOTRUE_SMTP_MAX_FREQUENCY: ${SMTP_MAX_FREQUENCY:-60s}
+      # A copied refresh token stops working once the real device has used
+      # its own (reuse outside the interval revokes the whole session).
+      GOTRUE_SECURITY_REFRESH_TOKEN_ROTATION_ENABLED: "true"
+      GOTRUE_SECURITY_REFRESH_TOKEN_REUSE_INTERVAL: 10
+      # Optional allow-list for NEW accounts (README.md, "Who may sign up"):
+      # public.signup_allowlist, checked before a user is created.
+      GOTRUE_HOOK_BEFORE_USER_CREATED_ENABLED: ${SIGNUP_ALLOWLIST:-false}
+      GOTRUE_HOOK_BEFORE_USER_CREATED_URI: pg-functions://postgres/public/hook_signup_allowlist
       # The emails must show the code ({{ .Token }}), not only a link.
       GOTRUE_MAILER_TEMPLATES_CONFIRMATION: http://email-templates/confirmation.html
       GOTRUE_MAILER_TEMPLATES_MAGIC_LINK: http://email-templates/magic_link.html
@@ -128,7 +153,20 @@ services:
       KONG_DATABASE: "off"
       KONG_DECLARATIVE_CONFIG: /home/kong/kong.yml
       KONG_DNS_ORDER: LAST,A,CNAME
-      KONG_PLUGINS: request-transformer,cors,key-auth,acl,basic-auth
+      KONG_PLUGINS: request-transformer,cors,key-auth,acl,basic-auth,rate-limiting
+      # Who may tell Kong the client address. Kong takes the right-most
+      # X-Forwarded-For entry that is NOT from one of these addresses as the
+      # client (for its own limits and for X-Real-IP, which Auth limits on).
+      # Anyone else's X-Forwarded-For is ignored. README.md, "Rate limits".
+      KONG_TRUSTED_IPS: ${TRUSTED_PROXY_IPS:-172.16.0.0/12,192.168.0.0/16,10.0.0.0/8}
+      KONG_REAL_IP_HEADER: X-Forwarded-For
+      KONG_REAL_IP_RECURSIVE: "on"
+      # Gateway limits per client address (volumes/api/kong.yml).
+      AUTH_VERIFY_PER_MINUTE: ${AUTH_VERIFY_PER_MINUTE:-10}
+      AUTH_VERIFY_PER_HOUR: ${AUTH_VERIFY_PER_HOUR:-30}
+      AUTH_OTP_PER_MINUTE: ${AUTH_OTP_PER_MINUTE:-3}
+      AUTH_OTP_PER_HOUR: ${AUTH_OTP_PER_HOUR:-10}
+      AUTH_PER_MINUTE: ${AUTH_PER_MINUTE:-60}
       KONG_NGINX_PROXY_PROXY_BUFFER_SIZE: 160k
       KONG_NGINX_PROXY_PROXY_BUFFERS: 64 160k
       SUPABASE_ANON_KEY: ${ANON_KEY}
