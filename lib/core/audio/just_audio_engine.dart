@@ -125,7 +125,13 @@ class JustAudioEngine implements AudioEngine {
   /// Fails once the player drops from loading back to idle. The libmpv
   /// backend reports a file it cannot open that way and never completes the
   /// load itself, which would leave the app waiting for ever.
+  ///
+  /// Errors on the event stream are left out: just_audio passes the
+  /// backend's raw channel errors through it (and replays the last one to
+  /// each new listener), and the load's own answer is the one that names
+  /// the failure.
   Future<void> _failedToOpen() => _player.playbackEventStream
+      .handleError((Object _) {})
       .map((e) => e.processingState)
       .skipWhile((s) => s != ProcessingState.loading)
       .firstWhere((s) => s == ProcessingState.idle)
