@@ -50,6 +50,9 @@ void main() {
       final flutterBefore = FlutterError.onError;
       FlutterError.onError = (_) {};
       addTearDown(() => FlutterError.onError = flutterBefore);
+      final platformBefore = PlatformDispatcher.instance.onError;
+      PlatformDispatcher.instance.onError = null;
+      addTearDown(() => PlatformDispatcher.instance.onError = platformBefore);
 
       log.install();
       debugPrint('Audio backend unavailable: libmpv.so.2 not found');
@@ -61,7 +64,7 @@ void main() {
         StackTrace.empty,
       );
 
-      expect(handled, isTrue);
+      expect(handled, isFalse, reason: 'the engine still reports it');
       expect(sink.lines, hasLength(3));
       expect(sink.lines[0], endsWith('I Audio backend unavailable: libmpv.so.2 not found'));
       expect(sink.lines[1], contains('E Flutter error: Exception: build failed'));

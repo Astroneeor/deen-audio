@@ -158,6 +158,27 @@ void main() {
       expect(File(p.join(to, 'deen_audio.sqlite')).existsSync(), isTrue);
     }, skip: Platform.isWindows ? 'symlinks need privileges' : false);
 
+    test('adoptLegacyDataDir finds the old folder next to the new one', () async {
+      seedOld(from);
+      Directory(to).createSync();
+
+      expect(await adoptLegacyDataDir(Directory(to)), isNull);
+      expect(File(p.join(to, 'deen_audio.sqlite')).existsSync(), isTrue);
+      expect(Directory(from).existsSync(), isFalse);
+      // The second start has nothing left to do.
+      expect(await adoptLegacyDataDir(Directory(to)), isNull);
+    }, skip: Platform.isLinux ? false : 'uses the Linux folder layout');
+
+    test('adoptLegacyDataDir returns the problem instead of throwing', () async {
+      seedOld(from);
+      File(p.join(to, 'something.txt')).createSync(recursive: true);
+
+      final problem = await adoptLegacyDataDir(Directory(to));
+
+      expect(problem, isA<LegacyDataMoveException>());
+      expect('$problem', contains('could not be moved'));
+    }, skip: Platform.isLinux ? false : 'uses the Linux folder layout');
+
     test('a dangling old link is moved too, not followed', () async {
       Link(from).createSync(p.join(root.path, 'unmounted', 'data'));
       expect(await moveLegacyDataDir(from: from, to: to), isTrue);

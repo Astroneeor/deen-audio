@@ -104,7 +104,8 @@ class AppLog {
         PlatformDispatcher.instance.onError;
     PlatformDispatcher.instance.onError = (e, stack) {
       error('Uncaught error', e, stack);
-      return onPlatformError?.call(e, stack) ?? true;
+      // false: the engine still reports it on the console, as before.
+      return onPlatformError?.call(e, stack) ?? false;
     };
   }
 
