@@ -89,6 +89,31 @@ void main() {
     expect(await packs.get('qf-translations-131'), isNull);
   });
 
+  test('an install that fails after the snapshot was stored leaves no rows '
+      'without a pack record', () async {
+    final s = sync({
+      ...bootstrapRoutes(),
+      _boot: QfFixtures.page([
+        QfFixtures.mutation('RESOURCE_CREATE', snapshot: _snap),
+      ], next: '/api/v4/resources/sync?page=2'),
+      // Page 2 is not served: the bootstrap fails after the snapshot.
+    });
+    await expectLater(s.install(_resource), throwsA(anything));
+    expect(await packs.get('qf-translations-131'), isNull);
+    expect(await content.translation(131, 1), isEmpty);
+  });
+
+  test(
+    'a failed re-install keeps what an installed pack already has',
+    () async {
+      await sync(bootstrapRoutes()).install(_resource);
+      final s = sync({_boot: QfFixtures.page([], token: 'T0')});
+      await expectLater(s.install(_resource), throwsStateError);
+      expect(await content.translation(131, 1), hasLength(2));
+      expect(await packs.get('qf-translations-131'), isNotNull);
+    },
+  );
+
   test('weekly sync applies row changes across pages, in order', () async {
     await sync(bootstrapRoutes()).install(_resource);
     final routes = {

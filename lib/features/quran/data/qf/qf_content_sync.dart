@@ -76,22 +76,30 @@ class QfContentSync {
     await _bootstrap(r);
   }
 
+  /// A first install that fails part-way removes the rows it stored, so no
+  /// resource is left without the pack record that lets the user delete it.
   Future<void> _bootstrap(QfResource r) async {
-    var created = false;
-    final token = await _run(r.filter, null, (m) {
-      if (m.type == 'RESOURCE_CREATE') created = true;
-    });
-    if (!created) throw StateError('${r.name} is not available to download');
-    await _packs.markInstalled(
-      id: r.packId,
-      kind: kindOf(r.group),
-      title: r.name,
-      version: 'Quran.com',
-      attribution: [?r.authorName, credit].join(' · '),
-      sourceUrl: 'https://quran.com',
-      language: r.languageName,
-      syncToken: token,
-    );
+    final installed = await _packs.get(r.packId) != null;
+    try {
+      var created = false;
+      final token = await _run(r.filter, null, (m) {
+        if (m.type == 'RESOURCE_CREATE') created = true;
+      });
+      if (!created) throw StateError('${r.name} is not available to download');
+      await _packs.markInstalled(
+        id: r.packId,
+        kind: kindOf(r.group),
+        title: r.name,
+        version: 'Quran.com',
+        attribution: [?r.authorName, credit].join(' · '),
+        sourceUrl: 'https://quran.com',
+        language: r.languageName,
+        syncToken: token,
+      );
+    } catch (_) {
+      if (!installed) await _content.removeResource(r.group, r.id);
+      rethrow;
+    }
   }
 
   /// Follows every page from the first and applies its changes in order;
