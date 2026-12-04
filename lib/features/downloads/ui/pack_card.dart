@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/sakina_tokens.dart';
+import '../../../shared/utils/byte_formatter.dart';
 import '../data/catalog.dart';
 import '../providers/download_actions.dart';
 import '../providers/download_providers.dart';
 import '../providers/pack_view.dart';
+import 'confirm_download.dart';
 import 'content_pack_status.dart';
 import 'pack_files_sheet.dart';
 import 'pack_menu.dart';
@@ -14,8 +16,9 @@ import 'pack_menu.dart';
 String packUnit(CatalogPack pack) =>
     pack.kind == PackKind.quranReciter ? 'surahs' : 'files';
 
-/// One catalog pack: title, source, progress and the actions that fit its
-/// state (see [packViewOf]), plus file choice and a menu.
+/// One catalog pack: title, source, progress, how much is left to download
+/// and the actions that fit its state (see [packViewOf]), plus file choice
+/// and a menu. A large "Download all" asks first, naming the size.
 class PackCard extends ConsumerWidget {
   final CatalogPack pack;
 
@@ -27,6 +30,7 @@ class PackCard extends ConsumerWidget {
     final view = ref.watch(packViewProvider(pack.id));
     final failure = view.failure;
     final started = ref.watch(packItemsProvider(pack.id)).isNotEmpty;
+    final left = ref.watch(packRemainingBytesProvider(pack.id));
 
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 4, 12),
@@ -64,7 +68,8 @@ class PackCard extends ConsumerWidget {
                 ],
                 const SizedBox(height: 8),
                 Text(
-                  '${progress.done} of ${progress.total} ${packUnit(pack)}',
+                  '${progress.done} of ${progress.total} ${packUnit(pack)}'
+                  '${left == null ? '' : ' · ${formatBytes(left)} to download'}',
                   style: TextStyle(color: context.sk.textMuted, fontSize: 12),
                 ),
                 if (pack.kind.isImported) ContentPackStatus(pack: pack),
@@ -83,7 +88,7 @@ class PackCard extends ConsumerWidget {
                   runSpacing: 4,
                   children: [
                     for (final (i, action) in view.actions.indexed)
-                      _actionButton(ref, action, primary: i == 0),
+                      _actionButton(context, ref, action, primary: i == 0),
                     TextButton(
                       onPressed: () => showPackFiles(context, pack),
                       child: Text('Choose ${packUnit(pack)}'),
@@ -98,9 +103,28 @@ class PackCard extends ConsumerWidget {
     );
   }
 
+  /// Starts the whole pack, after a confirmation when it is large.
+  Future<void> _downloadAll(BuildContext context, WidgetRef ref) async {
+    final actions = ref.read(downloadActionsProvider);
+    final bytes = ref.read(packRemainingBytesProvider(pack.id));
+    if (bytes != null && bytes >= confirmDownloadBytes) {
+      final count =
+          pack.files.length - ref.read(packItemsProvider(pack.id)).length;
+      final ok = await confirmDownloadAll(
+        context,
+        title: pack.title,
+        what: '$count ${packUnit(pack)}',
+        size: formatBytes(bytes),
+      );
+      if (!ok) return;
+    }
+    await actions.downloadPack(pack.id);
+  }
+
   /// The main action is filled; any further one (Download all) is a text
   /// button, like Choose surahs.
   Widget _actionButton(
+    BuildContext context,
     WidgetRef ref,
     PackAction action, {
     required bool primary,
@@ -113,7 +137,7 @@ class PackCard extends ConsumerWidget {
       PackAction.resume => ('Resume', () => actions.resumePack(id)),
       PackAction.downloadAll => (
         'Download all',
-        () => actions.downloadPack(id),
+        () => _downloadAll(context, ref),
       ),
     };
     return primary

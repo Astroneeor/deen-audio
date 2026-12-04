@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/sakina_tokens.dart';
+import '../../../shared/utils/byte_formatter.dart';
 import '../data/catalog.dart';
 import '../data/download_models.dart';
 import '../providers/download_actions.dart';
@@ -150,7 +151,7 @@ class _FileRow extends ConsumerWidget {
                   ),
                 ] else
                   Text(
-                    _statusText(item),
+                    _statusText(item, file.sizeBytes),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -193,10 +194,15 @@ class _FileRow extends ConsumerWidget {
   }
 }
 
-String _statusText(DownloadItem? item) => switch (item?.status) {
-  null => 'Not downloaded',
-  DownloadStatus.paused => 'Paused',
-  DownloadStatus.failed => item!.error ?? 'Failed',
-  DownloadStatus.done => 'Downloaded',
-  DownloadStatus.queued || DownloadStatus.running => 'Downloading',
-};
+/// A file's state in words, with its size where the catalog gives one, so
+/// a short surah can be told from a long one before downloading.
+String _statusText(DownloadItem? item, int? sizeBytes) {
+  final size = sizeBytes == null ? '' : ' · ${formatBytes(sizeBytes)}';
+  return switch (item?.status) {
+    null => 'Not downloaded$size',
+    DownloadStatus.paused => 'Paused$size',
+    DownloadStatus.failed => item!.error ?? 'Failed',
+    DownloadStatus.done => 'Downloaded$size',
+    DownloadStatus.queued || DownloadStatus.running => 'Downloading',
+  };
+}

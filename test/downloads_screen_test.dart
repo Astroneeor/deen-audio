@@ -112,14 +112,19 @@ void main() {
     expect(find.text('Choose files'), findsOneWidget);
   });
 
-  testWidgets('the Adhkar tab with no packs says Nothing here yet', (
+  testWidgets('a shelf that could never hold anything is not shown', (
     tester,
   ) async {
+    // The shipped catalog has no adhkar pack, and a build without Quran
+    // Foundation access cannot fetch from Quran.com.
     final reciterOnly = Catalog([fixtureCatalog.pack('test-reciter')!]);
     await pumpDownloadsScreen(tester, catalog: reciterOnly);
-    await tester.tap(find.text('Adhkar'));
     await tester.pumpAndSettle();
-    expect(find.text('Nothing here yet'), findsOneWidget);
+    expect(find.text('Reciters'), findsOneWidget);
+    expect(find.text('Hadith'), findsOneWidget);
+    expect(find.text('Adhkar'), findsNothing);
+    expect(find.text('Quran.com'), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('the header shows the disk space used', (tester) async {

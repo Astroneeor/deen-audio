@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
-import '../../../../app/router.dart';
 import '../../../../core/models/content_pack.dart';
 import '../../../../core/theme/sakina_tokens.dart';
+import '../../../downloads/ui/open_downloads.dart';
 import '../../data/qf/qf_content_sync.dart';
 import '../../providers/qf_providers.dart';
 import '../../providers/qf_reader_providers.dart';
@@ -29,7 +28,8 @@ class _GetMore extends _Pick {
 }
 
 /// Reader header button: pick the translation (bundled Saheeh International
-/// or a Quran.com download) and the word-by-word set, or get more. Its
+/// or a Quran.com download) and the word-by-word set, or get more (only
+/// where this build can fetch more: see `qfAvailableProvider`). Its
 /// tooltip carries the Quran Foundation credit when their data is shown.
 class QuranResourceMenu extends ConsumerWidget {
   const QuranResourceMenu({super.key});
@@ -46,6 +46,7 @@ class QuranResourceMenu extends ConsumerWidget {
     final translations = ref.watch(qfInstalledProvider('quranTranslation'));
     final wordSets = ref.watch(qfInstalledProvider('wordByWord'));
     final usesQf = translation != null || words != null;
+    final canGetMore = ref.watch(qfAvailableProvider);
 
     PopupMenuItem<_Pick> item(_Pick v, String label, bool on, {String? sub}) =>
         PopupMenuItem(
@@ -92,7 +93,7 @@ class QuranResourceMenu extends ConsumerWidget {
           ref.read(translationChoiceProvider.notifier).set(id),
         _Words(:final id) =>
           ref.read(wordByWordChoiceProvider.notifier).set(id),
-        _GetMore() => context.go(AppRoutes.downloads),
+        _GetMore() => openDownloads(context, ref, DownloadsTab.quranCom),
       },
       itemBuilder: (_) => [
         heading('TRANSLATION'),
@@ -116,11 +117,13 @@ class QuranResourceMenu extends ConsumerWidget {
           for (final p in wordSets)
             item(_Words(_id(p)), p.title, p.id == words?.id),
         ],
-        const PopupMenuDivider(),
-        const PopupMenuItem(
-          value: _GetMore(),
-          child: Text('Get translations and tafsir…'),
-        ),
+        if (canGetMore) ...[
+          const PopupMenuDivider(),
+          const PopupMenuItem(
+            value: _GetMore(),
+            child: Text('Get translations and tafsir…'),
+          ),
+        ],
       ],
       icon: Icon(
         Icons.library_books_outlined,

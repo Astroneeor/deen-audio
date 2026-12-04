@@ -7,18 +7,22 @@ import '../../../shared/utils/byte_formatter.dart';
 import '../../../shared/widgets/shimmer_box.dart';
 import '../data/catalog.dart';
 import '../providers/download_providers.dart';
+import '../providers/downloads_tabs.dart';
 import 'downloads_empty_shelf.dart';
 import 'qf_shelf.dart';
 import 'pack_card.dart';
 
-/// Downloads screen: the catalog's packs on two shelves (Reciters, Adhkar)
-/// with their progress and actions, and the disk space used in the header.
+/// Downloads screen: the catalog's packs on shelves (see
+/// [downloadsTabsProvider]) with their progress and actions, and the disk
+/// space used in the header. A link elsewhere in the app can ask for a
+/// shelf through [downloadsTabRequestProvider].
 class DownloadsScreen extends ConsumerWidget {
   const DownloadsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final catalog = ref.watch(catalogProvider);
+    final tabs = ref.watch(downloadsTabsProvider);
     // Large audio is not kept in the web app (it streams recitation from
     // the reader); the small imported packs (hadith) are kept, where the
     // browser is allowed to fetch them.
@@ -29,19 +33,32 @@ class DownloadsScreen extends ConsumerWidget {
         'tab and press play. Keeping it for offline listening needs the '
         'desktop app.';
 
+    Widget shelf(DownloadsTab tab, Catalog c) => switch (tab) {
+      DownloadsTab.reciters => _Shelf(
+        packs: audio ? _ofKind(c, PackKind.quranReciter) : const [],
+        emptyHint: audio ? null : streamed,
+      ),
+      DownloadsTab.adhkar => _Shelf(packs: _ofKind(c, PackKind.adhkarScans)),
+      DownloadsTab.hadith => _Shelf(
+        packs: [
+          for (final p in _ofKind(c, PackKind.hadithCollection))
+            if (!caps.isWeb || p.fetchableInBrowser) p,
+        ],
+      ),
+      DownloadsTab.quranCom => const QfShelf(),
+    };
+
     return DefaultTabController(
-      length: 4,
+      // A shelf appearing (the catalog loaded) needs a new controller.
+      key: ValueKey(tabs.length),
+      length: tabs.length,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const _Header(),
+          _TabRequests(tabs: tabs),
           TabBar(
-            tabs: [
-              Tab(text: 'Reciters'),
-              Tab(text: 'Adhkar'),
-              Tab(text: 'Hadith'),
-              Tab(text: 'Quran.com'),
-            ],
+            tabs: [for (final t in tabs) Tab(text: t.label)],
             indicatorColor: context.sk.accentText,
             labelColor: context.sk.accentText,
             unselectedLabelColor: context.sk.textMuted,
@@ -52,27 +69,8 @@ class DownloadsScreen extends ConsumerWidget {
           ),
           Expanded(
             child: catalog.when(
-              data: (c) => TabBarView(
-                children: [
-                  _Shelf(
-                    packs: audio ? _ofKind(c, PackKind.quranReciter) : const [],
-                    emptyHint: audio ? null : streamed,
-                  ),
-                  _Shelf(
-                    packs: audio ? _ofKind(c, PackKind.adhkarScans) : const [],
-                    emptyHint:
-                        'Adhkar scans will appear here once a source is '
-                        'available.',
-                  ),
-                  _Shelf(
-                    packs: [
-                      for (final p in _ofKind(c, PackKind.hadithCollection))
-                        if (!caps.isWeb || p.fetchableInBrowser) p,
-                    ],
-                  ),
-                  const QfShelf(),
-                ],
-              ),
+              data: (c) =>
+                  TabBarView(children: [for (final t in tabs) shelf(t, c)]),
               loading: () => const _ShelfSkeleton(),
               error: (e, _) => Center(
                 child: Padding(
@@ -89,6 +87,30 @@ class DownloadsScreen extends ConsumerWidget {
         ],
       ),
     );
+  }
+}
+
+/// Switches to the shelf a link asked for (see
+/// [downloadsTabRequestProvider]) once the screen is on, then clears the
+/// request so the user's own tab choice is kept afterwards. Draws nothing.
+class _TabRequests extends ConsumerWidget {
+  const _TabRequests({required this.tabs});
+
+  final List<DownloadsTab> tabs;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final wanted = ref.watch(downloadsTabRequestProvider);
+    if (wanted != null) {
+      final controller = DefaultTabController.of(context);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!context.mounted) return;
+        final at = tabs.indexOf(wanted);
+        if (at >= 0 && at < controller.length) controller.animateTo(at);
+        ref.read(downloadsTabRequestProvider.notifier).state = null;
+      });
+    }
+    return const SizedBox.shrink();
   }
 }
 
@@ -110,7 +132,7 @@ class _Header extends ConsumerWidget {
               'Downloads',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: context.display(26),
+              style: context.display(SakinaType.xl),
             ),
           ),
           if (used != null)

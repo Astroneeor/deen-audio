@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
-import '../../../app/router.dart';
 import '../../../core/platform/platform_capabilities.dart';
 import '../../../core/theme/sakina_tokens.dart';
+import '../../downloads/ui/open_downloads.dart';
 import '../../quran/providers/quran_providers.dart';
 import '../providers/recitation_controller.dart';
 import '../providers/recitation_notice.dart';
@@ -48,7 +47,7 @@ class _Strip extends ConsumerWidget {
         .firstOrNull;
     final surahName = surah?.englishName ?? 'This surah';
     final reciter = rec?.reciter ?? '';
-    void downloads() => context.go(AppRoutes.downloads);
+    void downloads() => openDownloads(context, ref, DownloadsTab.reciters);
     void fetch() =>
         ref.read(recitationControllerProvider).fetchMissingTimings();
 

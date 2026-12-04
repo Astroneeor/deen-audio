@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/catalog.dart';
 import '../data/download_models.dart';
 import 'download_providers.dart';
 
@@ -38,3 +39,31 @@ final packViewProvider = Provider.family<PackView, String>(
     items: ref.watch(packItemsProvider(packId)),
   ),
 );
+
+/// From this size on, "Download all" asks first: a whole reciter is one to
+/// two gigabytes, a hadith collection a few megabytes.
+const confirmDownloadBytes = 200 * 1024 * 1024;
+
+/// The bytes "Download all" would fetch for [pack]: its files that have no
+/// download row yet. Null when nothing is left, or when the catalog does
+/// not give the size of one of them (the label is then left out).
+int? remainingBytesOf(CatalogPack pack, List<DownloadItem> items) {
+  final started = {for (final i in items) i.fileId};
+  var total = 0;
+  var any = false;
+  for (final file in pack.files) {
+    if (started.contains(file.id)) continue;
+    final size = file.sizeBytes;
+    if (size == null) return null;
+    total += size;
+    any = true;
+  }
+  return any ? total : null;
+}
+
+/// Provides [remainingBytesOf] for one pack (null: unknown or nothing left).
+final packRemainingBytesProvider = Provider.family<int?, String>((ref, packId) {
+  final pack = ref.watch(catalogProvider).valueOrNull?.pack(packId);
+  if (pack == null) return null;
+  return remainingBytesOf(pack, ref.watch(packItemsProvider(packId)));
+});

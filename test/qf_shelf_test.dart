@@ -61,11 +61,12 @@ Future<_FakeSync> _pump(
 }
 
 void main() {
-  testWidgets('without API access it explains how to configure', (
-    tester,
-  ) async {
+  testWidgets('without API access it says so plainly, with no developer '
+      'instructions', (tester) async {
     await _pump(tester, config: QfConfig.from());
-    expect(find.textContaining('QF_CLIENT_ID'), findsOneWidget);
+    expect(find.textContaining('not part of this version yet'), findsOneWidget);
+    expect(find.textContaining('QF_CLIENT_ID'), findsNothing);
+    expect(find.textContaining('dart-define'), findsNothing);
     expect(find.text('Browse Quran.com'), findsNothing);
   });
 
@@ -80,10 +81,7 @@ void main() {
     );
     expect(find.text('Browse Quran.com'), findsNothing);
     expect(find.textContaining('QF_CLIENT_ID'), findsNothing);
-    expect(
-      find.textContaining('not available in the web app yet'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('not part of this version yet'), findsOneWidget);
 
     await _pump(
       tester,
