@@ -1,9 +1,11 @@
 # The installable web app
 
 Phones use Deen Audio as a web app added to the home screen. It is the same
-Flutter code as the desktop app, built for the browser. This page covers how
-the web build is put together; the phone layout and audio streaming are
-separate pieces of work (see "Not in the web app yet" at the end).
+Flutter code as the desktop app, built for the browser: the phone layout
+under 600 px, Quran, adhkar, hadith, prayer times, and recitation, which is
+streamed. This page covers how the web build is put together, what differs
+from the desktop app, and what is still missing (see "Not in the web app
+yet" at the end). It is not publicly hosted yet.
 
 ## Build and run
 
@@ -55,8 +57,39 @@ may import `dart:io` or call `Platform.*`.
 
 UI asks `platformCapabilitiesProvider` what the platform can do (`hasTray`,
 `hasWindowControl`, `canScanFolders`, `canPickFiles`, `canDownloadFiles`,
-`hasLocalNotifications`, `hasKeyboardShortcuts`) and leaves out what it
-cannot, instead of testing `kIsWeb` in widgets.
+`hasLocalNotifications`, `hasKeyboardShortcuts`, `hasLogFolder`,
+`honoursVolume`, `hasGeolocation`, `canCheckForUpdates`) and leaves out what
+it cannot, instead of testing `kIsWeb` in widgets.
+
+## What the web app does differently
+
+| | Desktop | Web |
+| --- | --- | --- |
+| Recitation | Streamed, or downloaded to keep offline | Streamed only (`canDownloadFiles` is false); needs a connection |
+| Your own audio files | Scanned from a folder | Not available (`canScanFolders`, `canPickFiles` are false) |
+| Prayer alerts | Notification, chime or athan while the app runs, also from the tray | The chime, only while the app is open: no notifications, no reminders, no athan download (`hasLocalNotifications` is false) |
+| Location for prayer times | City list or coordinates | The same, plus **Use my location** (`hasGeolocation`) |
+| Volume | Slider | No slider in iOS browsers, which ignore it (`honoursVolume`) |
+| Updates | Checks GitHub for a release | Never checks; the service worker brings the new build |
+| Log file | Written, folder can be opened | None (`hasLogFolder` is false) |
+
+**Recitation.** Pressing play on a surah (in the reader, or "Listen now" on
+Home) streams the catalog's recording from `download.quranicaudio.com`
+through `just_audio`'s web backend; the queue carries on through the
+reciter's surahs. The ayah timings for follow-along are fetched once per
+reciter and surah from `api.qurancdn.com` and kept in the browser's storage.
+The queue and the position are saved, so after a reload Home offers
+"Continue listening" and the mini player resumes; a restored stream is not
+opened until play is pressed. When a browser refuses to start playback
+without a tap (autoplay policy), the player says so instead of showing
+"playing".
+
+**Phone layout.** Under 600 px wide (`compactBreakpoint`) the app has bottom
+navigation, one page at a time, a mini player and a full-screen now-playing
+view; from 600 to 800 px it is the desktop layout with the sidebar as an
+icon rail. `test/design_render_test.dart` renders the phone frames at
+390x844 (`docs/design/phone-*.png`), and `test/phone_*_test.dart` check
+layout and tap targets at 390, 360 and 320 px.
 
 ## Storage in the browser
 
@@ -66,9 +99,9 @@ cannot, instead of testing `kIsWeb` in widgets.
 | Files (hadith packs, ayah timings, chime) | OPFS where the page can write to it, otherwise IndexedDB | `core/storage/blob_file_store.dart`, `web/deen_web.js` |
 | App itself, for offline launch | Cache Storage, filled by the service worker | `web/sw.js` |
 
-Large recitation audio is not stored on web (`canDownloadFiles` is false),
-and the player cannot stream it yet, so the web app has no recitation for
-now; the Downloads and Library screens say so.
+Large recitation audio is not stored on web (`canDownloadFiles` is false):
+it is streamed each time, so recitation needs a connection there even when
+the app itself opens offline. The Downloads and Library screens say so.
 
 Two sources need the owner's server before a browser can use them, and are
 left out on web until then:
@@ -137,15 +170,14 @@ screen, and data still present after a week.
 
 Known gaps, each someone else's piece of work or a decision for the owner:
 
-- **Recitation.** `LocalTrackSource` only opens files; there is no remote
-  track source and nothing builds a track from a catalog URL. Audio work.
-  Until it lands the web app is for reading (Quran, adhkar, hadith, prayer
-  times).
-- **Blocked autoplay.** When a browser refuses `play()` without a tap, the
-  player still reports "playing". Audio work, to be fixed with streaming.
-- **Phone layout.** Under about 600 px the sidebar and two-pane screens do
-  not fit, and there is no 390x844 render test. This is the phone layout
-  round; `hasKeyboardShortcuts` is wired up there too.
+- **Recitation offline.** Audio is streamed, never kept ("keep offline"
+  needs the file-store work below). Without a connection the reader, adhkar,
+  hadith and prayer times work; recitation does not.
+- **Notifications.** None in a browser, so no reminders and no alert while
+  the app is closed or the phone is asleep; the settings say so.
+- **The athan recording and the English hadith encyclopedia.** Not
+  downloadable in a browser (see "Storage in the browser").
+- **Lock-screen and background playback.** Not checked on a real phone.
 - **`flutter build web --wasm`.** Fails in `file_picker` 6.2.1 (`dart:html`).
   The build is JavaScript only (`--no-wasm-dry-run`); a `file_picker` bump is
   a dependency change for the owner to approve.
