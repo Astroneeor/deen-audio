@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
@@ -20,21 +21,32 @@ import 'core/database/legacy_cleanup.dart';
 import 'core/desktop/desktop_providers.dart';
 import 'core/desktop/desktop_startup.dart';
 import 'core/database/settings_repository.dart';
+import 'core/logging/app_log.dart';
+import 'core/logging/file_log_sink.dart';
 import 'core/providers/foundation_providers.dart';
 import 'core/storage/io_file_store.dart';
+import 'core/storage/legacy_data_dir.dart';
 import 'core/sync/auth_session.dart';
 import 'core/sync/sync_stamper.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  // 0. Put the data folder of v0.1.0 (template identifiers) where this
+  //    version looks for it, then start the log file. A release build has
+  //    no console, so every later step leaves a line there.
+  final (log, moveError) = await _startLog();
+
   // 1. Open the SQLite database. It is required: if it cannot be opened, a
   //    plain error screen is shown and nothing else starts, rather than
   //    running without its data.
   final _Foundation foundation;
   try {
+    if (moveError != null) throw moveError;
     foundation = await _openFoundation();
-  } catch (e) {
+    log.info('startup: database open');
+  } catch (e, st) {
+    log.error('startup: database', e, st);
     runApp(StartupErrorApp(error: e, databasePath: await _databasePath()));
     return;
   }
@@ -51,7 +63,8 @@ Future<void> main() async {
 
   // 2. Register the just_audio backend for Linux/Windows (libmpv). Must
   //    happen before the handler creates its player.
-  initAudioBackend();
+  final audioReady = initAudioBackend();
+  log.info('startup: audio backend ${audioReady ? 'ok' : 'unavailable'}');
 
   // 3. Build the audio handler now and put the saved volume, speed,
   //    shuffle, repeat and last session on it, so the first frame already
@@ -62,6 +75,7 @@ Future<void> main() async {
   // 4. Put the window back where it was and read the sidebar / tray
   //    preferences, before the first frame (the window is shown on it).
   final desktop = await prepareDesktop(DeviceSettingsRepository(foundation.db));
+  log.info('startup: window ${desktop.window == null ? 'unmanaged' : 'ready'}');
 
   runApp(
     ProviderScope(
@@ -71,9 +85,18 @@ Future<void> main() async {
         authSessionProvider.overrideWithValue(foundation.session),
         fileStoreProvider.overrideWithValue(foundation.files),
         desktopStartupProvider.overrideWithValue(desktop),
+        appLogProvider.overrideWithValue(log),
+        openLogFolderProvider.overrideWithValue(openFolderInFileManager),
         ...foundation.startup.overrides(),
       ],
       child: const DeenAudioApp(),
+    ),
+  );
+
+  // The release smoke tests wait for this line (see release.yml).
+  unawaited(
+    WidgetsBinding.instance.waitUntilFirstFrameRasterized.then(
+      (_) => log.info('startup: first frame'),
     ),
   );
 
@@ -115,6 +138,24 @@ Future<_Foundation> _openFoundation() async {
     debugPrint('Could not open the Deen Audio database: $e');
     await db.close().catchError((_) {});
     rethrow;
+  }
+}
+
+/// Moves v0.1.0's data folder into place and starts the log file in the
+/// app-support folder. Never throws: without a usable folder the log drops
+/// everything, and a failed move is returned for the startup error screen.
+Future<(AppLog, LegacyDataMoveException?)> _startLog() async {
+  try {
+    final dir = await getApplicationSupportDirectory();
+    final moveError = await adoptLegacyDataDir(dir);
+    final log = startFileLog(dir)..install();
+    log.info(
+      'startup: Deen Audio on ${Platform.operatingSystem} '
+      '(${Platform.operatingSystemVersion})',
+    );
+    return (log, moveError);
+  } catch (_) {
+    return (AppLog.none, null);
   }
 }
 
