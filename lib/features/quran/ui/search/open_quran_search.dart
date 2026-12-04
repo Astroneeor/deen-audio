@@ -135,7 +135,10 @@ class _QuranSearchShortcutsState extends State<QuranSearchShortcuts> {
 
 /// Sidebar entry that opens the search and shows its shortcut.
 class QuranSearchButton extends StatelessWidget {
-  const QuranSearchButton({super.key});
+  const QuranSearchButton({super.key, this.dense = false});
+
+  /// Less padding, for a short window.
+  final bool dense;
 
   @override
   Widget build(BuildContext context) {
@@ -146,7 +149,7 @@ class QuranSearchButton extends StatelessWidget {
       borderRadius: SakinaShape.radius,
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-        padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
+        padding: EdgeInsets.fromLTRB(16, dense ? 5 : 10, 12, dense ? 5 : 10),
         child: Row(
           children: [
             Icon(Icons.search, size: 18, color: sk.textMuted),

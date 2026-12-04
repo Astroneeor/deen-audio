@@ -2,6 +2,7 @@
 // view over it, the queue panel on top; what closes the now-playing view,
 // and the order Esc closes things in.
 import 'package:deen_audio/app/router.dart';
+import 'package:deen_audio/core/desktop/desktop_window.dart';
 import 'package:deen_audio/features/library/ui/queue/queue_panel.dart';
 import 'package:deen_audio/features/library/ui/queue/queue_panel_host.dart';
 import 'package:deen_audio/features/now_playing/ui/now_playing_view.dart';
@@ -70,6 +71,26 @@ Future<void> _openSearch(WidgetTester tester) async {
 }
 
 void main() {
+  setUpAll(loadAppFonts); // real metrics: sizes below depend on them
+
+  testWidgets('at the minimum window height every sidebar entry is in '
+      'view', (tester) async {
+    await _shell(
+      tester,
+      AppRoutes.quran,
+      size: minimumWindowSize,
+      nowPlaying: false,
+    );
+    final sidebar = find.byType(Sidebar);
+    for (final label in ['Search', 'Home', 'Prayer', 'Downloads', 'Settings']) {
+      expect(
+        find.descendant(of: sidebar, matching: find.text(label)).hitTestable(),
+        findsOneWidget,
+        reason: label,
+      );
+    }
+  });
+
   testWidgets('the reader is not credited as read while now playing covers '
       'it, or from another tab', (tester) async {
     final tracker = _Tracker();
