@@ -62,7 +62,13 @@ AccountException accountError(Object e) {
     }
     if (e.statusCode == '429' || msg.contains('rate limit')) {
       return const AccountException(
-          'Too many attempts. Wait a minute and try again.');
+          'Too many attempts. Wait a while and try again; if it keeps '
+          'happening, try again in an hour.');
+    }
+    if (msg.contains('signups not allowed') || msg.contains('owner has added')) {
+      return const AccountException(
+          'This server only accepts accounts its owner has added. Ask them '
+          'to add your email address.');
     }
     return AccountException(e.message);
   }
