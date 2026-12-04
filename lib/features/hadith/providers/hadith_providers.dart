@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/routes.dart';
 import '../../../core/models/content_pack.dart';
 import '../../../core/models/hadith.dart';
 import '../../../core/providers/foundation_providers.dart';
@@ -71,7 +72,33 @@ class HadithBrowser extends StateNotifier<HadithPlace> {
   /// Back from the reader to the list.
   void closeHadith() =>
       _ref.read(selectedHadithKeyProvider.notifier).state = null;
+
+  /// One step back, whatever is on top: out of the open hadith, else out
+  /// of the innermost category, else out of the collection.
+  void up() {
+    if (_ref.read(selectedHadithKeyProvider) != null) return closeHadith();
+    if (state.collectionId != null) back();
+  }
+
+  /// How many steps in the user is: one for the collection, one for each
+  /// category opened in it, one for an open hadith.
+  int get depth => hadithDepthOf(
+    state,
+    reading: _ref.read(selectedHadithKeyProvider) != null,
+  );
+
+  /// Steps back until no deeper than [depth].
+  void upTo(int depth) {
+    while (this.depth > depth) {
+      up();
+    }
+  }
 }
+
+/// See [HadithBrowser.depth].
+int hadithDepthOf(HadithPlace place, {required bool reading}) =>
+    (place.collectionId == null ? 0 : 1 + place.path.length) +
+    (reading ? 1 : 0);
 
 /// Provides the browse position and its [HadithBrowser].
 final hadithBrowserProvider = StateNotifierProvider<HadithBrowser, HadithPlace>(
@@ -80,6 +107,25 @@ final hadithBrowserProvider = StateNotifierProvider<HadithBrowser, HadithPlace>(
 
 /// Provides the hadith open in the reader (its key), or null for the list.
 final selectedHadithKeyProvider = StateProvider<String?>((ref) => null);
+
+/// Provides how many steps into the hadith screen the user is (see
+/// [HadithBrowser.depth]).
+final hadithDepthProvider = Provider<int>(
+  (ref) => hadithDepthOf(
+    ref.watch(hadithBrowserProvider),
+    reading: ref.watch(selectedHadithKeyProvider) != null,
+  ),
+);
+
+/// The location the Hadith tab's state asks for: `/hadith/<depth>`, or the
+/// tab itself at the collections. The URL carries how deep, not what: back
+/// then steps out one level at a time.
+final hadithLocationProvider = Provider<String>((ref) {
+  final depth = ref.watch(hadithDepthProvider);
+  return depth == 0
+      ? AppRoutes.hadith
+      : AppRoutes.pageOf(AppRoutes.hadith, depth);
+});
 
 /// Provides the categories shown in the browse panel for the current place.
 final hadithCategoriesProvider = FutureProvider<List<HadithCategory>>((ref) {
