@@ -1,16 +1,9 @@
 // Pumps every real screen inside the compact shell at the three phone sizes,
 // in every theme, and expects no layout error (an overflow, mostly).
 //
-// The shell itself is covered by phone_shell_test.dart. The screens were
-// laid out for a desktop window and are being fitted to a phone one by one:
-// those that still overflow are listed in [_stillOverflows] and skipped
-// with the reason. To see what a skipped one reports, run
-//
-//   PHONE_SCREENS_ALL=1 flutter test test/phone_screens_layout_test.dart
-//
-// When a screen is fixed, delete its entries from the list.
-import 'dart:io';
-
+// The shell itself is covered by phone_shell_test.dart. Every screen is
+// here, with and without content, and so are the pages under the lists (a
+// surah, a playlist, an adhkar chapter, a hadith): none is skipped.
 import 'package:deen_audio/app/router.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -48,12 +41,13 @@ _Case _case(
   open: open,
 );
 
-Future<void> _openHadith(WidgetTester tester) async {
+/// Collection, category, hadith: the first [steps] of them.
+Future<void> _openHadith(WidgetTester tester, {int steps = 3}) async {
   for (final label in [
     fixtureCollection.title,
     'Virtues and Manners',
     fixtureHadith.title!,
-  ]) {
+  ].take(steps)) {
     await tester.tap(find.text(label).first);
     await settle(tester);
   }
@@ -65,6 +59,11 @@ final _cases = <_Case>[
   _case('library', AppRoutes.library, np: RenderNp.nasheed),
   _case('library empty', AppRoutes.library, empty: true),
   _case('playlists', AppRoutes.playlists),
+  _case(
+    'playlist open',
+    AppRoutes.playlists,
+    open: (tester) => tester.tap(find.text('Before Fajr').first),
+  ),
   _case('playlists empty', AppRoutes.playlists, empty: true),
   // The surah list; the reader is a page under it.
   _case('quran', AppRoutes.quran),
@@ -92,9 +91,20 @@ final _cases = <_Case>[
     open: (tester) => tester.tap(find.text('Bookmarks')),
   ),
   _case('hadith', AppRoutes.hadith),
+  _case(
+    'hadith category',
+    AppRoutes.hadith,
+    open: (tester) => _openHadith(tester, steps: 2),
+  ),
   _case('hadith open', AppRoutes.hadith, open: _openHadith),
   _case('hadith empty', AppRoutes.hadith, empty: true),
   _case('adhkar', AppRoutes.adhkar),
+  _case('adhkar chapter', AppRoutes.pageOf(AppRoutes.adhkar, 27)),
+  _case(
+    'adhkar tasbih',
+    AppRoutes.adhkar,
+    open: (tester) => tester.tap(find.byTooltip('Open Tasbih Counter').first),
+  ),
   _case('prayer', AppRoutes.prayer),
   _case('downloads', AppRoutes.downloads),
   _case('settings', AppRoutes.settings),
@@ -103,88 +113,52 @@ final _cases = <_Case>[
   _case('account', AppRoutes.account),
 ];
 
-/// Screens that do not fit a phone window yet, as "case @ size": what the
-/// test reported when this list was last brought up to date.
-// Locations are under lib/features/; the pixels are the largest overflow.
-const _stillOverflows = <String, String>{
-  'playlists @ 390x844':
-      'playlists/ui/playlist_detail.dart:56 right 205px; library/ui/track_list_tile.dart:80 right 93px',
-  'playlists @ 360x740':
-      'playlists/ui/playlist_detail.dart:56 right 235px; playlists/ui/playlist_detail.dart:188 right 21px; library/ui/track_list_tile.dart:80 right 123px',
-  'playlists @ 320x568':
-      'playlists/ui/playlist_detail.dart:56 right 275px; playlists/ui/playlist_detail.dart:188 right 61px; library/ui/track_list_tile.dart:80 right 163px',
-  'playlists empty @ 320x568':
-      'playlists/ui/playlists_screen.dart:209 right 7px; playlists/ui/playlists_screen.dart:197 bottom 193px',
-  'hadith open @ 390x844':
-      'hadith/ui/hadith_list_view.dart:74 right 7px; hadith/ui/hadith_detail_view.dart:41 right 219px',
-  'hadith open @ 360x740': 'hadith/ui/hadith_list_view.dart:74 right 37px',
-  'hadith empty @ 390x844':
-      'hadith/ui/hadith_reader_pane.dart:154 right 5px; hadith/ui/hadith_reader_pane.dart:129 bottom 261px',
-  'hadith empty @ 360x740':
-      'hadith/ui/hadith_reader_pane.dart:129 bottom 761px',
-  'adhkar @ 360x740': 'adhkar/ui/adhkar_list.dart:22 right 26px',
-  'adhkar @ 320x568': 'adhkar/ui/adhkar_list.dart:22 right 66px',
-  'settings @ 320x568': 'prayer/ui/athan_settings_tiles.dart:186 right 11px',
-  'settings empty @ 320x568':
-      'prayer/ui/athan_settings_tiles.dart:186 right 11px',
-};
-
-final _runSkipped = Platform.environment['PHONE_SCREENS_ALL'] == '1';
-
 void main() {
   setUpAll(loadAppFonts);
 
   for (final c in _cases) {
     for (final size in phoneSizes) {
       final id = '${c.name} @ ${sizeName(size)}';
-      final known = _stillOverflows[id];
-      // A group, because only a group's skip carries a reason.
-      group(
-        id,
-        () {
-          testWidgets('fits', (tester) async {
-            final failures = <String>[];
-            for (final theme in renderThemes.keys) {
-              final errors = await layoutErrorsOf((e) async {
-                await pumpPhone(
-                  tester,
-                  c.route,
-                  theme: theme,
-                  size: size,
-                  empty: c.empty,
-                  rec: c.rec,
-                  np: c.np,
-                  extra: c.extra,
-                  queued: !c.empty,
-                );
-                if (c.open != null) {
-                  e.step = 'open';
-                  try {
-                    await c.open!(tester);
-                    await settle(tester);
-                  } catch (error) {
-                    e.lines.add(
-                      '[open] cannot be reached: '
-                      '${'$error'.split('\n').first}',
-                    );
-                  }
+      group(id, () {
+        testWidgets('fits', (tester) async {
+          final failures = <String>[];
+          for (final theme in renderThemes.keys) {
+            final errors = await layoutErrorsOf((e) async {
+              await pumpPhone(
+                tester,
+                c.route,
+                theme: theme,
+                size: size,
+                empty: c.empty,
+                rec: c.rec,
+                np: c.np,
+                extra: c.extra,
+                queued: !c.empty,
+              );
+              if (c.open != null) {
+                e.step = 'open';
+                try {
+                  await c.open!(tester);
+                  await settle(tester);
+                } catch (error) {
+                  e.lines.add(
+                    '[open] cannot be reached: '
+                    '${'$error'.split('\n').first}',
+                  );
                 }
-              });
-              failures.addAll({for (final line in errors) '$theme $line'});
-              // A fresh app for the next theme.
-              await tester.pumpWidget(const SizedBox.shrink());
-            }
-            // Printed too: the next team reads these from a full run.
-            if (failures.isNotEmpty) {
-              debugPrint('PHONE $id\n${failures.join('\n')}');
-            }
-            expect(failures, isEmpty, reason: failures.join('\n'));
-          });
-        },
-        skip: known != null && !_runSkipped
-            ? 'not fitted to a phone window yet: $known'
-            : null,
-      );
+              }
+            });
+            failures.addAll({for (final line in errors) '$theme $line'});
+            // A fresh app for the next theme.
+            await tester.pumpWidget(const SizedBox.shrink());
+          }
+          // Printed too: the next team reads these from a full run.
+          if (failures.isNotEmpty) {
+            debugPrint('PHONE $id\n${failures.join('\n')}');
+          }
+          expect(failures, isEmpty, reason: failures.join('\n'));
+        });
+      });
     }
   }
 }

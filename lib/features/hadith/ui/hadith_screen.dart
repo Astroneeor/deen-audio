@@ -60,8 +60,12 @@ class HadithScreen extends ConsumerWidget {
           // window keeps its place whenever the tab itself is chosen.
           if (entering) return ref.read(hadithLocationProvider);
           if (!compact) return null;
+          // The system back gesture pops to the tab's own path, whatever
+          // the depth was: it means one step out, as the back button does.
+          browser.up();
+          return ref.read(hadithLocationProvider);
         }
-        browser.upTo(int.tryParse(page ?? '') ?? 0);
+        browser.upTo(int.tryParse(page) ?? 0);
         // A URL cannot say what to open: deeper than the state is, it
         // falls back to where the state is.
         return ref.read(hadithLocationProvider);
