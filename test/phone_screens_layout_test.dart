@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support/app_render_harness.dart';
 import 'support/fake_hadith.dart';
 import 'support/phone_harness.dart';
+import 'support/product_render.dart';
 
 typedef _Case = ({
   String name,
@@ -111,6 +112,60 @@ final _cases = <_Case>[
   _case('settings empty', AppRoutes.settings, empty: true),
   _case('more', AppRoutes.more),
   _case('account', AppRoutes.account),
+  // The product round's pages and states.
+  _case(
+    'home first run: no city, a newer version',
+    AppRoutes.home,
+    empty: true,
+    extra: [...renderNoCity, ...renderUpdate()],
+  ),
+  _case(
+    'home first run offline',
+    AppRoutes.home,
+    empty: true,
+    extra: renderStreamTrouble,
+  ),
+  _case(
+    'home change reciter',
+    AppRoutes.home,
+    empty: true,
+    open: (tester) => tapInView(tester, find.text('Change reciter')),
+  ),
+  _case('prayer no city', AppRoutes.prayer, extra: renderNoCity),
+  _case(
+    'prayer city search in the web app',
+    AppRoutes.prayer,
+    extra: [...renderNoCity, ...renderWebPhone],
+    open: (tester) => searchCity(tester, 'port'),
+  ),
+  _case(
+    'prayer change city',
+    AppRoutes.prayer,
+    extra: renderCities,
+    open: (tester) => tapInView(tester, find.text('Change')),
+  ),
+  _case(
+    'settings city search',
+    AppRoutes.settings,
+    extra: [...renderNoCity, ...renderWebPhone],
+    open: (tester) => searchCity(tester, 'port'),
+  ),
+  _case(
+    'settings coordinates',
+    AppRoutes.settings,
+    extra: renderCities,
+    open: (tester) =>
+        tapInView(tester, find.text('Enter coordinates manually')),
+  ),
+  _case('settings update notice', AppRoutes.settings, extra: renderUpdate()),
+  _case('settings sources', AppRoutes.settings, open: openSources),
+  _case('account signed out', AppRoutes.account, extra: renderSignedOut),
+  _case(
+    'account advanced server',
+    AppRoutes.account,
+    extra: renderSignedOut,
+    open: openAdvancedServer,
+  ),
 ];
 
 void main() {

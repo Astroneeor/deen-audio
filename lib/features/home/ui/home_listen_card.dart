@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/router.dart';
 import '../../../core/theme/sakina_tokens.dart';
+import '../../../shared/layout/compact_layout.dart';
 import '../../prayer/providers/prayer_providers.dart';
 import '../../recitation/providers/reciter_providers.dart';
 import '../data/home_time.dart';
@@ -91,7 +92,8 @@ class _ChangeReciter extends ConsumerWidget {
         for (final r in choices)
           PopupMenuItem(
             value: r,
-            height: 40,
+            // Finger-sized on a phone.
+            height: context.isCompact ? compactTapTarget : 40,
             child: Row(
               children: [
                 SizedBox(

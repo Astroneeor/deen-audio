@@ -48,7 +48,7 @@ class PrayerTimesCard extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
                 child: Text(
-                  "$dateStr · shown in this computer's time zone",
+                  "$dateStr · shown in this device's time zone",
                   style: TextStyle(color: context.sk.textMuted, fontSize: 12),
                 ),
               ),

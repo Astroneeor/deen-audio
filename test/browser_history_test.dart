@@ -7,6 +7,7 @@ import 'package:deen_audio/app/router.dart';
 import 'package:deen_audio/features/adhkar/ui/dhikr_card.dart';
 import 'package:deen_audio/features/hadith/providers/hadith_providers.dart';
 import 'package:deen_audio/features/library/ui/track_list_tile.dart';
+import 'package:deen_audio/features/quran/providers/quran_providers.dart';
 import 'package:deen_audio/features/quran/ui/ayah_tile.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -30,14 +31,18 @@ String _location(WidgetTester tester) => GoRouter.of(
 ProviderContainer _container(WidgetTester tester) =>
     ProviderScope.containerOf(_app(tester));
 
-Future<FakeBrowser> _phoneAt(WidgetTester tester, String route) async {
+Future<FakeBrowser> _phoneAt(
+  WidgetTester tester,
+  String route, {
+  List<Override> extra = const [],
+}) async {
   final browser = FakeBrowser(tester);
   await pumpPhone(
     tester,
     route,
     theme: 'night',
     size: _phone,
-    extra: browser.overrides,
+    extra: [...browser.overrides, ...extra],
   );
   await settle(tester);
   return browser;
@@ -134,7 +139,14 @@ void main() {
 
   testWidgets('"Continue reading" on Home opens the reader as one entry; '
       'the top bar\'s back does not go back to Home', (tester) async {
-    final browser = await _phoneAt(tester, AppRoutes.home);
+    // Something has been read (at 1:1 the card says "Start reading").
+    final browser = await _phoneAt(
+      tester,
+      AppRoutes.home,
+      extra: [
+        lastReadProvider.overrideWith((ref) async => (surah: 2, ayah: 3)),
+      ],
+    );
     await _tap(tester, find.text('Open the reader'));
     expect(_location(tester), startsWith('/quran/'));
     expect(browser.history, ['/home', _location(tester)]);

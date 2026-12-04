@@ -15,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support/app_render_harness.dart';
 import 'support/fake_hadith.dart';
 import 'support/phone_harness.dart';
+import 'support/product_render.dart';
 
 const _size = Size(360, 740);
 
@@ -148,10 +149,67 @@ final _pages = <_Page>[
   (name: 'account', route: AppRoutes.account, open: null),
 ];
 
+/// The product round's states: (page, a first launch, its overrides).
+final _states = <(_Page, bool, List<Override>)>[
+  (
+    (name: 'home first run', route: AppRoutes.home, open: null),
+    true,
+    [...renderNoCity, ...renderUpdate()],
+  ),
+  (
+    (name: 'home first run offline', route: AppRoutes.home, open: null),
+    true,
+    renderStreamTrouble,
+  ),
+  (
+    (
+      name: 'prayer city search',
+      route: AppRoutes.prayer,
+      open: (t) => searchCity(t, 'port'),
+    ),
+    false,
+    [...renderNoCity, ...renderWebPhone],
+  ),
+  (
+    (
+      name: 'settings city search and coordinates',
+      route: AppRoutes.settings,
+      open: (t) async {
+        await tapInView(t, find.text('Enter coordinates manually'));
+        await searchCity(t, 'port');
+      },
+    ),
+    false,
+    [...renderNoCity, ...renderWebPhone],
+  ),
+  (
+    (name: 'settings update notice', route: AppRoutes.settings, open: null),
+    false,
+    renderUpdate(),
+  ),
+  (
+    (name: 'settings sources', route: AppRoutes.settings, open: openSources),
+    false,
+    const [],
+  ),
+  (
+    (
+      name: 'account advanced server',
+      route: AppRoutes.account,
+      open: openAdvancedServer,
+    ),
+    false,
+    renderSignedOut,
+  ),
+];
+
 void main() {
   setUpAll(loadAppFonts);
 
-  for (final page in _pages) {
+  for (final (page, empty, extra) in [
+    for (final page in _pages) (page, false, const <Override>[]),
+    ..._states,
+  ]) {
     testWidgets('${page.name}: nothing tappable is under 44 x 44', (
       tester,
     ) async {
@@ -161,8 +219,9 @@ void main() {
         page.route,
         theme: 'night',
         size: _size,
+        empty: empty,
         np: RenderNp.nasheed,
-        extra: _installed,
+        extra: [..._installed, ...extra],
       );
       if (page.open != null) await page.open!(tester);
       await settle(tester);

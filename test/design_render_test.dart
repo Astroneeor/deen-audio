@@ -18,6 +18,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support/app_render_harness.dart';
 import 'support/fake_hadith.dart';
+import 'support/phone_frames.dart';
+import 'support/product_render.dart';
 
 /// Quran.com content sync that is never asked to do anything.
 class _NoSync implements QfContentSync {
@@ -426,6 +428,40 @@ void main() {
           },
         );
       });
+      // The product round: a first launch, choosing a city, the sources.
+      testWidgets(
+        'home on a first launch',
+        (tester) async => renderApp(
+          tester,
+          'home-first-run',
+          AppRoutes.home,
+          theme: t,
+          empty: true,
+          extra: [...renderNoCity, ...renderUpdate()],
+        ),
+      );
+      testWidgets(
+        'prayer, choosing a city',
+        (tester) async => renderApp(
+          tester,
+          'prayer-city',
+          AppRoutes.prayer,
+          theme: t,
+          extra: renderNoCity,
+          after: () => searchCity(tester, 'port'),
+        ),
+      );
+      testWidgets(
+        'settings sources and licences',
+        (tester) async => renderApp(
+          tester,
+          'settings-sources',
+          AppRoutes.settings,
+          theme: t,
+          after: () => openSources(tester),
+        ),
+      );
+      phoneFrames(t);
     });
   }
 }

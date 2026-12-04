@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support/app_render_harness.dart';
 import 'support/fake_hadith.dart';
+import 'support/product_render.dart';
 
 typedef _Case = ({
   String name,
@@ -20,6 +21,7 @@ typedef _Case = ({
   RenderNp np,
   List<Override> extra,
   Future<void> Function(WidgetTester tester)? open,
+  bool modal,
 });
 
 _Case _case(
@@ -30,6 +32,8 @@ _Case _case(
   RenderNp np = RenderNp.none,
   List<Override> extra = const [],
   Future<void> Function(WidgetTester tester)? open,
+  // [open] leaves a dialog or menu up: the shell's own steps are skipped.
+  bool modal = false,
 }) => (
   name: name,
   route: route,
@@ -38,6 +42,7 @@ _Case _case(
   np: np,
   extra: extra,
   open: open,
+  modal: modal,
 );
 
 Future<void> _settle(WidgetTester tester) async {
@@ -90,6 +95,55 @@ final _cases = <_Case>[
   _case('downloads', AppRoutes.downloads),
   _case('settings', AppRoutes.settings),
   _case('settings empty', AppRoutes.settings, empty: true),
+  _case('account', AppRoutes.account),
+  // The product round's pages and states.
+  _case(
+    'home first run: no city, a newer version',
+    AppRoutes.home,
+    empty: true,
+    extra: [...renderNoCity, ...renderUpdate()],
+  ),
+  _case(
+    'home first run offline',
+    AppRoutes.home,
+    empty: true,
+    extra: renderStreamTrouble,
+  ),
+  _case(
+    'home change reciter',
+    AppRoutes.home,
+    empty: true,
+    open: (tester) => tapInView(tester, find.text('Change reciter')),
+    modal: true,
+  ),
+  _case('prayer no city', AppRoutes.prayer, extra: renderNoCity),
+  _case(
+    'prayer city search',
+    AppRoutes.prayer,
+    extra: renderNoCity,
+    open: (tester) => searchCity(tester, 'port'),
+  ),
+  _case(
+    'settings city search',
+    AppRoutes.settings,
+    extra: renderNoCity,
+    open: (tester) => searchCity(tester, 'port'),
+  ),
+  _case(
+    'settings coordinates',
+    AppRoutes.settings,
+    extra: renderCities,
+    open: (tester) =>
+        tapInView(tester, find.text('Enter coordinates manually')),
+  ),
+  _case('settings update notice', AppRoutes.settings, extra: renderUpdate()),
+  _case('settings sources', AppRoutes.settings, open: openSources, modal: true),
+  _case(
+    'settings advanced server',
+    AppRoutes.settings,
+    extra: renderSignedOut,
+    open: openAdvancedServer,
+  ),
 ];
 
 const _sizes = [minimumWindowSize, Size(1024, 640)];
@@ -163,6 +217,8 @@ void main() {
                 queued: !c.empty,
                 after: c.open == null ? null : () => c.open!(tester),
               );
+
+              if (c.modal) return;
 
               step = 'queue';
               await tester.tap(find.byTooltip('Queue'));
