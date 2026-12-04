@@ -42,10 +42,13 @@ class _Recording extends PreviewAccountController {
 void main() {
   late _Recording ctrl;
 
-  Future<void> pump(WidgetTester tester, AccountState s) async {
+  Future<void> pump(WidgetTester tester, AccountState s,
+      {SyncServerConfig? builtIn}) async {
     ctrl = _Recording(s);
     await tester.pumpWidget(ProviderScope(
       overrides: [
+        if (builtIn != null)
+          builtInSyncServerProvider.overrideWithValue(builtIn),
         accountControllerProvider.overrideWith((ref) => ctrl),
         accountClockProvider
             .overrideWithValue(() => DateTime.utc(2026, 12, 1, 12)),
@@ -108,11 +111,63 @@ void main() {
     expect(ctrl.calls, ['sync', 'delete']);
   });
 
-  testWidgets('without a server it offers setup, nothing else',
+  testWidgets(
+      'with a server built in, a normal user sees only Sign in: email, '
+      'then a code', (tester) async {
+    await pump(
+      tester,
+      const AccountState(
+          phase: AccountPhase.signedOut, serverUrl: 'https://sync.deen.app/'),
+      builtIn: const SyncServerConfig(
+          url: 'https://sync.deen.app', anonKey: 'public-key'),
+    );
+    expect(find.text('Sign in'), findsOneWidget);
+    // No server address, no key, no infrastructure words.
+    expect(find.textContaining('sync.deen.app'), findsNothing);
+    expect(find.text('Server'), findsNothing);
+    expect(find.textContaining('Supabase'), findsNothing);
+    expect(find.text('Set up server'), findsNothing);
+    expect(find.text('Change server'), findsNothing);
+
+    await tester.tap(find.text('Sign in'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('email')), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'Server address'), findsNothing);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    // The server fields are still reachable, under the disclosure.
+    await tester.tap(find.text('Advanced: use my own server'));
+    await tester.pump();
+    await tester.tap(find.text('Set up server'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextField, 'Server address'), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'Anon key'), findsOneWidget);
+    expect(find.textContaining('README'), findsNothing);
+  });
+
+  testWidgets('a server of the user\'s own is named, and can be changed',
+      (tester) async {
+    await pump(
+      tester,
+      const AccountState(
+          phase: AccountPhase.signedOut, serverUrl: 'https://mine.example.org'),
+      builtIn: const SyncServerConfig(
+          url: 'https://sync.deen.app', anonKey: 'public-key'),
+    );
+    expect(find.textContaining('mine.example.org'), findsOneWidget);
+    await tester.tap(find.text('Advanced: use my own server'));
+    await tester.pump();
+    expect(find.text('Change server'), findsOneWidget);
+  });
+
+  testWidgets('without a server, setup is under Advanced, nothing else',
       (tester) async {
     await pump(tester, const AccountState(phase: AccountPhase.noServer));
-    expect(find.text('Set up server'), findsOneWidget);
     expect(find.text('Sign in'), findsNothing);
+    expect(find.text('Set up server'), findsNothing);
+    await tester.tap(find.text('Advanced: use my own server'));
+    await tester.pump();
     await tester.tap(find.text('Set up server'));
     await tester.pumpAndSettle();
     expect(find.text('Sync server'), findsOneWidget);
@@ -122,6 +177,8 @@ void main() {
   testWidgets('an http address on the home network asks for confirmation',
       (tester) async {
     await pump(tester, const AccountState(phase: AccountPhase.noServer));
+    await tester.tap(find.text('Advanced: use my own server'));
+    await tester.pump();
     await tester.tap(find.text('Set up server'));
     await tester.pumpAndSettle();
     const confirm = ValueKey('lan-confirm');

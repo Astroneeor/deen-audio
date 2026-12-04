@@ -70,8 +70,8 @@ class _ServerDialogState extends ConsumerState<ServerDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Your own Supabase server (for example on Coolify). Find the '
-              'address and the anon key in its settings; see server/README.md.',
+              'A Supabase server that you run yourself. Its address and '
+              'anon key are in the server\'s own API settings.',
               style: TextStyle(color: context.sk.textMuted, fontSize: 13),
             ),
             const SizedBox(height: 16),
