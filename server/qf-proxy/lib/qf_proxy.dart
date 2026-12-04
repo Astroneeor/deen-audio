@@ -49,6 +49,7 @@ class QfProxy {
   Future<String>? _tokenRequest;
   final _cache = LinkedHashMap<String, _Cached>();
   int _cacheBytes = 0;
+  final _inFlight = <String, Future<ProxyResponse>>{};
   late final ClientRateLimiter _clients;
   late final MinuteBudget _upstream;
 
@@ -89,11 +90,22 @@ class QfProxy {
       }
       _cacheBytes -= cached.response.body.length;
     }
-    if (!_upstream.take()) {
+    final running = _inFlight[key];
+    if (running == null && !_upstream.take()) {
       return ProxyResponse.json(503, {'error': 'busy, try again shortly'})
         ..headers['retry-after'] = '60';
     }
 
+    // Identical misses that arrive together share one upstream call (and
+    // one unit of the budget above).
+    final out = await (_inFlight[key] ??=
+        _fetch(key).whenComplete(() {
+      _inFlight.remove(key); // a block: returning the future would wait on it
+    }));
+    return out.status == 502 ? out : _withHeaders(out, 'MISS');
+  }
+
+  Future<ProxyResponse> _fetch(String key) async {
     try {
       var res = await _forward(key, await _accessToken());
       if (res.statusCode == 401) {
@@ -104,7 +116,7 @@ class QfProxy {
         'content-type': res.headers['content-type'] ?? 'application/json',
       });
       if (res.statusCode == 200) _store(key, out);
-      return _withHeaders(out, 'MISS');
+      return out;
     } catch (_) {
       return ProxyResponse.json(502, {'error': 'upstream unavailable'});
     }
@@ -169,6 +181,9 @@ class QfProxy {
   void _store(String key, ProxyResponse res) {
     final size = res.body.length;
     if (size > config.cacheMaxEntryBytes || size > config.cacheMaxBytes) return;
+    // Never count a key twice: give back what it held before.
+    final old = _cache.remove(key);
+    if (old != null) _cacheBytes -= old.response.body.length;
     _cache[key] = _Cached(res, _now().add(config.cacheTtl));
     _cacheBytes += size;
     while (_cache.length > config.cacheMaxEntries ||

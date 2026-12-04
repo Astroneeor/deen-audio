@@ -221,6 +221,42 @@ void main() {
     expect(p.cachedBytes, one);
   });
 
+  test('identical misses at the same moment share one upstream call and are '
+      'counted once', () async {
+    final p = proxy(cacheMaxBytes: 500, cacheMaxEntries: 100);
+    Future<List<ProxyResponse>> pair(String path) => Future.wait([
+          p.handle('GET', u(path), client: '10.0.0.1'),
+          p.handle('GET', u(path), client: '10.0.0.2'),
+        ]);
+    final both = await pair('/content/api/v4/chapters');
+    expect(both.map((r) => r.status), [200, 200]);
+    expect(both[1].body, both[0].body);
+    expect(both[0].body, isNotEmpty);
+    expect(upstream.where((r) => r.url.host == 'api.test'), hasLength(1));
+    expect(p.cachedBytes, both[0].body.length);
+
+    // Many such pairs must not use the byte allowance up with nothing held.
+    for (var round = 0; round < 40; round++) {
+      await pair('/content/api/v4/juzs/1?r=$round');
+    }
+    expect(p.cachedBytes, lessThanOrEqualTo(500));
+    await p.handle('GET', u('/content/api/v4/chapters'));
+    expect((await p.handle('GET', u('/content/api/v4/chapters')))
+        .headers['x-cache'], 'HIT', reason: 'the cache still holds entries');
+  });
+
+  test('a shared call that needed a fresh token serves both, then the cache', () async {
+    final p = proxy();
+    rejectNextApiCall = true;
+    final both = await Future.wait([
+      p.handle('GET', u('/content/api/v4/chapters')),
+      p.handle('GET', u('/content/api/v4/chapters')),
+    ]);
+    expect(both.map((r) => r.status), [200, 200]);
+    expect((await p.handle('GET', u('/content/api/v4/chapters')))
+        .headers['x-cache'], 'HIT');
+  });
+
   test('parameter order does not miss the cache; long queries are refused',
       () async {
     final p = proxy();
