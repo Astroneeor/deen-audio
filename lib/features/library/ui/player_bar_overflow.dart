@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/audio/audio_player_service.dart';
 import '../../../core/audio/queue_manager.dart';
+import '../../../core/audio/sleep_timer.dart';
 import '../../../core/theme/sakina_tokens.dart';
 import 'player_bar_menus.dart';
 import 'player_button.dart';
@@ -79,10 +80,16 @@ class PlayerOverflowButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Lit while something it holds is on: a changed speed or a sleep timer.
+    final speed = ref.watch(speedProvider).valueOrNull ?? 1.0;
+    final active =
+        (!fit.speed && (speed - 1.0).abs() > 0.001) ||
+        (!fit.sleep && ref.watch(sleepTimerProvider.select((t) => t.active)));
     return Builder(
       builder: (context) => PlayerButton(
         tooltip: 'More controls',
         icon: Icons.more_horiz_rounded,
+        active: active,
         onPressed: () => _open(context, ref),
       ),
     );
