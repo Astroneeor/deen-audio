@@ -4,11 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/models/track.dart';
 import '../../../core/theme/app_fonts.dart';
 import '../../../core/theme/sakina_tokens.dart';
+import '../../../shared/layout/compact_layout.dart';
 import '../../../shared/widgets/sakina_glow.dart';
 import '../../../shared/widgets/sakina_label.dart';
 import '../../../shared/widgets/star_specks.dart';
 import '../providers/now_playing_providers.dart';
 import 'follow_along_pane.dart';
+import 'now_playing_compact.dart';
 
 /// Now playing, composed like an editorial poster: a narrow metadata column
 /// on the left, a brass strip, and the surah name as a monumental
@@ -16,6 +18,9 @@ import 'follow_along_pane.dart';
 /// below it. Non-Quran tracks use the same composition with the title as
 /// the hero. The close button closes it, and so does Esc (handled by the
 /// shell, see `ShellLayers`, so it works wherever keyboard focus is).
+///
+/// In the compact (phone) layout it is [NowPlayingCompact] instead: full
+/// screen, portrait, with the player's controls in it.
 class NowPlayingView extends ConsumerWidget {
   const NowPlayingView({super.key});
 
@@ -28,6 +33,7 @@ class NowPlayingView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final np = ref.watch(nowPlayingProvider);
     final sk = context.sk;
+    final compact = context.isCompact;
     return Focus(
       autofocus: true,
       child: Material(
@@ -36,28 +42,30 @@ class NowPlayingView extends ConsumerWidget {
         child: StarSpecks(
           seed: 31,
           density: 1.2,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(40, 28, 28, 28),
-            child: LayoutBuilder(
-              builder: (context, c) => Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  if (np != null) ..._composition(context, np, c.biggest),
-                  Positioned(
-                    top: -8,
-                    right: -4,
-                    child: IconButton(
-                      onPressed: () => _close(ref),
-                      tooltip: 'Close (Esc)',
-                      icon: const Icon(Icons.close),
-                      color: sk.textMuted,
-                      iconSize: 20,
+          child: compact
+              ? NowPlayingCompact(np: np, onClose: () => _close(ref))
+              : Padding(
+                  padding: const EdgeInsets.fromLTRB(40, 28, 28, 28),
+                  child: LayoutBuilder(
+                    builder: (context, c) => Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        if (np != null) ..._composition(context, np, c.biggest),
+                        Positioned(
+                          top: -8,
+                          right: -4,
+                          child: IconButton(
+                            onPressed: () => _close(ref),
+                            tooltip: 'Close (Esc)',
+                            icon: const Icon(Icons.close),
+                            color: sk.textMuted,
+                            iconSize: 20,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ],
-              ),
-            ),
-          ),
+                ),
         ),
       ),
     );
@@ -140,18 +148,19 @@ class NowPlayingView extends ConsumerWidget {
   }
 }
 
+/// What kind of audio a track is, as now playing labels it.
+String nowPlayingKind(TrackType? t) => switch (t) {
+  TrackType.quran || null => 'Recitation',
+  TrackType.adhkar => 'Adhkar',
+  TrackType.nasheed => 'Nasheed',
+  TrackType.whiteNoise => 'Ambience',
+};
+
 /// Left column: label, name, meaning, reciter / artist, and a bottom label.
 class _MetaColumn extends StatelessWidget {
   const _MetaColumn({required this.np});
 
   final NowPlaying np;
-
-  static String _kind(TrackType? t) => switch (t) {
-    TrackType.quran || null => 'Recitation',
-    TrackType.adhkar => 'Adhkar',
-    TrackType.nasheed => 'Nasheed',
-    TrackType.whiteNoise => 'Ambience',
-  };
 
   @override
   Widget build(BuildContext context) {
@@ -163,7 +172,7 @@ class _MetaColumn extends StatelessWidget {
         const SakinaLabel('Now playing'),
         const SizedBox(height: SakinaShape.space5),
         Text(
-          s?.englishName ?? np.artist ?? _kind(np.type),
+          s?.englishName ?? np.artist ?? nowPlayingKind(np.type),
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
           style: context.display(SakinaType.xl),
@@ -179,7 +188,7 @@ class _MetaColumn extends StatelessWidget {
         if (s != null && np.artist != null)
           SakinaLabel(np.artist!, color: sk.accentText, maxLines: 2)
         else if (s == null)
-          SakinaLabel(_kind(np.type), color: sk.accentText),
+          SakinaLabel(nowPlayingKind(np.type), color: sk.accentText),
         const Spacer(),
         if (s != null)
           SakinaLabel(

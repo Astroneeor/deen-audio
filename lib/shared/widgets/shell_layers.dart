@@ -22,10 +22,15 @@ import '../../features/now_playing/ui/now_playing_layer.dart';
 ///
 /// A queue pinned beside the content in a wide window is not a layer: Esc
 /// passes it by, and its own buttons close it.
+///
+/// With [compact] (the phone layout, where [child] is the whole shell) there
+/// is no queue panel: the now-playing view covers everything, and the queue
+/// is a bottom sheet, a route like any dialog.
 class ShellLayers extends ConsumerStatefulWidget {
-  const ShellLayers({super.key, required this.child});
+  const ShellLayers({super.key, required this.child, this.compact = false});
 
   final Widget child;
+  final bool compact;
 
   @override
   ConsumerState<ShellLayers> createState() => _ShellLayersState();
@@ -54,7 +59,7 @@ class _ShellLayersState extends ConsumerState<ShellLayers> {
     if (!mounted || _popupOpen()) return KeyEventResult.ignored;
     final width = context.size?.width;
     final layers = [
-      if (width == null || !QueuePanelHost.pushes(width))
+      if (!widget.compact && (width == null || !QueuePanelHost.pushes(width)))
         queuePanelOpenProvider,
       nowPlayingOpenProvider,
     ];
@@ -78,8 +83,10 @@ class _ShellLayersState extends ConsumerState<ShellLayers> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      QueuePanelHost(child: NowPlayingLayer(child: widget.child));
+  Widget build(BuildContext context) {
+    final layered = NowPlayingLayer(child: widget.child);
+    return widget.compact ? layered : QueuePanelHost(child: layered);
+  }
 }
 
 /// Shows the screen at [route], closing the now-playing view if it covers
