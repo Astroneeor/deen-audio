@@ -451,11 +451,12 @@ Future<void> renderApp(
   AccountState? account,
   Future<void> Function()? after,
   Size size = const Size(1200, 760),
+  Map<String, Widget Function()>? tabs,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  final r = createAppRouter(initialLocation: route);
+  final r = createAppRouter(initialLocation: route, tabs: tabs);
   await tester.pumpWidget(
     RepaintBoundary(
       key: renderShotKey,
