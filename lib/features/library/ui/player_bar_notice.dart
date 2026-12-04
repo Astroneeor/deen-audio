@@ -9,7 +9,13 @@ import '../../../core/theme/sakina_tokens.dart';
 /// refused). Takes no room when all is well; goes away by itself once
 /// something plays.
 class PlayerBarNotice extends ConsumerWidget {
-  const PlayerBarNotice({super.key});
+  const PlayerBarNotice({
+    super.key,
+    this.padding = const EdgeInsets.fromLTRB(20, 8, 20, 0),
+  });
+
+  /// Around the line, while it shows.
+  final EdgeInsets padding;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -25,7 +31,7 @@ class PlayerBarNotice extends ConsumerWidget {
           : Semantics(
               liveRegion: true,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                padding: padding,
                 child: Row(
                   children: [
                     Icon(

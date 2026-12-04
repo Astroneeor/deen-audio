@@ -35,7 +35,7 @@ class PlayerBar extends StatelessWidget {
                   flex: 3,
                   child: NowPlayingOpener(
                     child: Consumer(
-                      builder: (context, ref, _) => _TrackInfo(
+                      builder: (context, ref, _) => PlayerTrackInfo(
                         track: ref.watch(currentTrackProvider).valueOrNull,
                       ),
                     ),
@@ -58,9 +58,11 @@ class PlayerBar extends StatelessWidget {
 
 // ── Left panel: album art + track title/artist ────────────────────────────────
 
-class _TrackInfo extends StatelessWidget {
+/// Artwork placeholder, title and artist of [track] (also the compact mini
+/// player's left side).
+class PlayerTrackInfo extends StatelessWidget {
   final MediaItem? track;
-  const _TrackInfo({this.track});
+  const PlayerTrackInfo({super.key, this.track});
 
   @override
   Widget build(BuildContext context) {

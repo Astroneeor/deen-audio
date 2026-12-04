@@ -35,7 +35,11 @@ class SeekHold {
 /// Elapsed time, seek slider and duration: the only part of the player bar
 /// that rebuilds on every position tick, behind its own repaint boundary.
 class PlayerBarSeek extends ConsumerStatefulWidget {
-  const PlayerBarSeek({super.key});
+  const PlayerBarSeek({super.key, this.large = false});
+
+  /// A thicker track and a thumb big enough for a finger, with the times
+  /// under the slider: the compact now-playing view.
+  final bool large;
 
   @override
   ConsumerState<PlayerBarSeek> createState() => _PlayerBarSeekState();
@@ -84,36 +88,52 @@ class _PlayerBarSeekState extends ConsumerState<PlayerBarSeek> {
         : 0.0;
     final time = TextStyle(
       color: context.sk.textMuted,
-      fontSize: 10,
+      fontSize: widget.large ? SakinaType.xs : 10,
       fontFeatures: const [FontFeature.tabularFigures()],
     );
 
-    return RepaintBoundary(
-      child: Row(
-        children: [
-          Text(formatDuration(shown), style: time),
-          Expanded(
-            child: SliderTheme(
-              data: SliderTheme.of(context).copyWith(
-                trackHeight: 2,
-                thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5),
-                overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
-              ),
-              child: Slider(
-                value: value,
-                semanticFormatterCallback: (_) => formatDuration(shown),
-                onChanged: hasTrack && maxMs > 0
-                    ? (v) => setState(() => _drag = v)
-                    : null,
-                onChangeEnd: hasTrack && maxMs > 0
-                    ? (v) => _release(v, duration)
-                    : null,
-              ),
-            ),
-          ),
-          Text(formatDuration(duration), style: time),
-        ],
+    final large = widget.large;
+    final slider = SliderTheme(
+      data: SliderTheme.of(context).copyWith(
+        trackHeight: large ? 4 : 2,
+        thumbShape: RoundSliderThumbShape(enabledThumbRadius: large ? 8 : 5),
+        overlayShape: RoundSliderOverlayShape(overlayRadius: large ? 22 : 12),
       ),
+      child: Slider(
+        value: value,
+        semanticFormatterCallback: (_) => formatDuration(shown),
+        onChanged: hasTrack && maxMs > 0
+            ? (v) => setState(() => _drag = v)
+            : null,
+        onChangeEnd: hasTrack && maxMs > 0
+            ? (v) => _release(v, duration)
+            : null,
+      ),
+    );
+    final from = Text(formatDuration(shown), style: time);
+    final to = Text(formatDuration(duration), style: time);
+
+    return RepaintBoundary(
+      child: large
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                slider,
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: SakinaShape.space2,
+                  ),
+                  child: Row(children: [from, const Spacer(), to]),
+                ),
+              ],
+            )
+          : Row(
+              children: [
+                from,
+                Expanded(child: slider),
+                to,
+              ],
+            ),
     );
   }
 }
