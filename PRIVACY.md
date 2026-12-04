@@ -18,7 +18,7 @@ This page was written from the code. Items that are not true yet are marked
 | What | Where |
 |---|---|
 | Quran text, your bookmarks, last-read position, reading history, playlists, favourites, play history, settings, the index of your audio library | One SQLite file, `deen_audio.sqlite`, in the app's data folder (paths in the [README](README.md#data-locations)) |
-| Prayer location (the latitude and longitude you type in) | The same file. It is used to calculate prayer times on your device and is **never sent anywhere**, including to the sync server |
+| Prayer location (the city you pick from the list inside the app, or the latitude and longitude you type in) | The same file. It is used to calculate prayer times on your device and is **never sent anywhere**, including to the sync server |
 | Downloaded recitation, hadith collections, ayah timings, the athan sound | Files in the app's data folder |
 | If you sign in: your email address and the sign-in session | The same SQLite file, as plain text. See "Where the session is kept" in [docs/sync-readiness.md](docs/sync-readiness.md) |
 | Diagnostic log | `logs/deen_audio.log` in the data folder, about 1 MB at most plus one older file |
@@ -35,14 +35,20 @@ mounted disk), and the addresses of streamed files, so the log can show
 names from your audio library and which recitation you played. If you attach
 the log to a bug report, that is your choice; read it first.
 
-The app does not read your contacts, microphone, camera or GPS. It has no
-advertising identifier and no crash reporter.
+The app does not read your contacts, microphone or camera. The desktop app
+does not read your position. In the web app, **Use my location** asks the
+browser for it once, after the browser's own permission prompt; the answer is
+used to set the prayer location on your device and is not sent anywhere by
+the app. How the browser works out the position is the browser's business
+and may involve its own location service. City search uses a list inside the
+app and makes no request. The app has no advertising identifier and no crash
+reporter.
 
 ## Every network request the app can make
 
 Opening the app, reading the Quran, adhkar, prayer times, your own audio
 files, bookmarks and search make **no** network request, with one exception
-described below. Three things can happen without a tap:
+described below. Four things can happen without a tap:
 
 - sync, while you are signed in;
 - the weekly Quran Foundation refresh, in builds that have it and while such
@@ -52,9 +58,12 @@ described below. Three things can happen without a tap:
   reciter and surah are not on your device yet (the first request failed, or
   the app was closed before it finished), the app asks `api.qurancdn.com`
   for them when the Quran screen shows that surah. This happens before you
-  press play. Once the timings are stored it does not happen again.
+  press play. Once the timings are stored it does not happen again;
+- the update check, on desktop, **only after you switch it on** under
+  Settings, About, "Check for updates". It is off on a new install. When on,
+  the app asks GitHub at most once a day whether a newer version is out.
 
-All three are in the table.
+All four are in the table.
 
 Each row below is a host the app can contact. Every host sees your IP
 address, the time, and the address of the file or page requested; that is how
@@ -70,17 +79,21 @@ it gets your session).
 | `hadeethenc.com` | HadeethEnc.com | Desktop only. You download the English hadith encyclopedia (one file, then about 450 requests for its categories), or you press its "check for update" / "update" control on the Hadith screen | That you fetched the encyclopedia, and the version you have when you check for an update |
 | `upload.wikimedia.org` | Wikimedia Foundation | Desktop only. You download the optional athan recording in **Downloads** | That you fetched that file |
 | Quran Foundation API: `apis.quran.foundation`, `oauth2.quran.foundation`, or a proxy named when the app was built | Quran Foundation, or whoever runs the proxy | Only in builds made with Quran Foundation settings; **the published 0.1.x desktop builds have none, so the Quran.com shelf is hidden and no request is made.** Where it is on: when you open that shelf, download a translation, tafsir or word-by-word set, and then **automatically about once a week at launch** while such a set is installed (their terms require the weekly refresh). Remove the set to stop it | Which translations or tafsirs you asked for. Through a proxy, the proxy sees your IP address and Quran Foundation sees only the proxy |
+| `api.github.com` | GitHub | Desktop only, and only after you switch on "Check for updates" in Settings (off by default). At most one request a day, when the app opens. Nothing is downloaded or installed; if a newer version is out, Home and About show a link to the releases page | That a copy of the app asked for the latest release. No account, identifier or usage data is sent |
 | Your sync server | Whoever runs the server you entered | Only after you set up a server and sign in. See the next section | See the next section |
 
 Things the app does **not** do:
 
-- It does not open web links. Source links in Settings and on the Hadith
-  screen are copied to the clipboard when you tap them.
+- It does not load web pages inside the app. The links under Settings,
+  About (the update notice, "Send feedback" and the entries in "Sources &
+  licences") open in your own browser when you tap them, or are copied to
+  the clipboard if no browser can be started; from there on the site you
+  open sees what any site sees. Source links in Downloads and on the Hadith
+  screen are copied to the clipboard.
 - It does not download fonts, images or scripts at run time. All fonts are
   inside the app.
-- It does not check for app updates. **Planned:** one request a day at most
-  to GitHub's releases API (`api.github.com`), with a switch to turn it off.
-  This page will be updated before that ships.
+- It does not check for app updates unless you switch that on (see the
+  `api.github.com` row above). The web app and store builds never check.
 - When the app restarts with a streamed recitation in the queue, it does not
   fetch the audio again until you press play. The ayah timings for that
   recitation are the exception described above.

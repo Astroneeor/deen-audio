@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/sakina_tokens.dart';
-import '../../../shared/layout/compact_layout.dart';
+import '../../prayer/data/prayer_format.dart';
+import '../../prayer/ui/city_picker.dart';
 import '../providers/settings_providers.dart';
+import 'manual_coordinates.dart';
 
-/// Settings tile: prayer location (latitude / longitude) and the prayer-time
-/// calculation method.
+/// Settings tile: where prayer times are calculated for (a city from the
+/// offline list, or coordinates typed by hand) and the calculation method.
 class LocationTile extends ConsumerStatefulWidget {
   const LocationTile({super.key});
 
@@ -15,64 +17,16 @@ class LocationTile extends ConsumerStatefulWidget {
 }
 
 class _LocationTileState extends ConsumerState<LocationTile> {
-  final _latCtrl = TextEditingController();
-  final _lngCtrl = TextEditingController();
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    _showSaved(ref.read(locationSettingsProvider));
-  }
-
-  @override
-  void dispose() {
-    _latCtrl.dispose();
-    _lngCtrl.dispose();
-    super.dispose();
-  }
-
-  /// Puts the saved coordinates into the fields, leaving a field alone when
-  /// it already holds that value (so saving never reformats what was typed).
-  void _showSaved(LocationSettings loc) {
-    void sync(TextEditingController ctrl, double? saved) {
-      if (saved != null && double.tryParse(ctrl.text.trim()) != saved) {
-        ctrl.text = saved.toString();
-      }
-    }
-
-    sync(_latCtrl, loc.latitude);
-    sync(_lngCtrl, loc.longitude);
-  }
-
-  void _save() {
-    final coords = LocationSettings.parseCoordinates(
-      _latCtrl.text,
-      _lngCtrl.text,
-    );
-    setState(() {
-      _error = coords == null
-          ? 'Enter valid coordinates (lat -90 to 90, lng -180 to 180)'
-          : null;
-    });
-    if (coords == null) return;
-    ref
-        .read(locationSettingsProvider.notifier)
-        .setLocation(coords.latitude, coords.longitude);
-  }
+  /// Null until the user opens or closes the coordinate fields; until then
+  /// they are open only for a location that was typed in.
+  bool? _manual;
 
   @override
   Widget build(BuildContext context) {
+    final sk = context.sk;
     final loc = ref.watch(locationSettingsProvider);
-
-    // The saved location is read from disk asynchronously, so it can arrive
-    // after this tile was first built with empty fields.
-    ref.listen(locationSettingsProvider, (previous, next) {
-      if (previous?.latitude != next.latitude ||
-          previous?.longitude != next.longitude) {
-        _showSaved(next);
-      }
-    });
+    final manual = _manual ?? (loc.hasLocation && loc.placeName == null);
+    final muted = TextStyle(color: sk.textMuted, fontSize: SakinaType.xs);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
@@ -81,71 +35,66 @@ class _LocationTileState extends ConsumerState<LocationTile> {
         children: [
           Row(
             children: [
-              Icon(
-                Icons.location_on_outlined,
-                color: context.sk.textMuted,
-                size: 18,
-              ),
-              SizedBox(width: 12),
+              Icon(Icons.location_on_outlined, color: sk.textMuted, size: 18),
+              const SizedBox(width: 12),
               Text(
                 'Prayer location',
-                style: TextStyle(color: context.sk.text, fontSize: 14),
+                style: TextStyle(color: sk.text, fontSize: 14),
               ),
-            ],
-          ),
-          const SizedBox(height: 10),
-
-          // Lat / Lng inputs + Save
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(child: _coordField('Latitude', _latCtrl, '21.3891')),
-              const SizedBox(width: 10),
-              Expanded(child: _coordField('Longitude', _lngCtrl, '39.8579')),
-              const SizedBox(width: 10),
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: ElevatedButton(
-                  onPressed: _save,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: context.sk.accentFill,
-                    foregroundColor: context.sk.onAccent,
-                    textStyle: const TextStyle(
-                      fontFamily: SakinaType.text,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Text(
+                  loc.placeLabel ?? 'Not set',
+                  key: const ValueKey('prayer-place'),
+                  textAlign: TextAlign.end,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: loc.hasLocation ? sk.text : sk.textMuted,
+                    fontSize: 13,
                   ),
-                  child: const Text('Save'),
                 ),
               ),
             ],
           ),
-
-          if (_error != null) ...[
-            const SizedBox(height: 4),
-            Text(
-              _error!,
-              style: TextStyle(color: context.sk.alertText, fontSize: 11),
+          const SizedBox(height: 10),
+          const CityPicker(),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => setState(() => _manual = !manual),
+              style: TextButton.styleFrom(
+                foregroundColor: sk.textMuted,
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                textStyle: const TextStyle(
+                  fontFamily: SakinaType.text,
+                  fontSize: SakinaType.xs,
+                ),
+              ),
+              icon: Icon(
+                manual ? Icons.expand_less : Icons.expand_more,
+                size: 16,
+              ),
+              label: const Text('Enter coordinates manually'),
             ),
-          ],
-
+          ),
+          if (manual) ...[const SizedBox(height: 6), const ManualCoordinates()],
           const SizedBox(height: 10),
           Row(
             children: [
               Text(
                 'Method:',
-                style: TextStyle(color: context.sk.textMuted, fontSize: 13),
+                style: TextStyle(color: sk.textMuted, fontSize: 13),
               ),
               const SizedBox(width: 10),
               Flexible(
                 child: DropdownButton<String>(
                   value: loc.calculationMethod,
                   isExpanded: true,
-                  dropdownColor: context.sk.surface,
+                  dropdownColor: sk.surface,
                   style: TextStyle(
                     fontFamily: SakinaType.text,
-                    color: context.sk.text,
+                    color: sk.text,
                     fontSize: 13,
                   ),
                   underline: const SizedBox(),
@@ -165,38 +114,9 @@ class _LocationTileState extends ConsumerState<LocationTile> {
               ),
             ],
           ),
+          const SizedBox(height: 4),
+          Text(calculatedTimesNote(loc.methodName), style: muted),
         ],
-      ),
-    );
-  }
-
-  Widget _coordField(String label, TextEditingController ctrl, String hint) {
-    return TextField(
-      controller: ctrl,
-      keyboardType: const TextInputType.numberWithOptions(
-        decimal: true,
-        signed: true,
-      ),
-      style: TextStyle(color: context.sk.text, fontSize: 13),
-      decoration: InputDecoration(
-        labelText: label,
-        labelStyle: TextStyle(color: context.sk.textMuted, fontSize: 12),
-        hintText: hint,
-        hintStyle: TextStyle(color: context.sk.textMuted, fontSize: 12),
-        isDense: true,
-        // Finger-sized on a phone.
-        contentPadding: EdgeInsets.symmetric(
-          horizontal: 8,
-          vertical: context.isCompact ? 14 : 8,
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: SakinaShape.radius,
-          borderSide: BorderSide(color: context.sk.rule),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: SakinaShape.radius,
-          borderSide: BorderSide(color: context.sk.brassText),
-        ),
       ),
     );
   }

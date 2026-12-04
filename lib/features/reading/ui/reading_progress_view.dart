@@ -61,7 +61,7 @@ class _Header extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Your reading', style: context.display(26)),
+              Text('Your reading', style: context.display(SakinaType.xl)),
               const SizedBox(height: SakinaShape.space1),
               note,
             ],

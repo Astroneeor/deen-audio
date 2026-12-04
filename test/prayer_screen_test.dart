@@ -1,4 +1,6 @@
 import 'package:adhan/adhan.dart';
+import 'package:deen_audio/features/prayer/data/city_index.dart';
+import 'package:deen_audio/features/prayer/providers/city_providers.dart';
 import 'package:deen_audio/features/prayer/data/athan_controller.dart';
 import 'package:deen_audio/features/prayer/data/prayer_alert_settings.dart';
 import 'package:deen_audio/features/prayer/data/prayer_schedule.dart';
@@ -48,6 +50,8 @@ Future<void> _pump(
 }) async {
   await tester.pumpWidget(ProviderScope(
     overrides: [
+      cityIndexProvider.overrideWith((ref) async => CityIndex.parse(
+          '@CA\tCanada\nCalgary\t\t\tCA\t51.05\t-114.09\n')),
       clockProvider.overrideWithValue(() => now),
       locationSettingsProvider.overrideWith((ref) => _FixedLocation(location)),
       settingsRepositoryProvider
@@ -65,11 +69,37 @@ Finder _row(String name) =>
     find.ancestor(of: find.text(name), matching: find.byType(Row)).first;
 
 void main() {
-  testWidgets('without a location it asks for one', (tester) async {
+  testWidgets(
+      'without a location it asks for a city, in place, and shows the times '
+      'once one is picked', (tester) async {
     await _pump(tester,
         location: const LocationSettings(), now: DateTime(2026, 3, 10, 12));
-    expect(find.text('Location not set'), findsOneWidget);
+    expect(find.text('Set your city for prayer times'), findsOneWidget);
+    expect(find.textContaining('coordinates in Settings → Prayer'), findsNothing);
     expect(find.text('Fajr'), findsNothing);
+
+    await tester.enterText(find.byType(TextField), 'calg');
+    await tester.pump();
+    await tester.tap(find.text('Calgary, Canada'));
+    await tester.pump();
+
+    expect(find.text('Set your city for prayer times'), findsNothing);
+    expect(find.text('Fajr'), findsOneWidget);
+    // The place and the method are named, so a wrong one is noticed; the
+    // method is the country's usual one, as nothing was chosen before.
+    expect(find.text('Calgary, Canada · North America (ISNA)'), findsOneWidget);
+    expect(find.text('Change'), findsOneWidget);
+    expect(
+        find.textContaining(
+            'Times are calculated with the North America (ISNA) method'),
+        findsOneWidget);
+    expect(find.textContaining('Follow your mosque'), findsOneWidget);
+  });
+
+  testWidgets('typed coordinates are shown with their hemispheres',
+      (tester) async {
+    await _pump(tester, location: _makkah, now: DateTime(2026, 3, 10, 12));
+    expect(find.textContaining('21.42° N, 39.83° E · Umm al-Qura (Makkah)'), findsOneWidget);
   });
 
   testWidgets('a polar location is reported as such, not as "not set"',

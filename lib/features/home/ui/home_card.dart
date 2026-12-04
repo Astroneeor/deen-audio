@@ -7,7 +7,8 @@ import '../../../core/theme/sakina_tokens.dart';
 
 /// One "Continue" card on Home: a small label, a title, a detail line and a
 /// primary action. The whole card is one button (hover, focus and press
-/// states; Enter/Space activate it); [action] names what it does.
+/// states; Enter/Space activate it); [action] names what it does. A
+/// [footnote] is a second, smaller control of its own inside the card.
 class HomeCard extends StatelessWidget {
   const HomeCard({
     super.key,
@@ -18,6 +19,8 @@ class HomeCard extends StatelessWidget {
     required this.action,
     required this.onTap,
     this.arabic,
+    this.detailMaxLines = 1,
+    this.footnote,
   });
 
   final String label;
@@ -27,6 +30,14 @@ class HomeCard extends StatelessWidget {
   /// Optional Arabic line under the title (a surah name), RTL.
   final String? arabic;
   final String detail;
+
+  /// Lines [detail] may take; one unless the card has room to spare.
+  final int detailMaxLines;
+
+  /// A small link under the detail line (e.g. "Change reciter"). It gets
+  /// the free room above the action, so its tap area can be a full 44 px
+  /// without making the card taller.
+  final Widget? footnote;
   final String action;
   final VoidCallback onTap;
 
@@ -40,7 +51,7 @@ class HomeCard extends StatelessWidget {
     return Semantics(
       button: true,
       label: '$label: $title. $action',
-      excludeSemantics: true,
+      excludeSemantics: footnote == null,
       child: Material(
         color: sk.surface,
         shape: RoundedRectangleBorder(
@@ -103,11 +114,16 @@ class HomeCard extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   detail,
-                  maxLines: 1,
+                  maxLines: detailMaxLines,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 13, color: sk.textMuted),
                 ),
-                const Spacer(),
+                if (footnote == null)
+                  const Spacer()
+                else
+                  Expanded(
+                    child: Align(alignment: Alignment.topLeft, child: footnote),
+                  ),
                 Row(
                   children: [
                     Flexible(

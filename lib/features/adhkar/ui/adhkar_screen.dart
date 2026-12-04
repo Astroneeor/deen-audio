@@ -66,7 +66,7 @@ class AdhkarScreen extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(24, 20, 16, 12),
             child: Row(
               children: [
-                Expanded(child: Text('Adhkar', style: context.display(26))),
+                Expanded(child: Text('Adhkar', style: context.display(SakinaType.xl))),
                 IconButton(
                   tooltip: 'Open Tasbih Counter',
                   icon: const Icon(Icons.radio_button_unchecked_outlined),

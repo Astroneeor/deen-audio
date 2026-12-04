@@ -54,6 +54,12 @@ final accountControllerProvider =
   ),
 );
 
+/// Provides the sync server compiled into this build (the `DEEN_SYNC_URL`
+/// and `DEEN_SYNC_ANON_KEY` dart-defines), unconfigured when there is none.
+/// With one, signing in asks only for an email address.
+final builtInSyncServerProvider =
+    Provider<SyncServerConfig>((ref) => SyncServerConfig.defaults);
+
 /// Provides the current time for "last synced 5 min ago"; tests pin it.
 final accountClockProvider =
     Provider<DateTime Function()>((ref) => DateTime.now);

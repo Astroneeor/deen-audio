@@ -72,6 +72,10 @@ dependencies:
   # session is kept in device_settings. See docs/superpowers/specs/
   # 2026-12-01-accounts-and-sync-design.md.
   supabase_flutter: ^2.18.3
+  # Opens links (release page, feedback, content sources) in the browser.
+  # Already in the build through supabase_flutter; declared because About
+  # imports it directly. Same resolved version, nothing new is downloaded.
+  url_launcher: ^6.3.2
 
 dev_dependencies:
   flutter_test:
@@ -89,6 +93,9 @@ flutter:
     - assets/catalog/
     - assets/tray/
     - assets/sounds/
+    # Offline city list for prayer times (GeoNames, CC BY 4.0; built by
+    # tools/build_cities.py).
+    - assets/geo/
     - assets/fonts/
     - assets/fonts/noto/
   fonts:

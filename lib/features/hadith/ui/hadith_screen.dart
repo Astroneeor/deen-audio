@@ -142,7 +142,7 @@ class _HeaderState extends ConsumerState<_Header> {
         children: [
           // A phone has the title in its top bar.
           if (!compact) ...[
-            Text('Hadith', style: context.display(26)),
+            Text('Hadith', style: context.display(SakinaType.xl)),
             const SizedBox(width: SakinaShape.space5),
           ],
           Expanded(

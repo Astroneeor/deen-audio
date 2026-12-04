@@ -19,7 +19,7 @@ Desktop app for Windows and Linux, plus an installable web app for phones
 - **Recitation**: five reciters. Press play on a surah and it streams straight away; nothing has to be downloaded first. Download a reciter or a surah in **Downloads** to keep it offline. The reader follows the recitation ayah by ayah, and any ayah or range can be looped for hifz.
 - **Adhkar**: Hisn al-Muslim in Arabic, by chapter, with a tasbih counter.
 - **Hadith**: optional downloads (Arabic collections; an English encyclopedia on desktop), with search and bookmarks.
-- **Prayer times**: calculated on your device from coordinates you enter, with an optional chime or athan and a qiblah direction. Times are calculated; follow your local mosque.
+- **Prayer times**: calculated on your device for a city you pick from an offline list (or coordinates you enter), with an optional chime or athan and a qiblah direction. Times are calculated; follow your local mosque.
 - **Your own audio**: scan a folder of MP3, M4A, FLAC, OGG, AAC, WAV or Opus files; playlists and favourites. The app ships no music.
 - **Player**: persistent player bar, queue, shuffle, repeat, speed, sleep timer, volume; OS media controls (Linux MPRIS, Windows SMTC).
 - **Desktop shell**: remembers its window, hides to the system tray, runs as a single copy, keyboard shortcuts.
@@ -72,8 +72,9 @@ tool/build_web.sh --check          # compile only
 The script fetches `sqlite3.wasm` (pinned by checksum), builds the app and
 writes the service worker's file list, so the installed app opens offline.
 Recitation is streamed on the web; your own files, the athan download and
-notifications are desktop only. It is not publicly hosted yet, the phone
-layout is still being built, and it has not been tested on a real phone.
+notifications are desktop only. Under 600 px wide the app uses a phone
+layout (bottom navigation, one page at a time). It is not publicly hosted
+yet and has not been tested on a real phone.
 Details: [docs/web-app.md](docs/web-app.md).
 
 ### Tests and CI

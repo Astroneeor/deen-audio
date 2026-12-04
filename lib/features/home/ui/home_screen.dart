@@ -10,26 +10,22 @@ import '../../adhkar/data/adhkar_repository.dart';
 import '../../adhkar/providers/adhkar_providers.dart';
 import '../../library/providers/favourite_providers.dart';
 import '../../library/ui/track_list_tile.dart';
-import '../../prayer/providers/prayer_providers.dart';
 import '../data/home_time.dart';
 import '../providers/home_providers.dart';
 import 'home_card.dart';
+import 'home_listen_card.dart';
+import 'home_status_line.dart';
 
 /// Home: three "Continue" cards (listening, reading, today's adhkar) so any
 /// of the app's three activities is one click away, and recently played.
+/// On a first launch the listening card is "Listen now" (see
+/// [HomeListenCard]) and the reading card is "Read".
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final sk = context.sk;
-    final now = ref.watch(clockProvider)();
     final recent = ref.watch(recentlyPlayedProvider);
-    final schedule = ref.watch(prayerScheduleProvider);
-    final next = schedule == null
-        ? null
-        : '${_cap(schedule.next.name)} at '
-              '${MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(schedule.nextTime))}';
 
     // A phone keeps narrower margins.
     final compact = context.isCompact;
@@ -56,28 +52,20 @@ class HomeScreen extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: SakinaShape.space1),
-              Text(
-                next == null ? formatDay(now) : '${formatDay(now)} · $next',
-                style: TextStyle(color: sk.textMuted, fontSize: 13),
-              ),
+              const HomeStatusLine(),
               const SizedBox(height: SakinaShape.space5),
               const _ContinueCards(),
               const SizedBox(height: SakinaShape.space6),
-              Text('Recently played', style: context.display(SakinaType.lg)),
-              const SizedBox(height: SakinaShape.space2),
+              // Nothing played yet: no heading over an empty list.
+              if (recent.isNotEmpty) ...[
+                Text('Recently played', style: context.display(SakinaType.lg)),
+                const SizedBox(height: SakinaShape.space2),
+              ],
             ],
           ),
         ),
         if (recent.isEmpty)
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(side, 16, side, 32),
-              child: Text(
-                'What you play shows up here.',
-                style: TextStyle(color: sk.textMuted, fontSize: 13),
-              ),
-            ),
-          )
+          const SliverPadding(padding: EdgeInsets.only(bottom: 32))
         else
           SliverPadding(
             padding: EdgeInsets.fromLTRB(tiles, 0, tiles, 32),
@@ -95,9 +83,6 @@ class HomeScreen extends ConsumerWidget {
       ],
     );
   }
-
-  static String _cap(String s) =>
-      s.isEmpty ? s : '${s[0].toUpperCase()}${s.substring(1)}';
 }
 
 class _ContinueCards extends ConsumerWidget {
@@ -106,10 +91,8 @@ class _ContinueCards extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final actions = ref.read(homeActionsProvider);
-    final played = ref.watch(homeLastPlayedProvider);
     final read = ref.watch(homeLastReadProvider);
     final time = ref.watch(homeAdhkarTimeProvider);
-    final now = ref.watch(clockProvider)();
     final morning = time == AdhkarTime.morning;
     final count = ref
         .watch(hisnBookProvider)
@@ -118,36 +101,20 @@ class _ContinueCards extends ConsumerWidget {
         ?.items
         .length;
 
+    // Nothing read yet (the reader opens at 1:1): offer a start, not a
+    // "continue".
+    final begun = read != null && (read.surah.number != 1 || read.ayah != 1);
     final cards = [
-      played == null
-          ? HomeCard(
-              label: 'Continue listening',
-              icon: Icons.headphones_outlined,
-              title: 'Nothing played yet',
-              detail: 'Recitations, adhkar and nasheeds in your Library',
-              action: 'Open Library',
-              onTap: () => context.go(AppRoutes.library),
-            )
-          : HomeCard(
-              label: 'Continue listening',
-              icon: Icons.headphones_outlined,
-              title: played.title,
-              detail: [
-                if (played.artist != null) played.artist!,
-                formatAgo(played.lastPlayed!, now.toUtc()),
-              ].join(' · '),
-              action: 'Play',
-              onTap: () => actions.continueListening(played),
-            ),
+      const HomeListenCard(),
       HomeCard(
-        label: 'Continue reading',
+        label: begun ? 'Continue reading' : 'Start reading',
         icon: Icons.menu_book_outlined,
         title: read == null ? 'Al-Faatiha' : read.surah.englishName,
         arabic: read?.surah.name,
-        detail: read == null
-            ? 'Begin at the opening'
-            : 'Ayah ${read.ayah} of ${read.surah.numberOfAyahs}',
-        action: 'Open the reader',
+        detail: begun
+            ? 'Ayah ${read.ayah} of ${read.surah.numberOfAyahs}'
+            : 'Begin at the opening',
+        action: begun ? 'Open the reader' : 'Read',
         onTap: () {
           actions.continueReading(read?.surah.number ?? 1, read?.ayah ?? 1);
           context.go(AppRoutes.quran);

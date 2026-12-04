@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/quran_foundation/qf_models.dart';
-import '../../../core/platform/platform_capabilities.dart';
 import '../../../core/theme/sakina_tokens.dart';
 import '../../quran/data/qf/qf_content_sync.dart';
 import '../../quran/providers/qf_providers.dart';
 import 'qf_resource_row.dart';
 
-/// The Downloads "Quran.com" tab: what is kept (with the weekly-sync
+/// The Downloads "Quran.com" tab (only in builds with Quran Foundation
+/// access, set at build time through `QfConfig`): what is kept (with the weekly-sync
 /// notice and Sync now), then, once the user asks, the translations,
 /// tafsir and word-by-word sets Quran Foundation offers.
 class QfShelf extends ConsumerWidget {
@@ -19,18 +19,15 @@ class QfShelf extends ConsumerWidget {
     final sk = context.sk;
     final small = TextStyle(fontSize: SakinaType.xs, color: sk.textMuted);
     if (!ref.watch(qfAvailableProvider)) {
-      final web = ref.watch(platformCapabilitiesProvider).isWeb;
+      // Downloads leaves this shelf out in such a build (see
+      // downloadsTabsProvider); this is for anything that still shows it.
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(SakinaShape.space6),
           child: Text(
-            web
-                ? 'Quran.com translations and tafsir are not available in '
-                      'the web app yet.'
-                : 'Quran.com downloads need Quran Foundation API access, which '
-                      'this build was made without.\nFor development, run with '
-                      '--dart-define=QF_CLIENT_ID=… and QF_CLIENT_SECRET=… '
-                      '(or QF_PROXY_URL=…).',
+            'More translations and tafsir from Quran.com are not part of '
+            'this version yet. The Saheeh International translation is '
+            'built in.',
             textAlign: TextAlign.center,
             style: TextStyle(color: sk.textMuted),
           ),

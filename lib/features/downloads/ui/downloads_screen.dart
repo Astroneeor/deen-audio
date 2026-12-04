@@ -8,21 +8,25 @@ import '../../../shared/utils/byte_formatter.dart';
 import '../../../shared/widgets/shimmer_box.dart';
 import '../data/catalog.dart';
 import '../providers/download_providers.dart';
+import '../providers/downloads_tabs.dart';
 import 'downloads_empty_shelf.dart';
 import 'qf_shelf.dart';
 import 'pack_card.dart';
 
-/// Downloads screen: the catalog's packs on shelves (Reciters, Adhkar,
-/// Hadith, Quran.com) with their progress and actions, and the disk space
-/// used in the header. Only what the platform offers is shown: where audio
-/// cannot be kept (the web app) there are no Reciters and Adhkar shelves,
-/// and a note says that recitation is streamed instead.
+/// Downloads screen: the catalog's packs on shelves (see
+/// [downloadsTabsProvider]) with their progress and actions, and the disk
+/// space used in the header. Only what the platform offers is shown: where
+/// audio cannot be kept (the web app) there are no Reciters and Adhkar
+/// shelves, and a note says that recitation is streamed instead. A link
+/// elsewhere in the app can ask for a shelf through
+/// [downloadsTabRequestProvider].
 class DownloadsScreen extends ConsumerWidget {
   const DownloadsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final catalog = ref.watch(catalogProvider);
+    final tabs = ref.watch(downloadsTabsProvider);
     // Large audio is not kept in the web app (it streams recitation from
     // the reader); the small imported packs (hadith) are kept, where the
     // browser is allowed to fetch them.
@@ -34,23 +38,33 @@ class DownloadsScreen extends ConsumerWidget {
         'desktop app.';
 
     final compact = context.isCompact;
+    Widget shelf(DownloadsTab tab, Catalog c) => switch (tab) {
+      DownloadsTab.reciters => _Shelf(packs: _ofKind(c, PackKind.quranReciter)),
+      DownloadsTab.adhkar => _Shelf(packs: _ofKind(c, PackKind.adhkarScans)),
+      DownloadsTab.hadith => _Shelf(
+        packs: [
+          for (final p in _ofKind(c, PackKind.hadithCollection))
+            if (!caps.isWeb || p.fetchableInBrowser) p,
+        ],
+      ),
+      DownloadsTab.quranCom => const QfShelf(),
+    };
+
     return DefaultTabController(
-      length: audio ? 4 : 2,
+      // A shelf appearing (the catalog loaded) needs a new controller.
+      key: ValueKey(tabs.length),
+      length: tabs.length,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const _Header(),
+          _TabRequests(tabs: tabs),
           if (!audio) const _Note(streamed),
           TabBar(
             // On a phone the tabs keep their width and scroll.
             isScrollable: compact,
             tabAlignment: compact ? TabAlignment.start : null,
-            tabs: [
-              if (audio) const Tab(text: 'Reciters'),
-              if (audio) const Tab(text: 'Adhkar'),
-              const Tab(text: 'Hadith'),
-              const Tab(text: 'Quran.com'),
-            ],
+            tabs: [for (final t in tabs) Tab(text: t.label)],
             indicatorColor: context.sk.accentText,
             labelColor: context.sk.accentText,
             unselectedLabelColor: context.sk.textMuted,
@@ -61,26 +75,8 @@ class DownloadsScreen extends ConsumerWidget {
           ),
           Expanded(
             child: catalog.when(
-              data: (c) => TabBarView(
-                children: [
-                  if (audio) ...[
-                    _Shelf(packs: _ofKind(c, PackKind.quranReciter)),
-                    _Shelf(
-                      packs: _ofKind(c, PackKind.adhkarScans),
-                      emptyHint:
-                          'Adhkar scans will appear here once a source is '
-                          'available.',
-                    ),
-                  ],
-                  _Shelf(
-                    packs: [
-                      for (final p in _ofKind(c, PackKind.hadithCollection))
-                        if (!caps.isWeb || p.fetchableInBrowser) p,
-                    ],
-                  ),
-                  const QfShelf(),
-                ],
-              ),
+              data: (c) =>
+                  TabBarView(children: [for (final t in tabs) shelf(t, c)]),
               loading: () => const _ShelfSkeleton(),
               error: (e, _) => Center(
                 child: Padding(
@@ -97,6 +93,30 @@ class DownloadsScreen extends ConsumerWidget {
         ],
       ),
     );
+  }
+}
+
+/// Switches to the shelf a link asked for (see
+/// [downloadsTabRequestProvider]) once the screen is on, then clears the
+/// request so the user's own tab choice is kept afterwards. Draws nothing.
+class _TabRequests extends ConsumerWidget {
+  const _TabRequests({required this.tabs});
+
+  final List<DownloadsTab> tabs;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final wanted = ref.watch(downloadsTabRequestProvider);
+    if (wanted != null) {
+      final controller = DefaultTabController.of(context);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!context.mounted) return;
+        final at = tabs.indexOf(wanted);
+        if (at >= 0 && at < controller.length) controller.animateTo(at);
+        ref.read(downloadsTabRequestProvider.notifier).state = null;
+      });
+    }
+    return const SizedBox.shrink();
   }
 }
 
@@ -124,7 +144,7 @@ class _Header extends ConsumerWidget {
                 'Downloads',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: context.display(26),
+                style: context.display(SakinaType.xl),
               ),
             ),
           if (used != null)
@@ -168,13 +188,12 @@ class _Note extends StatelessWidget {
 
 class _Shelf extends StatelessWidget {
   final List<CatalogPack> packs;
-  final String? emptyHint;
 
-  const _Shelf({required this.packs, this.emptyHint});
+  const _Shelf({required this.packs});
 
   @override
   Widget build(BuildContext context) {
-    if (packs.isEmpty) return DownloadsEmptyShelf(hint: emptyHint);
+    if (packs.isEmpty) return DownloadsEmptyShelf();
     final side = context.isCompact ? 12.0 : 24.0;
     return ListView.separated(
       padding: EdgeInsets.fromLTRB(side, 16, side, 24),

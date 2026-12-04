@@ -37,3 +37,9 @@ String formatMinuteOfDay(int minute) {
   final m = (minute % 60).toString().padLeft(2, '0');
   return '$h:$m';
 }
+
+/// The honest caveat shown wherever prayer times are: they are calculated,
+/// by the named method, and the local mosque has the last word.
+String calculatedTimesNote(String methodName) =>
+    'Times are calculated with the $methodName method and can differ by a '
+    'few minutes from your local mosque. Follow your mosque.';

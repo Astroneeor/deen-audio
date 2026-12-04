@@ -1,16 +1,17 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/sakina_tokens.dart';
+import 'about_tiles.dart';
 
-/// One source credited in Settings → About.
+/// One source credited in Settings → About → Sources & licences.
 class Credit {
   const Credit(this.label, this.detail, this.url);
 
   final String label;
   final String detail;
 
-  /// Shown as text; tapping the row copies it.
+  /// Shown as text; tapping the row opens it.
   final String url;
 }
 
@@ -82,24 +83,25 @@ const appCredits = [
     'Noto Serif, Noto Sans, Noto Naskh Arabic · SIL OFL 1.1',
     'https://notofonts.github.io',
   ),
+  Credit(
+    'Cities',
+    'GeoNames · CC BY 4.0 · city names and coordinates for prayer times, '
+        'reduced to larger cities',
+    'https://www.geonames.org',
+  ),
 ];
 
-/// A credit row: label, detail and URL as text. Tap copies the URL.
-class CreditTile extends StatelessWidget {
+/// A credit row: label, detail and URL as text. Tap opens the URL in the
+/// browser (or copies it where no browser can be started).
+class CreditTile extends ConsumerWidget {
   const CreditTile(this.credit, {super.key});
 
   final Credit credit;
 
-  Future<void> _copy(BuildContext context) async {
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    await Clipboard.setData(ClipboardData(text: credit.url));
-    messenger?.showSnackBar(SnackBar(content: Text('Copied ${credit.url}')));
-  }
-
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return InkWell(
-      onTap: () => _copy(context),
+      onTap: () => openOrCopyLink(context, ref, credit.url),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Row(

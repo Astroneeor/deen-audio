@@ -7,12 +7,15 @@ import '../data/account_labels.dart';
 import '../data/account_state.dart';
 import '../providers/account_providers.dart';
 import 'account_dialogs.dart';
+import 'advanced_server.dart';
 import 'server_dialog.dart';
 import 'sign_in_dialog.dart';
 
-/// Settings → Account: optional sign-in and sync with the owner's own
-/// server. Shows what is going on and offers the next step; the work is in
-/// AccountController.
+/// Settings → Account: optional sign-in and sync. Shows what is going on
+/// and offers the next step; the work is in AccountController. With a
+/// server built in, a signed-out user sees only "Sign in" (email, then a
+/// code); the server address and key are under "Advanced: use my own
+/// server".
 class AccountTile extends ConsumerWidget {
   const AccountTile({super.key});
 
@@ -21,20 +24,31 @@ class AccountTile extends ConsumerWidget {
     final s = ref.watch(accountControllerProvider);
     final ctrl = ref.read(accountControllerProvider.notifier);
     final now = ref.watch(accountClockProvider)();
+    final builtIn = ref.watch(builtInSyncServerProvider);
+    final usesBuiltIn = builtIn.isConfigured &&
+        SyncServerConfig.normalise(s.serverUrl) ==
+            SyncServerConfig.normalise(builtIn.url);
+    final signedOut = s.phase == AccountPhase.signedOut ||
+        s.phase == AccountPhase.codeSent;
 
     final (IconData icon, String title, String subtitle) = switch (s.phase) {
       AccountPhase.loading => (Icons.cloud_outlined, 'Account & sync', ' '),
       AccountPhase.noServer => (
           Icons.cloud_off_outlined,
           'Account & sync',
-          'Optional. Keep bookmarks, playlists and settings in step across '
-              'devices through your own server.',
+          'Optional. Everything stays on this device. Keeping bookmarks, '
+              'playlists and settings in step across devices needs a sync '
+              'server, which this version does not come with.',
         ),
       AccountPhase.signedOut || AccountPhase.codeSent => (
           Icons.cloud_outlined,
           'Not signed in',
-          'Server ${serverHost(s.serverUrl)} · everything stays on this '
-              'device until you sign in.',
+          usesBuiltIn
+              ? 'Optional. Sign in with your email to keep bookmarks, '
+                  'playlists and settings in step across your devices. '
+                  'Everything stays on this device until you do.'
+              : 'Server ${serverHost(s.serverUrl)} · everything stays on this '
+                  'device until you sign in.',
         ),
       AccountPhase.signedIn => (
           _statusIcon(s.syncStatus),
@@ -44,13 +58,7 @@ class AccountTile extends ConsumerWidget {
     };
 
     final buttons = <Widget>[
-      if (s.phase == AccountPhase.noServer)
-        _Action('Set up server', () => showServerDialog(context)),
-      if (s.phase == AccountPhase.signedOut ||
-          s.phase == AccountPhase.codeSent) ...[
-        _Action('Server', () => showServerDialog(context), subtle: true),
-        _Action('Sign in', () => showSignInDialog(context)),
-      ],
+      if (signedOut) _Action('Sign in', () => showSignInDialog(context)),
       if (s.phase == AccountPhase.signedIn) ...[
         _Action(
           'Sync now',
@@ -62,7 +70,17 @@ class AccountTile extends ConsumerWidget {
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
-      child: Row(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _summary(context, s, icon, title, subtitle, buttons),
+        if (s.phase == AccountPhase.noServer || signedOut)
+          AdvancedServer(hasServer: signedOut && !usesBuiltIn),
+      ]),
+    );
+  }
+
+  Widget _summary(BuildContext context, AccountState s, IconData icon,
+      String title, String subtitle, List<Widget> buttons) {
+    return Row(
         children: [
           Icon(icon, color: context.sk.textMuted, size: 18),
           const SizedBox(width: 12),
@@ -88,7 +106,6 @@ class AccountTile extends ConsumerWidget {
           const SizedBox(width: 8),
           ...buttons,
         ],
-      ),
     );
   }
 
@@ -119,17 +136,15 @@ class _Note extends StatelessWidget {
 }
 
 class _Action extends StatelessWidget {
-  const _Action(this.label, this.onPressed, {this.subtle = false});
+  const _Action(this.label, this.onPressed);
   final String label;
   final VoidCallback? onPressed;
-  final bool subtle;
 
   @override
   Widget build(BuildContext context) => TextButton(
         onPressed: onPressed,
         style: TextButton.styleFrom(
-          foregroundColor:
-              subtle ? context.sk.textMuted : context.sk.accentText,
+          foregroundColor: context.sk.accentText,
           textStyle: const TextStyle(
             fontFamily: SakinaType.text,
             fontSize: 13,
@@ -164,7 +179,9 @@ class _AccountMenu extends ConsumerWidget {
         }
       },
       itemBuilder: (context) => [
-        const PopupMenuItem(value: _MenuItem.server, child: Text('Server…')),
+        const PopupMenuItem(
+            value: _MenuItem.server,
+            child: Text('Advanced: use my own server…')),
         const PopupMenuItem(value: _MenuItem.signOut, child: Text('Sign out')),
         PopupMenuItem(
           value: _MenuItem.delete,

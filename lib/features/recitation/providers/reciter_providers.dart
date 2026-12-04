@@ -73,9 +73,27 @@ final reciterChoicesProvider = Provider<List<String>>(
   ),
 );
 
+/// The reciter used when none was picked for the task at hand: the default
+/// from Settings, else the first with any recitation on this device, else
+/// the catalog's default reciter (streamed), else the first offered. Null
+/// when there is no reciter at all.
+final preferredReciterProvider = Provider<String?>((ref) {
+  final choices = ref.watch(reciterChoicesProvider);
+  if (choices.isEmpty) return null;
+  final saved = ref.watch(defaultReciterProvider);
+  if (saved != null && choices.contains(saved)) return saved;
+  final have = ref.watch(reciterAvailabilityProvider);
+  final fromCatalog = catalogDefaultReciter(
+    ref.watch(recitationCatalogProvider),
+  );
+  return choices.where((r) => have[r]?.isNotEmpty ?? false).firstOrNull ??
+      (choices.contains(fromCatalog) ? fromCatalog : null) ??
+      choices.first;
+});
+
 /// The reciter the reader uses for the open surah: the session pick, else
-/// the default, else the first reciter who has this surah, else the first
-/// with any recitation in the Library, else the first in the catalog.
+/// the default, else the first reciter who has this surah on this device,
+/// else [preferredReciterProvider].
 final activeReciterProvider = Provider<String?>((ref) {
   final choices = ref.watch(reciterChoicesProvider);
   if (choices.isEmpty) return null;
@@ -85,8 +103,7 @@ final activeReciterProvider = Provider<String?>((ref) {
   final surah = ref.watch(selectedSurahNumberProvider);
   final have = ref.watch(reciterAvailabilityProvider);
   return choices.where((r) => have[r]!.contains(surah)).firstOrNull ??
-      choices.where((r) => have[r]!.isNotEmpty).firstOrNull ??
-      choices.first;
+      ref.watch(preferredReciterProvider);
 });
 
 /// Surah numbers each offered reciter has on this device, for marking

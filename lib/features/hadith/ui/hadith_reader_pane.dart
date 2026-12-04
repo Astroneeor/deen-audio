@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
-import '../../../app/router.dart';
 import '../../../core/models/hadith.dart';
 import '../../../core/platform/platform_capabilities.dart';
 import '../../../core/theme/sakina_tokens.dart';
 import '../../../shared/layout/compact_layout.dart';
+import '../../downloads/ui/open_downloads.dart';
 import '../providers/hadith_providers.dart';
 import '../providers/hadith_search_providers.dart';
 import 'hadith_detail_view.dart';
@@ -156,7 +155,7 @@ class _NoCollections extends ConsumerWidget {
           ),
           const SizedBox(height: SakinaShape.space4),
           ElevatedButton.icon(
-            onPressed: () => context.go(AppRoutes.downloads),
+            onPressed: () => openDownloads(context, ref, DownloadsTab.hadith),
             icon: const Icon(Icons.download_outlined, size: 18),
             label: const Text('Open Downloads'),
           ),

@@ -38,6 +38,9 @@ Future<DatabaseStorage?> platformDatabaseStorage() async => null;
 /// Not in a browser.
 WebHost platformWebHost() => WebHost.none;
 
+/// Desktop has no location service in this app: the city list is used.
+Future<DevicePosition?> platformCurrentPosition() async => null;
+
 /// Moves v0.1.0's data folder into place, then starts the log file in the
 /// app-support folder (in the temp folder when that one cannot be found or
 /// written). Must run before the database is opened: the move is what puts

@@ -1,3 +1,4 @@
+import 'package:deen_audio/core/config/app_info.dart';
 import 'package:deen_audio/core/database/app_database.dart';
 import 'package:deen_audio/core/database/settings_repository.dart';
 import 'package:deen_audio/core/providers/foundation_providers.dart';
@@ -6,13 +7,27 @@ import 'package:deen_audio/features/library/data/library_scanner.dart';
 import 'package:deen_audio/features/library/providers/library_providers.dart';
 import 'package:deen_audio/features/settings/providers/settings_providers.dart';
 import 'package:deen_audio/features/settings/ui/settings_screen.dart';
+import 'package:deen_audio/features/updates/data/update_checker.dart';
+import 'package:deen_audio/features/updates/providers/update_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 import 'support/recording_settings_repository.dart';
 import 'support/test_database.dart';
+
+class _MemoryStore implements UpdateStore {
+  final values = <String, String>{};
+
+  @override
+  Future<String?> read(String key) async => values[key];
+
+  @override
+  Future<void> write(String key, String value) async => values[key] = value;
+}
 
 class _FakeScanner implements LibraryScanner {
   @override
@@ -23,8 +38,13 @@ class _FakeScanner implements LibraryScanner {
 }
 
 Future<ProviderContainer> _pumpSettings(WidgetTester tester, AppDatabase db,
-    {Object? savedLocation, SettingsRepository? repo}) async {
+    {Object? savedLocation,
+    SettingsRepository? repo,
+    List<Override> overrides = const []}) async {
   final container = ProviderContainer(overrides: [
+    // No update check unless a test brings its own.
+    updateCheckerProvider.overrideWithValue(null),
+    ...overrides,
     if (repo != null) settingsRepositoryProvider.overrideWithValue(repo),
     appDatabaseProvider.overrideWithValue(db),
     authSessionProvider
@@ -87,6 +107,11 @@ void main() {
     addTearDown(tester.view.reset);
     final container = await _pumpSettings(tester, db, repo: repo);
 
+    // Coordinates are the fallback, behind the city search.
+    expect(find.widgetWithText(TextField, 'Latitude'), findsNothing);
+    await tester.tap(find.text('Enter coordinates manually'));
+    await tester.pump();
+
     await tester.enterText(find.widgetWithText(TextField, 'Latitude'), '95');
     await tester.enterText(find.widgetWithText(TextField, 'Longitude'), '10');
     await tester.tap(find.text('Save'));
@@ -134,8 +159,10 @@ void main() {
     expect(find.text('Change folder'), findsOneWidget);
   });
 
-  testWidgets('About credits the content sources with their links',
+  testWidgets('Sources & licences credits every content source, with links',
       (tester) async {
+    final opened = <String>[];
+    var canOpen = true;
     final copied = <String>[];
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
         SystemChannels.platform, (call) async {
@@ -150,7 +177,16 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
-    await _pumpSettings(tester, db);
+    await _pumpSettings(tester, db, overrides: [
+      linkOpenerProvider.overrideWithValue((url) async {
+        opened.add(url);
+        return canOpen;
+      }),
+    ]);
+    // About itself stays short: the sources are one click away.
+    expect(find.text('Quran text'), findsNothing);
+    await tester.tap(find.text('Sources & licences'));
+    await tester.pumpAndSettle();
 
     for (final label in [
       'Quran text',
@@ -176,14 +212,89 @@ void main() {
       'HadeethEnc.com',
       'fawazahmed0/hadith-api (Unlicense)',
       'Noto Naskh Arabic',
+      'GeoNames · CC BY 4.0',
     ]) {
       expect(find.textContaining(source), findsOneWidget, reason: source);
     }
+    expect(find.text('Open-source licences'), findsOneWidget);
 
+    // A link opens in the browser...
+    await tester.tap(find.text('https://tanzil.net'));
+    await tester.pump();
+    expect(opened, ['https://tanzil.net']);
+    expect(copied, isEmpty);
+
+    // ...and is copied where no browser can be started.
+    canOpen = false;
     await tester.tap(find.text('https://tanzil.net'));
     await tester.pump();
     expect(copied, ['https://tanzil.net']);
     expect(find.text('Copied https://tanzil.net'), findsOneWidget);
+  });
+
+  testWidgets('About shows the real version and no build jargon',
+      (tester) async {
+    tester.view.physicalSize = const Size(900, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final opened = <String>[];
+    await _pumpSettings(tester, db, overrides: [
+      linkOpenerProvider.overrideWithValue((url) async {
+        opened.add(url);
+        return true;
+      }),
+    ]);
+
+    expect(find.text(AppInfo.version), findsOneWidget);
+    expect(find.textContaining('Phase 5'), findsNothing);
+    expect(find.textContaining('Riverpod'), findsNothing);
+    // No checker in this build (as on web and store builds): no switch.
+    expect(find.text('Check for updates'), findsNothing);
+
+    await tester.tap(find.text('Send feedback'));
+    await tester.pump();
+    expect(opened, ['https://github.com/Astroneeor/deen-audio/issues']);
+  });
+
+  testWidgets('the update check is off until turned on; a newer version is '
+      'then a quiet link', (tester) async {
+    tester.view.physicalSize = const Size(900, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final opened = <String>[];
+    final store = _MemoryStore();
+    var requests = 0;
+    await _pumpSettings(tester, db, overrides: [
+      updateCheckerProvider.overrideWithValue(UpdateChecker(
+        client: MockClient((_) async {
+          requests++;
+          return http.Response('{"tag_name": "v9.9.0"}', 200);
+        }),
+        store: store,
+      )),
+      linkOpenerProvider.overrideWithValue((url) async {
+        opened.add(url);
+        return true;
+      }),
+    ]);
+    await tester.pumpAndSettle();
+    // Nothing is asked of GitHub before the user says so.
+    expect(requests, 0);
+    expect(find.text('Version 9.9.0 is available'), findsNothing);
+
+    await tester.tap(find.text('Check for updates'));
+    await tester.pumpAndSettle();
+    expect(store.values[UpdateChecker.enabledKey], 'true');
+    expect(requests, 1);
+
+    await tester.tap(find.text('Version 9.9.0 is available'));
+    await tester.pump();
+    expect(opened, ['https://github.com/Astroneeor/deen-audio/releases']);
+
+    await tester.tap(find.text('Check for updates'));
+    await tester.pumpAndSettle();
+    expect(store.values[UpdateChecker.enabledKey], 'false');
+    expect(find.text('Version 9.9.0 is available'), findsNothing);
   });
 
   testWidgets('does not overflow in a narrow content area', (tester) async {

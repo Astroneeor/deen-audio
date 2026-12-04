@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
-import '../../../app/router.dart';
 import '../../../core/models/track.dart';
 import '../../../core/platform/platform_capabilities.dart';
 import '../../../core/theme/sakina_tokens.dart';
 import '../../../shared/widgets/star_specks.dart';
 import '../../../shared/widgets/shimmer_box.dart';
+import '../../downloads/ui/open_downloads.dart';
 import '../providers/library_providers.dart';
 
 /// Shown in place of the track list when there is nothing to list:
@@ -121,7 +120,8 @@ class LibraryEmptyState extends ConsumerWidget {
                     ),
                   if (caps.canDownloadFiles)
                     OutlinedButton.icon(
-                      onPressed: () => context.go(AppRoutes.downloads),
+                      onPressed: () =>
+                          openDownloads(context, ref, DownloadsTab.reciters),
                       icon: const Icon(Icons.download_outlined, size: 18),
                       label: const Text('Browse downloads'),
                     ),

@@ -9,7 +9,8 @@ import '../../../shared/widgets/sakina_label.dart';
 import '../../prayer/ui/athan_settings_tiles.dart';
 import '../../prayer/ui/athan_sound_tile.dart';
 import '../../account/ui/account_tile.dart';
-import 'credit_tiles.dart';
+import '../../updates/providers/update_providers.dart';
+import 'about_tiles.dart';
 import 'font_size_tile.dart';
 import 'keep_in_tray_tile.dart';
 import 'theme_tile.dart';
@@ -19,8 +20,8 @@ import 'location_tile.dart';
 import 'reciter_tile.dart';
 
 /// Settings screen — appearance, optional account + sync, library folder,
-/// prayer location, Quran font size, about (with the content sources'
-/// attribution).
+/// prayer location, Quran font size, about (version, feedback, and the
+/// content sources with their licences).
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -32,6 +33,9 @@ class SettingsScreen extends ConsumerWidget {
     // Nor does a phone-sized window offer the desktop-only settings.
     final compact = context.isCompact;
     final storage = ref.watch(databaseStorageProvider);
+    final checksUpdates = ref.watch(
+      updateControllerProvider.select((u) => u.supported),
+    );
     return SingleChildScrollView(
       padding: compact
           ? const EdgeInsets.all(SakinaShape.space4)
@@ -82,17 +86,13 @@ class SettingsScreen extends ConsumerWidget {
 
           // ── About ────────────────────────────────────────────────────────────
           _section(context, 'About', [
-            _infoTile(context, 'Version', '0.1.0'),
-            _infoTile(context, 'Build', 'Phase 5 — Pre-release'),
-            _infoTile(
-              context,
-              'Framework',
-              'Flutter 3 · SQLite (Drift) · Riverpod',
-            ),
+            const VersionTile(),
+            if (checksUpdates) const UpdateCheckTile(),
+            const FeedbackTile(),
+            const SourcesTile(),
             if (caps.hasLogFolder && ref.watch(appLogProvider).folder != null)
               const LogFolderTile(),
             if (storage != null) _infoTile(context, 'Storage', storage.label),
-            for (final credit in appCredits) CreditTile(credit),
           ]),
         ],
       ),
@@ -100,7 +100,7 @@ class SettingsScreen extends ConsumerWidget {
   }
 
   Widget _heading(BuildContext context, String text) =>
-      Text(text, style: context.display(SakinaType.xl - 4));
+      Text(text, style: context.display(SakinaType.xl));
 
   Widget _section(BuildContext context, String title, List<Widget> children) {
     return Column(
