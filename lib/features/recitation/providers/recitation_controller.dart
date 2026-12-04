@@ -4,6 +4,8 @@ import '../../../core/audio/audio_player_service.dart';
 import '../../downloads/data/download_service.dart';
 import '../../downloads/data/timings_fetcher.dart';
 import '../../downloads/providers/download_providers.dart';
+import '../data/recitation_finder.dart';
+import 'playing_recitation_providers.dart';
 import 'recitation_providers.dart';
 
 /// Where a user-requested timings fetch for a catalog file stands: null
@@ -42,13 +44,13 @@ class RecitationController {
     if (start != null) await _audio.seek(start);
   }
 
-  /// Fetches the missing ayah timings of the open surah's recitation: for
-  /// a download because the user asked, for a stream because they pressed
-  /// play (see [streamTimingsProvider]). They are cached beside where the
-  /// audio is, or would be, saved. The outcome lands in
-  /// [timingsFetchProvider].
-  Future<void> fetchMissingTimings() async {
-    final rec = _ref.read(surahRecitationProvider).valueOrNull;
+  /// Fetches the missing ayah timings of the open surah's recitation (or
+  /// of [of], the one that is playing): for a download because the user
+  /// asked, for a stream because they pressed play (see
+  /// [streamTimingsProvider]). They are cached beside where the audio is,
+  /// or would be, saved. The outcome lands in [timingsFetchProvider].
+  Future<void> fetchMissingTimings({SurahRecitation? of}) async {
+    final rec = of ?? _ref.read(surahRecitationProvider).valueOrNull;
     final id = rec?.catalogFileId;
     if (rec == null || id == null) return;
     final status = _ref.read(timingsFetchProvider(id).notifier);
@@ -63,6 +65,7 @@ class RecitationController {
     status.state = AsyncData(result);
     if (result == TimingsResult.saved || result == TimingsResult.present) {
       _ref.invalidate(surahTimingsProvider);
+      _ref.invalidate(playingTimingsProvider);
     }
   }
 
@@ -94,24 +97,26 @@ final recitationControllerProvider = Provider<RecitationController>(
 
 /// Fetches the ayah timings of a recitation that is being streamed, once
 /// it is the loaded track: the user pressed play, and follow-along should
-/// work without another button. Tried once per surah; a failure shows in
-/// the reader's notice strip with a way to try again. Watched by
+/// work without another button, in the reader and in now playing, whichever
+/// surah the reader shows. Tried once per surah; a failure shows in the
+/// reader's notice strip with a way to try again. Watched by
 /// [recitationFollowProvider] and the notice strip.
 final streamTimingsProvider = Provider<void>((ref) {
   void check() {
-    final rec = ref.read(surahRecitationProvider).valueOrNull;
+    final rec = ref.read(playingRecitationProvider);
     final id = rec?.catalogFileId;
     if (rec == null || id == null || !rec.streaming || !rec.offersTimings) {
       return;
     }
-    if (!ref.read(recitationPlaybackProvider).loaded) return;
     // Still reading the cache, already there, or already asked for.
-    final timings = ref.read(surahTimingsProvider);
-    if (!timings.hasValue || timings.value != null) return;
+    final timings = ref.read(playingTimingsProvider);
+    if (timings.isLoading || !timings.hasValue || timings.value != null) {
+      return;
+    }
     if (ref.read(timingsFetchProvider(id)) != null) return;
-    ref.read(recitationControllerProvider).fetchMissingTimings();
+    ref.read(recitationControllerProvider).fetchMissingTimings(of: rec);
   }
 
-  ref.listen(recitationPlaybackProvider, (_, __) => check());
-  ref.listen(surahTimingsProvider, (_, __) => check());
+  ref.listen(playingRecitationProvider, (_, __) => check());
+  ref.listen(playingTimingsProvider, (_, __) => check());
 });

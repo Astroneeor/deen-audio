@@ -6,6 +6,7 @@ import '../../../core/models/ayah.dart';
 import '../../../core/models/surah.dart';
 import '../../../core/models/track.dart';
 import '../../quran/providers/quran_providers.dart';
+import '../../recitation/providers/playing_recitation_providers.dart';
 import '../../recitation/providers/recitation_providers.dart';
 
 /// The ayah being recited and its neighbours, for follow-along.
@@ -48,7 +49,7 @@ class NowPlaying {
   /// The surah of a Quran track, when known.
   final Surah? surah;
 
-  /// Set while the surah is recited with timings (the reader's recitation).
+  /// Set while a surah is recited with timings.
   final FollowAlong? follow;
 }
 
@@ -58,8 +59,9 @@ class NowPlaying {
 final nowPlayingOpenProvider = StateProvider<bool>((ref) => false);
 
 /// The current track as the now-playing view shows it, or null when nothing
-/// is loaded. Follow-along comes from the recitation providers: it is set
-/// only while the reader's surah is the one playing and has ayah timings.
+/// is loaded. Follow-along comes from the track that is playing (its reciter
+/// and surah, see [playingAyahProvider]), whatever surah the reader shows:
+/// it is set while that recitation has ayah timings.
 final nowPlayingProvider = Provider<NowPlaying?>((ref) {
   // Now playing can be open when the Quran screen never was ("Listen now"
   // on Home): the timings of a stream are fetched, and the reader's surah
@@ -83,9 +85,9 @@ final nowPlayingProvider = Provider<NowPlaying?>((ref) {
             .firstOrNull;
 
   FollowAlong? follow;
-  final reciting = surah == null ? null : ref.watch(recitingAyahProvider);
+  final reciting = surah == null ? null : ref.watch(playingAyahProvider);
   if (reciting != null) {
-    final ayahs = ref.watch(currentAyahsProvider).valueOrNull ?? const [];
+    final ayahs = ref.watch(playingAyahsProvider).valueOrNull ?? const [];
     final i = ayahs.indexWhere(
       (a) => a.surahNumber == number && a.ayahNumber == reciting,
     );

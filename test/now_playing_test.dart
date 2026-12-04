@@ -10,7 +10,7 @@ import 'package:deen_audio/features/now_playing/providers/now_playing_providers.
 import 'package:deen_audio/features/now_playing/ui/now_playing_layer.dart';
 import 'package:deen_audio/features/now_playing/ui/now_playing_view.dart';
 import 'package:deen_audio/features/quran/providers/quran_providers.dart';
-import 'package:deen_audio/features/recitation/providers/recitation_providers.dart';
+import 'package:deen_audio/features/recitation/providers/playing_recitation_providers.dart';
 import 'package:deen_audio/shared/widgets/shell_layers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -66,8 +66,8 @@ List<Override> _overrides(Track? track, {int? reciting}) => [
     (ref) => Stream.value(QueueState(queue: [?track])),
   ),
   surahsProvider.overrideWith((ref) => [_fatiha]),
-  currentAyahsProvider.overrideWith((ref) => _ayahs()),
-  recitingAyahProvider.overrideWithValue(reciting),
+  playingAyahsProvider.overrideWith((ref) => _ayahs()),
+  playingAyahProvider.overrideWithValue(reciting),
 ];
 
 Future<ProviderContainer> _settled(List<Override> o) async {
@@ -77,7 +77,7 @@ Future<ProviderContainer> _settled(List<Override> o) async {
   await c.read(currentTrackProvider.future);
   await c.read(queueStateProvider.future);
   await c.read(surahsProvider.future);
-  await c.read(currentAyahsProvider.future);
+  await c.read(playingAyahsProvider.future);
   return c;
 }
 
