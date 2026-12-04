@@ -175,6 +175,32 @@ try {
   });
   if (report.fileStore.list !== 4) await fail('File store append/list: ' + JSON.stringify(report.fileStore));
 
+  // The same through the IndexedDB fallback, which is what a browser that
+  // cannot write to OPFS from the page gets (Safari before 26).
+  report.fileStoreFallback = await page.evaluate(async () => {
+    const saved = FileSystemFileHandle.prototype.createWritable;
+    delete FileSystemFileHandle.prototype.createWritable;
+    try {
+      const files = await window.deenWeb.openFiles();
+      await files.remove('check/b.json');
+      await files.append('check/b.json', new Uint8Array([1, 2]));
+      await files.append('check/b.json', new Uint8Array([3]));
+      const read = Array.from(await files.read('check/b.json'));
+      const size = JSON.parse(await files.list())['check/b.json'];
+      const none = await files.read('check/none.json');
+      await files.remove('check/b.json');
+      const gone = !('check/b.json' in JSON.parse(await files.list()));
+      return { kind: files.kind, read: read.join(), size, none, gone };
+    } finally {
+      FileSystemFileHandle.prototype.createWritable = saved;
+    }
+  });
+  const fb = report.fileStoreFallback;
+  if (fb.kind !== 'indexedDb' || fb.read !== '1,2,3' || fb.size !== 3 || fb.none !== null || !fb.gone) {
+    await fail('IndexedDB file store: ' + JSON.stringify(fb));
+  }
+  step('file store: OPFS, and the IndexedDB fallback', { primary: report.fileStore.kind, fallback: fb.kind });
+
   const usage = () => page.evaluate(async () => (await navigator.storage.estimate()).usage);
   const usedBefore = await usage();
 
