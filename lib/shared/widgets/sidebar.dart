@@ -2,80 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../app/router.dart';
 import '../../core/desktop/desktop_providers.dart';
 import '../../core/theme/sakina_tokens.dart';
 import '../../core/theme/sakina_ornament.dart';
 import '../../features/quran/ui/search/open_quran_search.dart';
+import 'nav_items.dart';
 import 'shell_layers.dart';
 import 'star_specks.dart';
 import 'sidebar_mini_player.dart';
 import 'sidebar_parts.dart';
-
-class _NavItem {
-  final String label;
-  final IconData icon;
-  final IconData activeIcon;
-  final String route;
-
-  const _NavItem({
-    required this.label,
-    required this.icon,
-    required this.activeIcon,
-    required this.route,
-  });
-}
-
-const _navItems = [
-  _NavItem(
-    label: 'Home',
-    icon: Icons.home_outlined,
-    activeIcon: Icons.home,
-    route: AppRoutes.home,
-  ),
-  _NavItem(
-    label: 'Library',
-    icon: Icons.library_music_outlined,
-    activeIcon: Icons.library_music,
-    route: AppRoutes.library,
-  ),
-  _NavItem(
-    label: 'Playlists',
-    icon: Icons.queue_music_outlined,
-    activeIcon: Icons.queue_music,
-    route: AppRoutes.playlists,
-  ),
-  _NavItem(
-    label: 'Quran',
-    icon: Icons.menu_book_outlined,
-    activeIcon: Icons.menu_book,
-    route: AppRoutes.quran,
-  ),
-  _NavItem(
-    label: 'Hadith',
-    icon: Icons.auto_stories_outlined,
-    activeIcon: Icons.auto_stories,
-    route: AppRoutes.hadith,
-  ),
-  _NavItem(
-    label: 'Adhkar',
-    icon: Icons.auto_awesome_outlined,
-    activeIcon: Icons.auto_awesome,
-    route: AppRoutes.adhkar,
-  ),
-  _NavItem(
-    label: 'Prayer',
-    icon: Icons.mosque_outlined,
-    activeIcon: Icons.mosque,
-    route: AppRoutes.prayer,
-  ),
-  _NavItem(
-    label: 'Downloads',
-    icon: Icons.download_outlined,
-    activeIcon: Icons.download,
-    route: AppRoutes.downloads,
-  ),
-];
 
 /// Left navigation sidebar on the Sakina surface tone: 220 px with labels,
 /// or a 72 px icon rail (with tooltips and the mini player) when collapsed
@@ -123,7 +58,7 @@ class _SidebarBody extends StatelessWidget {
           Expanded(
             child: LayoutBuilder(
               builder: (context, box) {
-                final roomy = (_navItems.length + 1) * 44 + 8;
+                final roomy = (NavItem.sidebar.length + 1) * 44 + 8;
                 final dense = !rail && box.maxHeight < roomy;
                 return ListView(
                   padding: const EdgeInsets.only(top: 8),
@@ -134,7 +69,7 @@ class _SidebarBody extends StatelessWidget {
                       const RailSearchButton(),
                     ] else
                       QuranSearchButton(dense: dense),
-                    for (final item in _navItems)
+                    for (final item in NavItem.sidebar)
                       _SidebarItem(
                         item: item,
                         isActive: location.startsWith(item.route),
@@ -156,7 +91,7 @@ class _SidebarBody extends StatelessWidget {
 }
 
 class _SidebarItem extends StatelessWidget {
-  final _NavItem item;
+  final NavItem item;
   final bool isActive;
   final bool rail;
 
