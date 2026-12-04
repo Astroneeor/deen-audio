@@ -26,10 +26,14 @@ This page was written from the code. Items that are not true yet are marked
 The database is not encrypted. Anyone who can read your user account's files,
 or a backup of them, can read it.
 
-**Logs stay on your device.** The app never uploads the log. Home-folder
-paths, email addresses and sign-in tokens are removed from each line before
-it is written. If you attach the log to a bug report, that is your choice;
-read it first.
+**Logs stay on your device.** The app never uploads the log. Before a line
+is written, three things in it are replaced: your account name in
+home-folder paths (the home folder becomes `~`), email addresses, and access
+tokens. Everything else stays as it was. That includes the names of files
+and folders, whole paths outside your home folder (another drive or a
+mounted disk), and the addresses of streamed files, so the log can show
+names from your audio library and which recitation you played. If you attach
+the log to a bug report, that is your choice; read it first.
 
 The app does not read your contacts, microphone, camera or GPS. It has no
 advertising identifier and no crash reporter.
@@ -37,10 +41,20 @@ advertising identifier and no crash reporter.
 ## Every network request the app can make
 
 Opening the app, reading the Quran, adhkar, prayer times, your own audio
-files, bookmarks and search make **no** network request. Two things can
-happen without a tap, and only after you set them up: sync while you are
-signed in, and the weekly Quran Foundation refresh in builds that have it
-(both are in the table).
+files, bookmarks and search make **no** network request, with one exception
+described below. Three things can happen without a tap:
+
+- sync, while you are signed in;
+- the weekly Quran Foundation refresh, in builds that have it and while such
+  a set is installed;
+- one ayah-timings request after a restart. If the track that was current
+  when you closed the app was a streamed recitation, and the timings for that
+  reciter and surah are not on your device yet (the first request failed, or
+  the app was closed before it finished), the app asks `api.qurancdn.com`
+  for them when the Quran screen shows that surah. This happens before you
+  press play. Once the timings are stored it does not happen again.
+
+All three are in the table.
 
 Each row below is a host the app can contact. Every host sees your IP
 address, the time, and the address of the file or page requested; that is how
@@ -51,7 +65,7 @@ it gets your session).
 | Host | Run by | When | What it can see beyond your IP address |
 |---|---|---|---|
 | `download.quranicaudio.com` | Quran.com / Quran Foundation | You press play on a recitation that is not on your device (it is streamed), or you download a reciter or surah in **Downloads** | Which reciter and surah you asked for, and how much of the file was fetched |
-| `api.qurancdn.com` | Quran.com / Quran Foundation | Once per reciter and surah, when you download it or start streaming it, to fetch the ayah timings used for follow-along. The answer is kept on your device | Which reciter and surah |
+| `api.qurancdn.com` | Quran.com / Quran Foundation | Once per reciter and surah, when you download it or start streaming it, to fetch the ayah timings used for follow-along. The answer is kept on your device. If it was not stored, the request is made again without a tap after a restart, when the Quran screen shows the surah of the streamed recitation that was current when the app closed | Which reciter and surah |
 | `cdn.jsdelivr.net` | jsDelivr (a public file network) | You download an Arabic hadith collection in **Downloads** | Which collection |
 | `hadeethenc.com` | HadeethEnc.com | Desktop only. You download the English hadith encyclopedia (one file, then about 450 requests for its categories), or you press its "check for update" / "update" control on the Hadith screen | That you fetched the encyclopedia, and the version you have when you check for an update |
 | `upload.wikimedia.org` | Wikimedia Foundation | Desktop only. You download the optional athan recording in **Downloads** | That you fetched that file |
@@ -68,7 +82,8 @@ Things the app does **not** do:
   to GitHub's releases API (`api.github.com`), with a switch to turn it off.
   This page will be updated before that ships.
 - When the app restarts with a streamed recitation in the queue, it does not
-  reconnect until you press play.
+  fetch the audio again until you press play. The ayah timings for that
+  recitation are the exception described above.
 
 Your operating system, app store or browser may make requests of their own
 (for example Windows SmartScreen checking a downloaded installer). Those are
@@ -105,15 +120,18 @@ If you choose **Settings → Account & sync**:
   items, favourites and last-played times of tracks, reading history
   (which ayahs, when, for how long), and settings. Tracks are named by their
   path inside your library folder or by catalog id, so those names are
-  uploaded; the audio files are not.
+  uploaded; the audio files are not. Each row also carries a random id of
+  the installation that last wrote it. The id is made on the device the
+  first time it is needed and stays the same for that installation.
 - **What is never synced:** your prayer location, audio files, downloaded
   content, file paths outside the library, and the log.
 - **When:** while signed in, the app syncs at start, every 10 minutes, when
   it returns to the foreground, and a few seconds after you change something.
 - **What the server operator can see:** your email address, all synced rows
   (they are not end-to-end encrypted), your IP address and the times you
-  connect. The server software keeps a sign-in audit log that includes IP
-  addresses.
+  connect. From the installation id on each row, the operator can also see
+  how many devices an account uses and which one made each change. The
+  server software keeps a sign-in audit log that includes IP addresses.
 - **Sign out** (Account options → Sign out) ends the session on this device.
   Your data stays on the device and on the server.
 - **Delete your account** (Account options → Delete account…) deletes the

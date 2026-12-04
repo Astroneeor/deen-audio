@@ -19,8 +19,10 @@ Helpful in a report:
 - whether anyone else knows.
 
 Never attach your `deen_audio.sqlite` file. If you are signed in it holds a
-working sign-in session (see [PRIVACY.md](PRIVACY.md)). The log file has
-paths, email addresses and tokens removed, but read it before sending.
+working sign-in session (see [PRIVACY.md](PRIVACY.md)). In the log file,
+the account name in home-folder paths, email addresses and access tokens are
+replaced. File and folder names, paths outside the home folder and the
+addresses of streamed files remain, so read it before sending.
 
 ## What to expect
 

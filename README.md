@@ -194,8 +194,10 @@ the log.
 
 **Logs.** A diagnostic log is kept in the `logs` subfolder
 (`deen_audio.log`, about 1 MB at most, plus one older file): start-up steps
-and errors, with home-folder paths, email addresses and tokens removed. It
-never leaves your device unless you send it. **Settings → About → Open log
+and errors. The account name in home-folder paths, email addresses and
+access tokens are replaced; file and folder names, paths outside the home
+folder and the addresses of streamed files remain, so read it before
+sharing it. It never leaves your device unless you send it. **Settings → About → Open log
 folder** opens it, and the screen shown when the app cannot start names the
 folder. If the data folder cannot be written, the log goes to
 `deen_audio/logs` in the system temp folder.
