@@ -6,6 +6,8 @@ Frames of each screen in all three themes, rendered by
     DESIGN_RENDER=1 flutter test test/design_render_test.dart
 
 Files are `<screen>-<theme>.png` with theme `night`, `manuscript` or `layl`.
+Frames named `phone-<screen>-<theme>.png` are the compact layout (under
+600 px wide) at 390x844, as the web app shows it on a phone.
 Data in the frames is fixture data. Tokens live in
 `lib/core/theme/sakina_tokens.dart` (colours) and
 `lib/core/theme/sakina_scale.dart` (spacing, type, motion; re-exported by
