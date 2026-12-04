@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/models/ayah_search_hit.dart';
+import '../../../../core/platform/platform_capabilities.dart';
 import '../../../../core/text/arabic_search_text.dart';
 import '../../../../core/theme/sakina_tokens.dart';
 import '../../../hadith/ui/hadith_search_section.dart';
@@ -16,12 +17,21 @@ import 'search_states.dart';
 /// ↑/↓ move the selection, Enter opens it (as does a click); Esc is handled
 /// by the dialog route around the panel. [onOpen] receives the chosen hit.
 class QuranSearchPanel extends ConsumerStatefulWidget {
-  const QuranSearchPanel({super.key, required this.onOpen, this.onOpenHadith});
+  const QuranSearchPanel({
+    super.key,
+    required this.onOpen,
+    this.onOpenHadith,
+    this.fill = false,
+  });
 
   final ValueChanged<AyahSearchHit> onOpen;
 
   /// When set, matching hadith are listed in a second section.
   final ValueChanged<HadithSummary>? onOpenHadith;
+
+  /// Fill the space given (the full-screen search of the compact layout)
+  /// rather than be as tall as the results, and leave out the key hints.
+  final bool fill;
 
   @override
   ConsumerState<QuranSearchPanel> createState() => _QuranSearchPanelState();
@@ -107,7 +117,7 @@ class _QuranSearchPanelState extends ConsumerState<QuranSearchPanel> {
     } else {
       body = ListView.builder(
         controller: _scroll,
-        shrinkWrap: true,
+        shrinkWrap: !widget.fill,
         padding: const EdgeInsets.symmetric(vertical: SakinaShape.space1),
         itemCount: hits.length,
         itemBuilder: (_, i) => SearchResultTile(
@@ -126,15 +136,23 @@ class _QuranSearchPanelState extends ConsumerState<QuranSearchPanel> {
         : '${hits.length}${results!.hasMore ? '+' : ''} '
               '${hits.length == 1 ? 'ayah' : 'ayahs'}';
 
+    final fill = widget.fill;
+    final keyHints =
+        !fill &&
+        ref.watch(
+          platformCapabilitiesProvider.select((c) => c.hasKeyboardShortcuts),
+        );
     return Material(
       color: sk.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: SakinaShape.radius,
-        side: BorderSide(color: sk.rule),
-      ),
-      clipBehavior: Clip.antiAlias,
+      shape: fill
+          ? null
+          : RoundedRectangleBorder(
+              borderRadius: SakinaShape.radius,
+              side: BorderSide(color: sk.rule),
+            ),
+      clipBehavior: fill ? Clip.none : Clip.antiAlias,
       child: Column(
-        mainAxisSize: MainAxisSize.min,
+        mainAxisSize: fill ? MainAxisSize.max : MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           CallbackShortcuts(
@@ -150,11 +168,18 @@ class _QuranSearchPanelState extends ConsumerState<QuranSearchPanel> {
             child: _SearchField(controller: _field, onChanged: _setText),
           ),
           Divider(height: 1, color: sk.rule),
-          Flexible(child: body),
+          fill
+              ? Expanded(
+                  child: Align(alignment: Alignment.topCenter, child: body),
+                )
+              : Flexible(child: body),
           if (widget.onOpenHadith case final openHadith?)
             HadithSearchSection(onOpen: openHadith),
-          Divider(height: 1, color: sk.rule),
-          SearchFooter(count: count),
+          // Full screen, the footer is the result count alone.
+          if (!fill || count != null) ...[
+            Divider(height: 1, color: sk.rule),
+            SearchFooter(count: count, keyHints: keyHints),
+          ],
         ],
       ),
     );

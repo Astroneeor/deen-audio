@@ -5,6 +5,7 @@ import 'package:path/path.dart' as p;
 import '../../../core/platform/platform_capabilities.dart';
 import '../../../core/models/track.dart';
 import '../../../core/theme/sakina_tokens.dart';
+import '../../../shared/layout/compact_layout.dart';
 import '../../../shared/widgets/shimmer_box.dart';
 import '../data/library_scanner.dart';
 import '../providers/library_providers.dart';
@@ -125,8 +126,9 @@ class _Header extends ConsumerWidget {
 class _ScanButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // No folders to scan in the web app.
-    if (!ref.watch(platformCapabilitiesProvider).canScanFolders) {
+    // No folders to scan in the web app, nor from a phone-sized window.
+    if (!ref.watch(platformCapabilitiesProvider).canScanFolders ||
+        context.isCompact) {
       return const SizedBox.shrink();
     }
     final hasFolder = ref.watch(scanNotifierProvider).valueOrNull != null;
