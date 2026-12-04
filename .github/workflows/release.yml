@@ -17,6 +17,10 @@ on:
   push:
     tags:
       - "v*"
+    # Build check: a push to build-check/<anything> builds and smoke-tests
+    # every platform exactly as a release does, and publishes nothing.
+    branches:
+      - "build-check/**"
 
 permissions:
   contents: read
@@ -44,7 +48,9 @@ jobs:
         run: |
           pub="$(sed -n 's/^version:[[:space:]]*\([^+[:space:]]*\).*/\1/p' pubspec.yaml)"
           tag="${TAG#v}"
-          if [ "$pub" != "$tag" ]; then
+          if [ "$GITHUB_REF_TYPE" != "tag" ]; then
+            echo "Build check on a branch: no tag to compare, nothing is published."
+          elif [ "$pub" != "$tag" ]; then
             echo "::error::Tag $TAG does not match pubspec.yaml version $pub"
             exit 1
           fi
@@ -244,7 +250,7 @@ jobs:
     # (macOS/Linux failures should not hold back the Windows installer).
     # !cancelled() lets this run after a failed platform, so the tests have
     # to be named here as well.
-    if: ${{ !cancelled() && needs.test.result == 'success' && needs.windows.result == 'success' }}
+    if: ${{ !cancelled() && github.ref_type == 'tag' && needs.test.result == 'success' && needs.windows.result == 'success' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write
