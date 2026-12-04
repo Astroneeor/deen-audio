@@ -225,7 +225,7 @@ class QuranSearchButton extends ConsumerWidget {
                   borderRadius: SakinaShape.radius,
                 ),
                 child: Text(
-                  mac ? '⌘K' : 'Ctrl K',
+                  mac ? 'Cmd K' : 'Ctrl K',
                   style: TextStyle(fontSize: 11, color: sk.textMuted),
                 ),
               ),

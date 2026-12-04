@@ -51,7 +51,7 @@ class _LocationTileState extends ConsumerState<LocationTile> {
     );
     setState(() {
       _error = coords == null
-          ? 'Enter valid coordinates (lat −90–90, lng −180–180)'
+          ? 'Enter valid coordinates (lat -90 to 90, lng -180 to 180)'
           : null;
     });
     if (coords == null) return;

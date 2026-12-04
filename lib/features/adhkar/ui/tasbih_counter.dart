@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/theme/sakina_tokens.dart';
+import '../../../shared/layout/compact_layout.dart';
 import 'tasbih_target_chip.dart';
 
 /// Full-screen tasbih counter dialog.
@@ -105,12 +106,14 @@ class _TasbihPageState extends State<_TasbihPage>
       body: Focus(
         autofocus: true,
         onKeyEvent: _onKey,
-        child: _page(context, target, progress),
+        // Clear of a phone's notch and home indicator.
+        child: SafeArea(child: _page(context, target, progress)),
       ),
     );
   }
 
   Widget _page(BuildContext context, int? target, double progress) {
+    final compact = context.isCompact;
     return GestureDetector(
       onTap: _reached ? null : _increment,
       behavior: HitTestBehavior.opaque,
@@ -121,9 +124,9 @@ class _TasbihPageState extends State<_TasbihPage>
             Align(
               alignment: Alignment.topRight,
               child: Padding(
-                padding: const EdgeInsets.all(20),
+                padding: EdgeInsets.all(compact ? 8 : 20),
                 child: IconButton(
-                  tooltip: 'Close (Esc)',
+                  tooltip: compact ? 'Close' : 'Close (Esc)',
                   icon: const Icon(Icons.close),
                   color: context.sk.textMuted,
                   iconSize: 22,
@@ -186,6 +189,8 @@ class _TasbihPageState extends State<_TasbihPage>
                   Text(
                     _reached
                         ? 'Complete! Tap reset to continue.'
+                        : compact
+                        ? 'Tap anywhere to count'
                         : 'Tap anywhere or press Space to count',
                     style: TextStyle(
                       color: _reached
@@ -200,9 +205,14 @@ class _TasbihPageState extends State<_TasbihPage>
 
             // Target + reset controls
             Padding(
-              padding: const EdgeInsets.fromLTRB(40, 0, 40, 48),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+              padding: compact
+                  ? const EdgeInsets.fromLTRB(12, 0, 12, 24)
+                  : const EdgeInsets.fromLTRB(40, 0, 40, 48),
+              // One row; in a narrow window Reset drops to a second line.
+              child: Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                runSpacing: SakinaShape.space2,
                 children: [
                   // Target presets
                   for (final t in _presets) ...[

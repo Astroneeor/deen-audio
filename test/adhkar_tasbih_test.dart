@@ -78,9 +78,10 @@ void main() {
     expect(find.textContaining('Complete'), findsNothing);
   });
 
-  testWidgets('the ∞ target never completes', (tester) async {
+  testWidgets('the unlimited target never completes', (tester) async {
     await _open(tester);
-    await tester.tap(find.text('∞'));
+    // Drawn as an icon: the bundled fonts have no infinity sign.
+    await tester.tap(find.byTooltip('Count without a limit'));
     await tester.pumpAndSettle();
 
     await _count(tester, 1001);

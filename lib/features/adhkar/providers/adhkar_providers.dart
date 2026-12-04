@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/routes.dart';
 import '../../../core/config/content_flags.dart';
 import '../data/adhkar_repository.dart';
 
@@ -18,6 +19,42 @@ final hisnBookProvider = FutureProvider<HisnBook>(
 final selectedChapterIdProvider = StateProvider<int>(
   (_) => HisnBook.featuredIds.first,
 );
+
+/// Whether the open chapter shows as a page: in the compact (phone) layout
+/// it then covers the chapter list; a desktop window shows both either way.
+final adhkarPageOpenProvider = StateProvider<bool>((_) => false);
+
+/// The location the Adhkar tab's state asks for: `/adhkar/<chapter>` while
+/// a chapter's page is open, else the tab itself.
+final adhkarLocationProvider = Provider<String>(
+  (ref) => ref.watch(adhkarPageOpenProvider)
+      ? AppRoutes.pageOf(AppRoutes.adhkar, ref.watch(selectedChapterIdProvider))
+      : AppRoutes.adhkar,
+);
+
+/// Opens a chapter's page and goes back to the chapter list.
+class AdhkarPages {
+  AdhkarPages(this._ref);
+
+  final Ref _ref;
+
+  void open(int chapterId) {
+    _ref.read(selectedChapterIdProvider.notifier).state = chapterId;
+    _ref.read(adhkarPageOpenProvider.notifier).state = true;
+  }
+
+  /// Opens the chapter a URL names; one that is not a number changes
+  /// nothing.
+  void openPage(String page) {
+    final id = int.tryParse(page);
+    if (id != null) open(id);
+  }
+
+  void close() => _ref.read(adhkarPageOpenProvider.notifier).state = false;
+}
+
+/// Provides [AdhkarPages].
+final adhkarPagesProvider = Provider<AdhkarPages>(AdhkarPages.new);
 
 /// Provides the text filtering the chapter list.
 final chapterFilterProvider = StateProvider<String>((_) => '');

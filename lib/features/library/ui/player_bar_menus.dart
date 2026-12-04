@@ -81,7 +81,7 @@ Future<void> openSpeedMenu(BuildContext anchor, WidgetRef ref) async {
     playerMenuItem(
       anchor,
       null,
-      'Slower (−$step)',
+      'Slower (-$step)',
       onTap: () => svc.changeSpeedBy(-step),
     ),
     playerMenuItem(

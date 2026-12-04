@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/sakina_tokens.dart';
+import '../../../shared/layout/compact_layout.dart';
 import '../../../shared/widgets/shimmer_box.dart';
 import '../providers/adhkar_providers.dart';
 import 'dhikr_card.dart';
@@ -14,10 +15,13 @@ class AdhkarChapterView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final sk = context.sk;
+    final compact = context.isCompact;
     return switch (ref.watch(selectedChapterProvider)) {
       AsyncData(value: final chapter?) => ListView(
         key: PageStorageKey('adhkar-${chapter.id}'),
-        padding: const EdgeInsets.fromLTRB(24, 18, 24, 24),
+        padding: compact
+            ? const EdgeInsets.fromLTRB(12, 4, 12, 24)
+            : const EdgeInsets.fromLTRB(24, 18, 24, 24),
         children: [
           Row(
             children: [
@@ -27,26 +31,31 @@ class AdhkarChapterView extends ConsumerWidget {
                 icon: const Icon(Icons.restart_alt, size: 16),
                 label: const Text('Reset counts'),
               ),
-              const Spacer(),
-              Flexible(
-                flex: 4,
-                child: Text(
-                  chapter.title,
-                  textDirection: TextDirection.rtl,
-                  textAlign: TextAlign.right,
-                  style: TextStyle(
-                    fontFamily: SakinaType.arabic,
-                    fontSize: SakinaType.lg + 2,
-                    fontWeight: FontWeight.w700,
-                    color: sk.accentText,
+              // A phone has the chapter's title in its top bar.
+              if (!compact) ...[
+                const Spacer(),
+                Flexible(
+                  flex: 4,
+                  child: Text(
+                    chapter.title,
+                    textDirection: TextDirection.rtl,
+                    textAlign: TextAlign.right,
+                    style: TextStyle(
+                      fontFamily: SakinaType.arabic,
+                      fontSize: SakinaType.lg + 2,
+                      fontWeight: FontWeight.w700,
+                      color: sk.accentText,
+                    ),
                   ),
                 ),
-              ),
+              ],
             ],
           ),
           const SizedBox(height: SakinaShape.space2),
           Text(
-            'Tap a card, or focus it and press Space or Enter, to count.',
+            compact
+                ? 'Tap a card to count.'
+                : 'Tap a card, or focus it and press Space or Enter, to count.',
             style: TextStyle(fontSize: SakinaType.xs, color: sk.textMuted),
           ),
           const SizedBox(height: SakinaShape.space4),

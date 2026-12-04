@@ -63,8 +63,8 @@ class HomeActions {
 
   /// Opens Hisn al-Muslim's morning and evening chapter (one chapter holds
   /// both; the card's wording follows the time of day).
-  void openAdhkar() => _ref.read(selectedChapterIdProvider.notifier).state =
-      HisnBook.morningEveningId;
+  void openAdhkar() =>
+      _ref.read(adhkarPagesProvider).open(HisnBook.morningEveningId);
 }
 
 /// Provides [HomeActions].

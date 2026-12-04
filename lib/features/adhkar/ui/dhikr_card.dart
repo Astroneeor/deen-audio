@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_fonts.dart';
 import '../../../core/theme/sakina_tokens.dart';
+import '../../../shared/layout/compact_layout.dart';
 import '../data/adhkar_repository.dart';
 import '../providers/adhkar_providers.dart';
 
@@ -60,7 +61,7 @@ class DhikrCard extends ConsumerWidget {
                 borderRadius: SakinaShape.radius,
                 hoverColor: sk.raised.withValues(alpha: 0.6),
                 child: Padding(
-                  padding: const EdgeInsets.all(18),
+                  padding: EdgeInsets.all(context.isCompact ? 14 : 18),
                   child: _body(context, said, done),
                 ),
               ),
@@ -83,7 +84,7 @@ class DhikrCard extends ConsumerWidget {
             textAlign: TextAlign.right,
             style: TextStyle(
               fontFamily: AppFonts.quranText,
-              fontSize: 20,
+              fontSize: context.isCompact ? 22 : 20,
               height: 1.9,
               color: sk.text,
             ),
