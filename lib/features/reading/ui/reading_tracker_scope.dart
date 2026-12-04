@@ -64,7 +64,7 @@ class _ReadingTrackerScopeState extends ConsumerState<ReadingTrackerScope>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final shown = TickerMode.of(context);
+    final shown = TickerMode.valuesOf(context).enabled;
     if (shown != _onShownTab) {
       _onShownTab = shown;
       _report();
