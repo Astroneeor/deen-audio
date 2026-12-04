@@ -139,15 +139,18 @@ class SyncSteps {
           if (!t.isLocalOnly(row)) row,
       ];
       if (outgoing.isNotEmpty) {
+        var sent = outgoing;
         List<SyncRow> stored;
         try {
           stored = await remote.upsert(t.name, outgoing.map(t.toRemote).toList());
         } on SyncForbiddenException {
-          stored = [
+          final pairs = [
             for (final row in outgoing) await _upsertOrRekey(t, row),
           ];
+          sent = [for (final p in pairs) p.$1];
+          stored = [for (final p in pairs) p.$2];
         }
-        await store.transaction(() => _applyStored(t, batch, stored));
+        await store.transaction(() => _applyStored(t, sent, stored));
       }
       final last = batch.last;
       mark = PushMark(last['updated_at']! as int, last['id']! as String);
@@ -156,17 +159,23 @@ class SyncSteps {
     }
   }
 
-  /// Sends one row of a batch the server refused. A row that is refused on
-  /// its own has an id that is another account's row on the server: it was
-  /// that account's here too, until it was edited under this account (or
-  /// while signed out). It gets a new id, rows that reference it follow,
-  /// and it is sent again as this account's own row; the other account's
-  /// row on the server is not touched. A second refusal is thrown.
-  Future<SyncRow> _upsertOrRekey(SyncTable t, LocalRow row) async {
+  /// Sends one row of a batch the server refused; returns the row as sent
+  /// and as stored. A row that is refused on its own has an id that is
+  /// another account's row on the server: it was that account's here too,
+  /// until it was edited under this account (or while signed out). It is
+  /// sent again under a new id as this account's own row (the other
+  /// account's row on the server is not touched), and only once the server
+  /// took it does the local row get that id, with the rows that reference
+  /// it. A second refusal is thrown and changes nothing here; the new id is
+  /// remembered, so a later try sends the same one instead of another.
+  Future<(LocalRow, SyncRow)> _upsertOrRekey(SyncTable t, LocalRow row) async {
     try {
-      return (await remote.upsert(t.name, [t.toRemote(row)])).single;
+      return (row, (await remote.upsert(t.name, [t.toRemote(row)])).single);
     } on SyncForbiddenException {
-      final oldId = row['id']! as String, id = newId();
+      final oldId = row['id']! as String, owner = row['user_id']! as String;
+      final id = await cursors.rekeyId(owner, t.name, oldId, orElse: newId);
+      final moved = {...row, 'id': id};
+      final stored = (await remote.upsert(t.name, [t.toRemote(moved)])).single;
       await store.transaction(() async {
         await store.rekey(t, oldId, id);
         for (final (childName, column) in syncReferences[t.name] ??
@@ -174,13 +183,13 @@ class SyncSteps {
           final child = tables.where((c) => c.name == childName).firstOrNull;
           if (child == null) continue;
           await store.repoint(child, column, oldId, id,
-              owner: row['user_id']! as String,
+              owner: owner,
               deviceId: session.deviceId,
               at: now().toUtc().millisecondsSinceEpoch);
         }
       });
-      return (await remote.upsert(t.name, [t.toRemote({...row, 'id': id})]))
-          .single;
+      await cursors.clearRekeyId(owner, t.name, oldId);
+      return (moved, stored);
     }
   }
 

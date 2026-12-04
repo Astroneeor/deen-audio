@@ -19,6 +19,8 @@ String syncLine(AccountState s, DateTime now) {
     SyncStatus.offline =>
       'Server unreachable · will retry${synced == null ? '' : ' · $synced'}',
     SyncStatus.error => 'Sync failed · tap Sync now to retry',
+    SyncStatus.refused =>
+      'The server refused this account\'s changes · sync is paused',
     _ => synced ?? 'Not synced yet',
   };
 }

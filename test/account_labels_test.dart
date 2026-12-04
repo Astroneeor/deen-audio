@@ -24,6 +24,9 @@ void main() {
     expect(syncLine(s(SyncStatus.offline, last), now),
         'Server unreachable · will retry · Last synced 5 min ago');
     expect(syncLine(s(SyncStatus.error), now), contains('Sync now'));
+    final refused = syncLine(s(SyncStatus.refused, last), now);
+    expect(refused, contains('refused'));
+    expect(refused, isNot(contains('retry')));
   });
 
   test('server URL checks', () {

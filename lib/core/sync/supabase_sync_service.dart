@@ -159,6 +159,10 @@ class SupabaseSyncService implements SyncService {
       lastError = e;
       _status.add(SyncStatus.offline);
       rethrow;
+    } on SyncForbiddenException catch (e) {
+      lastError = e;
+      _status.add(SyncStatus.refused);
+      rethrow;
     } catch (e) {
       lastError = e;
       _status.add(SyncStatus.error);

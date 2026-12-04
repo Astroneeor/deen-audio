@@ -95,7 +95,7 @@ class AccountTile extends ConsumerWidget {
   static IconData _statusIcon(SyncStatus s) => switch (s) {
         SyncStatus.syncing => Icons.cloud_sync_outlined,
         SyncStatus.offline => Icons.cloud_off_outlined,
-        SyncStatus.error => Icons.error_outline,
+        SyncStatus.error || SyncStatus.refused => Icons.error_outline,
         _ => Icons.cloud_done_outlined,
       };
 }

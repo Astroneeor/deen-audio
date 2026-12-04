@@ -117,4 +117,28 @@ void main() {
     expect(syncs, 1);
     expect(failures.single, isA<SyncAuthException>());
   });
+
+  testScheduler('changes the server refused are not sent again on its own; '
+      'Sync now tries once more', (tester) async {
+    failNext = const SyncForbiddenException('playlists');
+    scheduler.start();
+    await tester.pump();
+    expect(failures.single, isA<SyncForbiddenException>());
+    changes.add(null);
+    await tester.pump(const Duration(hours: 1));
+    now = now.add(const Duration(hours: 1));
+    scheduler.onResume();
+    await tester.pump();
+    expect((syncs, pushes), (1, 0));
+
+    await scheduler.syncNow();
+    expect(syncs, 2);
+    await tester.pump(const Duration(hours: 1));
+    expect(syncs, 2, reason: 'refused again');
+
+    failNext = null;
+    await scheduler.syncNow();
+    await tester.pump(const Duration(minutes: 10));
+    expect(syncs, 4, reason: 'back to the usual interval');
+  });
 }

@@ -38,10 +38,12 @@ class SyncConflictException implements Exception {
   String toString() => 'SyncConflictException($table)';
 }
 
-/// The server's access rules refused a pushed row: its id already belongs
-/// to another account's row (this device was used with that account before).
-/// The service gives such rows a new id and sends them again; if the server
-/// still refuses, the sync fails with this.
+/// The server's access rules refused a pushed row (Postgres 42501). Usually
+/// its id already belongs to another account's row (this device was used
+/// with that account before): the service sends such rows again under a new
+/// id. If the server still refuses (for example the account has no rights on
+/// the table at all), the sync fails with this and trying again cannot
+/// help: the scheduler stops retrying until the user asks.
 class SyncForbiddenException implements Exception {
   const SyncForbiddenException(this.table);
   final String table;
