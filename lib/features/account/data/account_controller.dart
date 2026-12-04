@@ -10,6 +10,7 @@ import '../../../core/sync/supabase_sync_service.dart';
 import '../../../core/sync/sync_remote.dart';
 import '../../../core/sync/sync_scheduler.dart';
 import '../../../core/sync/sync_service.dart';
+import 'account_notices.dart';
 import 'account_state.dart';
 
 typedef BackendFactory = AccountBackend Function(SyncServerConfig config);
@@ -71,9 +72,7 @@ class AccountController extends StateNotifier<AccountState> {
     if (await config.transportProblem(_device) != null) {
       state = state.copyWith(
           phase: AccountPhase.noServer,
-          serverUrl: config.url,
-          notice: () => 'Sync is off: the saved server address is not '
-              'encrypted (http). Set up the server again to go on.');
+          serverUrl: config.url, notice: () => unprotectedServerNotice);
       return;
     }
     await _connect(config);
@@ -95,8 +94,7 @@ class AccountController extends StateNotifier<AccountState> {
     _userSub = backend.gateway.userChanges.listen((u) {
       // Not while signing out or deleting (busy): those end it themselves.
       if (u == null && state.phase == AccountPhase.signedIn && !state.busy) {
-        unawaited(_endSession('Your session ended. Sign in again to keep '
-            'syncing; your data on this device is kept.'));
+        unawaited(_endSession(sessionEndedNotice));
       }
     });
     state = state.copyWith(serverUrl: config.url);
@@ -142,8 +140,7 @@ class AccountController extends StateNotifier<AccountState> {
   void _onSyncError(Object e) {
     debugPrint('Sync failed: $e');
     if (e is SyncAuthException) {
-      unawaited(_endSession('Your session ended. Sign in again to keep '
-          'syncing; your data on this device is kept.'));
+      unawaited(_endSession(sessionEndedNotice));
     }
   }
 
@@ -231,8 +228,7 @@ class AccountController extends StateNotifier<AccountState> {
         await _backend!.gateway.deleteAccount();
         await _service!.detachAccount();
         await _device.remove(emailKey);
-        await _endSession('Your account and its synced data were deleted. '
-            'Everything on this device is kept.');
+        await _endSession(accountDeletedNotice);
       });
 
   Future<void> _teardown() async {

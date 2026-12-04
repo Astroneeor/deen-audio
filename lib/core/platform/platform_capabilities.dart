@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../audio/playback_error.dart' show platformHonoursVolume;
+
 /// What the platform the app is running on can do. UI reads this (through
 /// [platformCapabilitiesProvider]) to hide controls that cannot work, rather
 /// than asking `kIsWeb` or `Platform.*` in each widget.
@@ -15,6 +17,8 @@ class PlatformCapabilities {
     required this.canDownloadFiles,
     required this.hasLocalNotifications,
     required this.hasKeyboardShortcuts,
+    this.hasLogFolder = true,
+    this.honoursVolume = true,
   });
 
   /// Windows, macOS and Linux: everything.
@@ -30,8 +34,11 @@ class PlatformCapabilities {
   );
 
   /// The installable web app. [keyboard] is false on a phone or tablet.
-  const PlatformCapabilities.web({required bool keyboard})
+  /// [volume] is false in iOS browsers.
+  const PlatformCapabilities.web({required bool keyboard, bool volume = true})
     : isWeb = true,
+      hasLogFolder = false,
+      honoursVolume = volume,
       hasTray = false,
       hasWindowControl = false,
       canScanFolders = false,
@@ -51,7 +58,10 @@ class PlatformCapabilities {
         os == TargetPlatform.iOS ||
         os == TargetPlatform.android ||
         os == TargetPlatform.fuchsia;
-    return PlatformCapabilities.web(keyboard: !touch);
+    return PlatformCapabilities.web(
+      keyboard: !touch,
+      volume: platformHonoursVolume(isWeb: true, platform: os),
+    );
   }
 
   /// Running in a browser (or installed from one).
@@ -72,9 +82,8 @@ class PlatformCapabilities {
   final bool canPickFiles;
 
   /// Large audio (recitation, athan) can be downloaded and kept. False on
-  /// web in this version, which has no recitation at all until the player
-  /// can stream it. Small content packs (hadith, ayah timings) are stored
-  /// on every platform.
+  /// web in this version: catalog recitation is streamed there. Small
+  /// content packs (hadith, ayah timings) are stored on every platform.
   final bool canDownloadFiles;
 
   /// Notifications shown by the running app (athan, reminders).
@@ -82,6 +91,15 @@ class PlatformCapabilities {
 
   /// A hardware keyboard is expected, so shortcut hints are worth showing.
   final bool hasKeyboardShortcuts;
+
+  /// A diagnostic log file is written and its folder can be opened in a
+  /// file manager (Settings → About).
+  final bool hasLogFolder;
+
+  /// The app can set the playback volume. False in iOS browsers, where the
+  /// hardware buttons are the only volume, so the volume slider, mute and
+  /// fades do nothing (see [platformHonoursVolume]).
+  final bool honoursVolume;
 }
 
 /// Provides what this platform can do; tests override it to exercise the

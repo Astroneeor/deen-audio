@@ -1,6 +1,7 @@
 // The platform seam: what each platform can do, and the screens that read it.
 import 'dart:convert';
 
+import 'package:deen_audio/core/audio/audio_providers.dart';
 import 'package:deen_audio/core/database/app_database.dart';
 import 'package:deen_audio/core/notifications/alert_notifier.dart';
 import 'package:deen_audio/core/notifications/notification_providers.dart';
@@ -115,7 +116,29 @@ void main() {
         expect(c.canDownloadFiles, isTrue);
         expect(c.hasLocalNotifications, isTrue);
         expect(c.hasKeyboardShortcuts, isTrue);
+        expect(c.hasLogFolder, isTrue);
+        expect(c.honoursVolume, isTrue);
       }
+    });
+
+    test('volume: only an iOS browser ignores it; the web has no log', () {
+      PlatformCapabilities web(TargetPlatform os) =>
+          PlatformCapabilities.of(web: true, os: os);
+      expect(web(TargetPlatform.iOS).honoursVolume, isFalse);
+      expect(web(TargetPlatform.android).honoursVolume, isTrue);
+      expect(web(TargetPlatform.linux).honoursVolume, isTrue);
+      expect(web(TargetPlatform.iOS).hasLogFolder, isFalse);
+      expect(web(TargetPlatform.linux).hasLogFolder, isFalse);
+
+      final c = ProviderContainer(
+        overrides: [
+          platformCapabilitiesProvider.overrideWithValue(
+            web(TargetPlatform.iOS),
+          ),
+        ],
+      );
+      addTearDown(c.dispose);
+      expect(c.read(volumeControlSupportedProvider), isFalse);
     });
 
     test('the web app has no shell, folders, audio downloads or alerts', () {
@@ -208,7 +231,10 @@ void main() {
   });
 
   group('Downloads', () {
-    testWidgets('web: no reciter packs, and no promise of streaming', (
+    // Reconciled at integration: the web team's copy said recitation was
+    // not available (nothing streamed then); the audio team's streaming is
+    // merged now, so the shelf says where it plays and that it is not kept.
+    testWidgets('web: no reciter packs to download; recitation is streamed', (
       tester,
     ) async {
       await pumpDownloadsScreen(
@@ -217,11 +243,12 @@ void main() {
       );
       expect(find.text('Test Reciter'), findsNothing);
       expect(find.text('Download all'), findsNothing);
-      expect(find.textContaining('streamed'), findsNothing);
+      expect(find.textContaining('not available'), findsNothing);
       expect(
-        find.textContaining('not available in the web app yet'),
+        find.textContaining('Recitation is streamed in the web app'),
         findsOneWidget,
       );
+      expect(find.textContaining('needs the desktop app'), findsOneWidget);
     });
 
     testWidgets('web: a hadith pack whose host refuses browsers is left out', (
@@ -258,13 +285,13 @@ void main() {
           ),
         );
 
-    testWidgets('web: the empty library does not promise playback', (
+    testWidgets('web: the empty library says where recitation plays', (
       tester,
     ) async {
       await pumpEmpty(tester, _phone);
-      expect(find.textContaining('you play'), findsNothing);
+      expect(find.textContaining('not available'), findsNothing);
       expect(
-        find.textContaining('not available in the web app yet'),
+        find.textContaining('Recitation is streamed in the web app'),
         findsOneWidget,
       );
       expect(find.text('Choose a folder'), findsNothing);

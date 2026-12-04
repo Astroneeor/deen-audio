@@ -19,14 +19,15 @@ class DownloadsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final catalog = ref.watch(catalogProvider);
-    // Large audio is not kept in the web app, and nothing there plays
-    // recitation from the network yet; the small imported packs (hadith)
-    // are kept, where the browser is allowed to fetch them.
+    // Large audio is not kept in the web app (it streams recitation from
+    // the reader); the small imported packs (hadith) are kept, where the
+    // browser is allowed to fetch them.
     final caps = ref.watch(platformCapabilitiesProvider);
     final audio = caps.canDownloadFiles;
-    const noAudio =
-        'Recitation is not available in the web app yet. Use the desktop '
-        'app to download and listen.';
+    const streamed =
+        'Recitation is streamed in the web app: open a surah in the Quran '
+        'tab and press play. Keeping it for offline listening needs the '
+        'desktop app.';
 
     return DefaultTabController(
       length: 4,
@@ -55,7 +56,7 @@ class DownloadsScreen extends ConsumerWidget {
                 children: [
                   _Shelf(
                     packs: audio ? _ofKind(c, PackKind.quranReciter) : const [],
-                    emptyHint: audio ? null : noAudio,
+                    emptyHint: audio ? null : streamed,
                   ),
                   _Shelf(
                     packs: audio ? _ofKind(c, PackKind.adhkarScans) : const [],

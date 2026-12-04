@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/router.dart';
+import '../../../core/platform/platform_capabilities.dart';
 import '../../../core/theme/sakina_tokens.dart';
 import '../../quran/providers/quran_providers.dart';
 import '../providers/recitation_controller.dart';
@@ -51,11 +52,25 @@ class _Strip extends ConsumerWidget {
     void fetch() =>
         ref.read(recitationControllerProvider).fetchMissingTimings();
 
+    // Where audio cannot be kept (the web app) there is nothing in
+    // Downloads to send the reader to: recitation is streamed or absent.
+    final keeps = ref.watch(platformCapabilitiesProvider).canDownloadFiles;
     final (
       String text,
       String? action,
       VoidCallback? onAction,
     ) = switch (notice) {
+      RecitationNotice.noReciter when !keeps => (
+        'The list of reciters could not be loaded. Check the connection.',
+        null,
+        null,
+      ),
+      RecitationNotice.notDownloaded when !keeps => (
+        '$surahName by $reciter is not available to stream.',
+        null,
+        null,
+      ),
+      RecitationNotice.streaming when !keeps => ('Streaming', null, null),
       RecitationNotice.noReciter => (
         'Download a reciter to listen while you read.',
         'Open Downloads',

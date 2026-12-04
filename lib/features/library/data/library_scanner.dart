@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 
 import '../../../core/database/device_settings_repository.dart';
@@ -34,7 +35,10 @@ class LibraryScanner {
 
   /// [windows] is for tests; it defaults to the platform.
   LibraryScanner(this._repo, this._settings, {bool? windows})
-    : _windows = windows ?? Platform.isWindows;
+    : _windows =
+          windows ??
+          // Not Platform.isWindows: that throws in a browser.
+          (!kIsWeb && defaultTargetPlatform == TargetPlatform.windows);
 
   final bool _windows;
 

@@ -1,6 +1,7 @@
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../platform/platform_capabilities.dart';
 import 'alert_player.dart';
 import 'audio_handler.dart';
 import 'audio_player_service.dart';
@@ -36,7 +37,7 @@ final playbackErrorProvider = StreamProvider<PlaybackError?>((ref) {
 /// browsers, where the volume slider, mute and fades do nothing and are
 /// best hidden.
 final volumeControlSupportedProvider = Provider<bool>(
-  (ref) => platformHonoursVolume(),
+  (ref) => ref.watch(platformCapabilitiesProvider).honoursVolume,
 );
 
 /// Current OS-level playback state.

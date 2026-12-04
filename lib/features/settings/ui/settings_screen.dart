@@ -81,7 +81,8 @@ class SettingsScreen extends ConsumerWidget {
               'Framework',
               'Flutter 3 · SQLite (Drift) · Riverpod',
             ),
-            if (ref.watch(appLogProvider).folder != null) const LogFolderTile(),
+            if (caps.hasLogFolder && ref.watch(appLogProvider).folder != null)
+              const LogFolderTile(),
             if (storage != null) _infoTile(context, 'Storage', storage.label),
             for (final credit in appCredits) CreditTile(credit),
           ]),

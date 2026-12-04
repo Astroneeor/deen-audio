@@ -5,6 +5,7 @@ import 'package:deen_audio/core/audio/queue_manager.dart';
 import 'package:deen_audio/core/models/ayah.dart';
 import 'package:deen_audio/core/models/surah.dart';
 import 'package:deen_audio/core/models/track.dart';
+import 'package:deen_audio/core/platform/platform_capabilities.dart';
 import 'package:deen_audio/features/quran/data/quran_repository.dart';
 import 'package:deen_audio/features/quran/providers/quran_providers.dart';
 import 'package:deen_audio/features/quran/ui/ayah_reader.dart';
@@ -56,12 +57,13 @@ Future<RecitationHarness> _pump(
   WidgetTester tester,
   List<Track> tracks, {
   bool timings = true,
+  List<Override> overrides = const [],
   Widget child = const AyahReader(),
 }) async {
   tester.view.physicalSize = const Size(1200, 1600);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  final h = RecitationHarness(tracks, extra: _quran);
+  final h = RecitationHarness(tracks, extra: [..._quran, ...overrides]);
   addTearDown(h.dispose);
   if (timings) await tester.runAsync(() => h.saveTimings(fatihaTimings()));
   await tester.pumpWidget(
@@ -100,6 +102,26 @@ void main() {
       h.audio.queue![h.audio.startIndex!].filePath,
       'https://example.com/audio/001.mp3',
     );
+  });
+
+  testWidgets('where audio cannot be kept (web) the strip offers no download', (
+    tester,
+  ) async {
+    final h = await _pump(
+      tester,
+      [quranTrack(2)],
+      timings: false,
+      overrides: [
+        platformCapabilitiesProvider.overrideWithValue(
+          const PlatformCapabilities.web(keyboard: false),
+        ),
+      ],
+    );
+    expect(find.text('Streaming'), findsOneWidget);
+    expect(find.text('Open Downloads'), findsNothing);
+    await tester.tap(find.byIcon(Icons.play_arrow_rounded));
+    await tester.pump();
+    expect(h.audio.calls, ['playQueue']);
   });
 
   testWidgets('a surah the reciter has nowhere gets a calm prompt', (

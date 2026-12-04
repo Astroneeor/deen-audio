@@ -97,9 +97,10 @@ class LibraryEmptyState extends ConsumerWidget {
               const SizedBox(height: 8),
               Text(
                 !caps.canScanFolders
-                    ? 'Listening is not available in the web app yet.\n'
-                          'Use the desktop app to download recitations or '
-                          'import your own audio.'
+                    ? 'Recitation is streamed in the web app: open a surah '
+                          'in the Quran tab and press play.\n'
+                          'Downloading recitations or importing your own '
+                          'audio needs the desktop app.'
                     : 'Download recitations, or choose a folder of your own audio\n'
                           '(for example ~/HalalAudio/) to import it.',
                 style: TextStyle(color: context.sk.textMuted, fontSize: 13),
