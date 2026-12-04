@@ -38,6 +38,13 @@ abstract class FileStore {
   /// Absolute path of [rel].
   Future<String> absolute(String rel);
 
+  /// Whether something playable is still at [location]: a path from
+  /// [absolute], a file elsewhere on the device (a scanned library track, the
+  /// user's own athan recording), or an http(s) URL, which is taken as
+  /// present without asking the network. This is how code that only has a
+  /// track's location checks for the file without importing dart:io.
+  Future<bool> existsAt(String location);
+
   /// Total size in bytes of all files under [relDir] (0 if missing).
   Future<int> usedBytes(String relDir);
 }
@@ -74,3 +81,7 @@ String normaliseMutablePath(String rel) {
   }
   return path;
 }
+
+/// Whether [location] is an http(s) URL rather than a path on this device.
+bool isRemoteLocation(String location) =>
+    location.startsWith('https://') || location.startsWith('http://');

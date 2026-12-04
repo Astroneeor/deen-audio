@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/foundation.dart';
@@ -17,12 +16,16 @@ class PlaybackPersistence {
   PlaybackPersistence(
     this._handler,
     this._store, {
-    bool Function(String path)? fileExists,
-  }) : _exists = fileExists ?? ((p) => File(p).existsSync());
+    FutureOr<bool> Function(String path)? fileExists,
+  }) : _exists = fileExists ?? ((_) => true);
 
   final DeenAudioHandler _handler;
   final PlaybackStore _store;
-  final bool Function(String path) _exists;
+
+  /// Whether a saved track's file is still there. main.dart passes
+  /// `FileStore.existsAt`, so this file needs no dart:io (it also runs on
+  /// web); without one every saved track is kept.
+  final FutureOr<bool> Function(String path) _exists;
 
   /// Tracks longer than this get a resume position.
   static const longTrack = Duration(minutes: 10);
@@ -69,7 +72,10 @@ class PlaybackPersistence {
   Future<SavedSession?> loadSession() async {
     final s = await _store.loadSession();
     if (s == null) return null;
-    final kept = s.tracks.where((t) => _exists(t.filePath)).toList();
+    final kept = [
+      for (final t in s.tracks)
+        if (await _exists(t.filePath)) t,
+    ];
     if (kept.isEmpty) return null;
     if (kept.length == s.tracks.length) return s;
     // Some files are gone: keep the original order, on the same track
