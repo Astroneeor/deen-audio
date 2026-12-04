@@ -44,6 +44,35 @@ class RecordingAudioService implements AudioPlayerService {
   }
 
   @override
+  double get speed => 1;
+
+  /// Set by [pauseForGap]; a test clears it to stand for a pause, a play,
+  /// the sleep timer or an athan ending the gap.
+  @override
+  bool inGap = false;
+
+  @override
+  Future<void> pauseForGap(Duration resumeAt) async {
+    calls.add('pauseForGap');
+    seekedTo = resumeAt;
+    inGap = true;
+  }
+
+  @override
+  Future<bool> resumeFromGap() async {
+    if (!inGap) return false;
+    inGap = false;
+    calls.add('resumeFromGap');
+    return true;
+  }
+
+  @override
+  void cancelGap() {
+    if (inGap) calls.add('cancelGap');
+    inGap = false;
+  }
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 

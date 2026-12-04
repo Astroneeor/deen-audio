@@ -1,5 +1,7 @@
 // Playback state survives a restart: preferences, the last session (paused,
 // at its position) and resume points for long tracks.
+import 'dart:async';
+
 import 'package:audio_service/audio_service.dart';
 import 'package:deen_audio/app/startup_state.dart';
 import 'package:deen_audio/core/audio/audio_handler.dart';
@@ -52,8 +54,9 @@ void main() {
   /// A fresh app run: new engine, handler and persistence on the same DB.
   Future<(FakeAudioEngine, DeenAudioHandler, PlaybackPersistence)> launch({
     Set<String> missing = const {},
+    Completer<void>? loadGate,
   }) async {
-    final engine = FakeAudioEngine();
+    final engine = FakeAudioEngine()..loadGate = loadGate;
     final handler = DeenAudioHandler(engine: engine);
     final p = PlaybackPersistence(
       handler,
@@ -62,7 +65,11 @@ void main() {
     );
     await p.applyPrefs();
     final session = await p.loadSession();
-    if (session != null) await p.restore(session);
+    if (session != null) {
+      // As at startup: the file opens in the background.
+      final restoring = p.restore(session);
+      if (loadGate == null) await restoring;
+    }
     p.start();
     return (engine, handler, p);
   }
@@ -102,6 +109,51 @@ void main() {
       expect(engine2.playing, isFalse);
     },
   );
+
+  test('the saved position survives a session that is still opening, or '
+      'whose file will not open', () async {
+    final (engine, h, p) = await launch();
+    await h.playQueue([_t(1), _t(2)], startIndex: 1);
+    engine.setPosition(const Duration(seconds: 75));
+    await p.flush();
+    await p.dispose();
+
+    // Closed again before the file had opened: the 5 s save ran meanwhile.
+    final gate = Completer<void>();
+    final (_, _, p2) = await launch(loadGate: gate);
+    await p2.flush();
+    await p2.dispose();
+    expect((await store.loadSession())?.position, const Duration(seconds: 75));
+
+    // The file does not open at all this time.
+    final engine3 = FakeAudioEngine()..failPaths.add('/m/2.mp3');
+    final h3 = DeenAudioHandler(engine: engine3);
+    final p3 = PlaybackPersistence(h3, store, fileExists: (_) => true);
+    await p3.restore((await p3.loadSession())!);
+    p3.start();
+    await p3.flush();
+    await p3.dispose();
+    expect((await store.loadSession())?.position, const Duration(seconds: 75));
+  });
+
+  test('a streamed session comes back without touching the network', () async {
+    final stream = _t(2)..filePath = 'https://example.com/audio/002.mp3';
+    final (engine, h, p) = await launch();
+    await h.playQueue([_t(1), stream], startIndex: 1);
+    engine.setPosition(const Duration(seconds: 40));
+    await p.flush();
+    await p.dispose();
+
+    // No file exists at a URL: it must not be dropped as "gone".
+    final (engine2, h2, p2) = await launch(missing: {stream.filePath});
+    expect(h2.queueManager.state.queue.map((t) => t.id), [1, 2]);
+    expect(h2.mediaItem.value?.title, 'Surah 2');
+    expect(engine2.calls.where((c) => c.startsWith('load')), isEmpty);
+    await p2.flush();
+    await h2.play();
+    expect(engine2.calls, contains('load 1 40'));
+    await p2.dispose();
+  });
 
   test('a shuffled session keeps its played order', () async {
     final (_, h, p) = await launch();

@@ -72,10 +72,16 @@ class HifzController extends StateNotifier<HifzLoop?> {
     }
     stop();
     final start = Duration(milliseconds: first.fromMs);
+    // The surah's last ayah runs to the end of the file: see
+    // [AyahLoop.marginAtTrackEnd].
+    final toFileEnd = timings.spans.every((s) => s.toMs <= last.toMs);
     _loop = AyahLoop(
       start: start,
       end: Duration(milliseconds: last.toMs),
       times: times,
+      endMargin: toFileEnd
+          ? AyahLoop.marginAtTrackEnd(_audio.speed)
+          : AyahLoop.defaultEndMargin,
     );
     state = HifzLoop(from: from, to: to, times: times, gap: gap);
     if (!_ref.read(recitationPlaybackProvider).loaded) {
@@ -88,6 +94,7 @@ class HifzController extends StateNotifier<HifzLoop?> {
 
   /// Stops looping; playback carries on.
   void stop() {
+    if (_gapTimer != null) _audio.cancelGap();
     _gapTimer?.cancel();
     _gapTimer = null;
     _loop = null;
@@ -97,7 +104,15 @@ class HifzController extends StateNotifier<HifzLoop?> {
   /// Fed every playback position by [hifzControllerProvider].
   void onPosition(Duration pos) {
     final loop = _loop;
-    if (loop == null || _gapTimer != null) return;
+    if (loop == null) return;
+    if (_gapTimer != null) {
+      if (_audio.inGap) return;
+      // Something else ended the silence (the user, the sleep timer, an
+      // athan) and left playback at the loop's start: the loop carries on
+      // whenever playback does.
+      _gapTimer!.cancel();
+      _gapTimer = null;
+    }
     switch (loop.onPosition(pos)) {
       case LoopStep.none:
         return;
@@ -115,11 +130,12 @@ class HifzController extends StateNotifier<HifzLoop?> {
       _audio.seek(loop.start);
       return;
     }
-    _audio.pause();
+    // A gap the player knows about, not a plain pause: a pause, a play, the
+    // sleep timer or an athan in the silence then wins over this timer.
+    _audio.pauseForGap(loop.start);
     _gapTimer = Timer(gap, () {
       _gapTimer = null;
-      if (!identical(_loop, loop)) return;
-      _audio.seek(loop.start).then((_) => _audio.resume());
+      if (identical(_loop, loop)) _audio.resumeFromGap();
     });
   }
 

@@ -19,9 +19,9 @@ class _Audio implements AlertAudio {
   @override
   bool get isPlaying => playing;
   @override
-  Future<void> pause() async => calls.add('pause');
+  Future<void> pauseForAlert() async => calls.add('pause');
   @override
-  Future<void> resume() async => calls.add('resume');
+  Future<void> resumeAfterAlert() async => calls.add('resume');
   @override
   Future<void> playAlert(String path) async => calls.add('alert:$path');
   @override

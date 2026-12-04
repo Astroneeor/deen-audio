@@ -14,6 +14,9 @@ class AlertPlayer {
   /// completion must not keep recitation paused for ever).
   static const maxLength = Duration(minutes: 8);
 
+  /// Longest opening the sound file may take.
+  static const openTimeout = Duration(seconds: 15);
+
   AudioPlayer? _player;
   Completer<void>? _done;
   final _playing = BehaviorSubject<bool>.seeded(false);
@@ -33,8 +36,15 @@ class AlertPlayer {
       if (s == ProcessingState.completed && !done.isCompleted) done.complete();
     });
     try {
-      await player.setFilePath(filePath);
-      unawaited(player.play().catchError((Object _) {}));
+      // The libmpv backend never answers for a file it cannot open.
+      await player.setFilePath(filePath).timeout(openTimeout);
+      // A start the platform refuses (a browser without a tap) ends the
+      // alert at once, instead of holding recitation for [maxLength].
+      unawaited(
+        player.play().catchError((Object _) {
+          if (!done.isCompleted) done.complete();
+        }),
+      );
       await done.future.timeout(maxLength, onTimeout: () {});
     } on PlayerInterruptedException {
       // superseded by a newer alert

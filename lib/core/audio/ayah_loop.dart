@@ -19,9 +19,13 @@ enum LoopStep {
 /// a range of ayahs) has ended and should play again. Pure logic: the hifz
 /// controller feeds it positions and does the seeking.
 class AyahLoop {
-  AyahLoop({required this.start, required this.end, this.times})
-    : assert(end > start),
-      assert(times == null || times > 0);
+  AyahLoop({
+    required this.start,
+    required this.end,
+    this.times,
+    this.endMargin = defaultEndMargin,
+  }) : assert(end > start),
+       assert(times == null || times > 0);
 
   /// Where the span starts and ends in the recording.
   final Duration start, end;
@@ -31,7 +35,21 @@ class AyahLoop {
 
   /// How early the end is taken, so the next ayah's first sound never
   /// bleeds in between position updates.
-  static const endMargin = Duration(milliseconds: 150);
+  final Duration endMargin;
+
+  static const defaultEndMargin = Duration(milliseconds: 150);
+
+  /// Position updates come at most this far apart (in real time).
+  static const positionTick = Duration(milliseconds: 200);
+
+  /// The margin for a span that runs to the end of the recording, played at
+  /// [speed]. There a missed end is not a little bleed: the player moves on
+  /// to the next track and the loop is lost. Two position updates always
+  /// fall inside this margin.
+  static Duration marginAtTrackEnd(double speed) => Duration(
+    milliseconds: (positionTick.inMilliseconds * 2.5 * speed.clamp(0.5, 2.0))
+        .round(),
+  );
 
   /// Positions this far outside the span mean the user sought away.
   static const tolerance = Duration(seconds: 2);

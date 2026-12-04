@@ -16,14 +16,23 @@ class _Audio implements AlertAudio {
   @override
   bool get isPlaying => playing;
 
+  bool _held = false;
+
   @override
-  Future<void> pause() async {
+  Future<void> pauseForAlert() async {
     playing = false;
+    _held = true;
     calls.add('pause');
   }
 
+  /// Something paused on purpose during the alert (the sleep timer, the
+  /// user, a media key): the player then owes no resume.
+  void pausedOnPurpose() => _held = false;
+
   @override
-  Future<void> resume() async {
+  Future<void> resumeAfterAlert() async {
+    if (!_held) return;
+    _held = false;
     playing = true;
     calls.add('resume');
   }
@@ -61,6 +70,17 @@ void main() {
     audio.finish();
     await done;
     expect(audio.calls, ['pause', 'alert:a.mp3']);
+  });
+
+  test('a pause made on purpose during the athan is not undone', () async {
+    final audio = _Audio(playing: true);
+    final done = AthanPlayback(audio).playAthan('a.mp3', resumeAfter: true);
+    await pumpEventQueue();
+    audio.pausedOnPurpose(); // the sleep timer ran out, or a media key
+    audio.finish();
+    await done;
+    expect(audio.calls, ['pause', 'alert:a.mp3']);
+    expect(audio.playing, isFalse);
   });
 
   test('nothing playing: nothing to pause or resume', () async {
