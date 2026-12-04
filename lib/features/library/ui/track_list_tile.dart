@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/audio/audio_player_service.dart';
 import '../../../core/models/track.dart';
 import '../../../core/theme/sakina_tokens.dart';
+import '../../../shared/layout/compact_layout.dart';
 import '../../../shared/utils/duration_formatter.dart';
 import '../../../shared/widgets/context_menu.dart';
 import '../providers/favourite_providers.dart';
@@ -18,6 +19,9 @@ import 'track_menu.dart';
 ///
 /// Right-click or long-press opens the track menu (play next, add to queue,
 /// add to playlist, favourite); so does Shift+F10 when the row has focus.
+/// In the compact (phone) layout the row ends in a menu button for it, in
+/// place of the heart (a favourite shows a small one; the toggle is in the
+/// menu).
 class TrackListTile extends ConsumerWidget {
   final Track track;
   final List<Track> queue;
@@ -48,23 +52,25 @@ class TrackListTile extends ConsumerWidget {
       currentTrackProvider.select((v) => v.valueOrNull?.id == track.filePath),
     );
     final sk = context.sk;
+    final compact = context.isCompact;
+    List<ContextMenuAction> menu() => trackMenuActions(
+      context,
+      ref,
+      track,
+      queue: queue,
+      index: index,
+      extra: extraActions,
+    );
 
     return ContextMenuRegion(
-      actions: () => trackMenuActions(
-        context,
-        ref,
-        track,
-        queue: queue,
-        index: index,
-        extra: extraActions,
-      ),
+      actions: menu,
       child: SizedBox(
         height: height,
         child: Stack(
           fit: StackFit.expand,
           children: [
             Positioned(
-              left: 72,
+              left: compact ? 62 : 72,
               right: 0,
               bottom: 0,
               child: Divider(height: 1, color: sk.rule),
@@ -76,11 +82,13 @@ class TrackListTile extends ConsumerWidget {
                     .read(audioPlayerServiceProvider)
                     .playQueue(queue, startIndex: index),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  padding: compact
+                      ? const EdgeInsets.only(left: 12)
+                      : const EdgeInsets.symmetric(horizontal: 20),
                   child: Row(
                     children: [
                       _TypeIcon(type: track.type, isActive: isActive),
-                      const SizedBox(width: 14),
+                      SizedBox(width: compact ? 12 : 14),
                       Expanded(
                         child: _Titles(track: track, isActive: isActive),
                       ),
@@ -93,8 +101,22 @@ class TrackListTile extends ConsumerWidget {
                           style: TextStyle(fontSize: 12, color: sk.textMuted),
                         ),
                       ],
-                      const SizedBox(width: 4),
-                      _Heart(track: track),
+                      if (compact) ...[
+                        if (track.isFavorite)
+                          Padding(
+                            padding: const EdgeInsets.only(left: 8),
+                            child: Icon(
+                              Icons.favorite,
+                              size: 14,
+                              color: sk.brassText,
+                              semanticLabel: 'Favourite',
+                            ),
+                          ),
+                        ContextMenuButton(actions: menu),
+                      ] else ...[
+                        const SizedBox(width: 4),
+                        _Heart(track: track),
+                      ],
                       ?trailing,
                     ],
                   ),

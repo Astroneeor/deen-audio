@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/theme/sakina_tokens.dart';
+import '../layout/compact_layout.dart';
 
 /// One row of a context menu. A null [onSelected] shows it disabled.
 class ContextMenuAction {
@@ -42,7 +43,8 @@ Future<void> showContextMenuAt(
         if (actions[i].dividerBefore) const PopupMenuDivider(height: 9),
         PopupMenuItem<int>(
           value: i,
-          height: 36,
+          // Rows a finger can hit on a phone.
+          height: context.isCompact ? 48 : 36,
           enabled: actions[i].onSelected != null,
           child: _Row(action: actions[i]),
         ),
@@ -78,6 +80,44 @@ class _Row extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// A "more" button that opens [actions] as a menu under itself: the way
+/// into a row's context menu where there is no right-click (and long-press
+/// is not something anyone discovers). At least 44 px square.
+class ContextMenuButton extends StatelessWidget {
+  const ContextMenuButton({
+    super.key,
+    required this.actions,
+    this.tooltip = 'More',
+  });
+
+  /// Built when the menu opens, so it reflects the current state.
+  final List<ContextMenuAction> Function() actions;
+  final String tooltip;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: tooltip,
+      icon: const Icon(Icons.more_vert, size: 20),
+      color: context.sk.textMuted,
+      visualDensity: VisualDensity.standard,
+      constraints: const BoxConstraints(
+        minWidth: compactTapTarget,
+        minHeight: compactTapTarget,
+      ),
+      onPressed: () {
+        final box = context.findRenderObject();
+        if (box is! RenderBox || !box.hasSize) return;
+        showContextMenuAt(
+          context,
+          box.localToGlobal(box.size.bottomRight(Offset.zero)),
+          actions(),
+        );
+      },
     );
   }
 }

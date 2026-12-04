@@ -19,6 +19,29 @@ typedef RouteApply =
       required bool entering,
     });
 
+/// The [RouteApply] of a tab that is a list with one page under it (a
+/// playlist, an adhkar chapter): a page in the URL is opened with [open];
+/// the tab's own path closes the page on a phone ([compact]), where it
+/// covers the list, and changes nothing in a desktop window, where both
+/// show. Entering the tab keeps what it had open, at [location].
+String? applyListRoute(
+  String? page, {
+  required bool compact,
+  required bool entering,
+  required String Function() location,
+  required void Function(String page) open,
+  required void Function() close,
+}) {
+  if (page != null) {
+    open(page);
+  } else if (entering) {
+    return location();
+  } else if (compact) {
+    close();
+  }
+  return null;
+}
+
 /// Shows the tab at [base] with whatever its state has open: goes to it
 /// from another tab (its [RouteMirror] then moves on to the open page), and
 /// leaves the URL to the mirror when the tab is already showing.

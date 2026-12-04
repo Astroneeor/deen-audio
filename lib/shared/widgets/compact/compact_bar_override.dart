@@ -11,6 +11,7 @@ class CompactBarSpec {
     this.onBack,
     this.actions = const [],
     this.search = true,
+    this.id,
   });
 
   final String title;
@@ -27,6 +28,16 @@ class CompactBarSpec {
 
   /// Whether the search button stays.
   final bool search;
+
+  /// What this bar depends on (the open playlist's name, say). A screen
+  /// that builds its spec anew on every build gives one: the bar is then
+  /// set again only when the id changes. Null: only when the spec is
+  /// another object.
+  final Object? id;
+
+  /// Whether [other] is this same bar.
+  bool same(CompactBarSpec? other) =>
+      identical(this, other) || (id != null && id == other?.id);
 }
 
 /// Provides the top bar a screen has asked for, by tab route (an
@@ -81,7 +92,7 @@ class _OverrideState extends ConsumerState<CompactTopBarOverride> {
       _clear(_slot, old.spec);
       _slot = ref.read(compactBarOverrideProvider(widget.route).notifier);
     }
-    if (old.route != widget.route || !identical(old.spec, widget.spec)) {
+    if (old.route != widget.route || !old.spec.same(widget.spec)) {
       _set(_slot, widget.spec);
     }
   }
@@ -102,7 +113,7 @@ class _OverrideState extends ConsumerState<CompactTopBarOverride> {
   /// Clears the slot unless another override has taken it since.
   static void _clear(StateController<CompactBarSpec?> slot, CompactBarSpec s) {
     Future.microtask(() {
-      if (slot.mounted && identical(slot.state, s)) slot.state = null;
+      if (slot.mounted && s.same(slot.state)) slot.state = null;
     });
   }
 

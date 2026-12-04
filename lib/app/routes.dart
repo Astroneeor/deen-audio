@@ -32,7 +32,8 @@ class AppRoutes {
   static const withPages = {quran, hadith, playlists, adhkar};
 
   /// The page [page] under the tab at [tab].
-  static String pageOf(String tab, Object page) => '$tab/$page';
+  static String pageOf(String tab, Object page) =>
+      '$tab/${Uri.encodeComponent('$page')}';
 
   /// The Quran reader at [surah], scrolled to [ayah] when given.
   static String surah(int surah, {int? ayah}) =>
