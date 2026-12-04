@@ -16,11 +16,11 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 BUNDLE="${BUNDLE:-$ROOT/build/linux/x64/release/bundle}"
-DESKTOP_SRC="$ROOT/packaging/linux/com.example.deen_audio.desktop"
+DESKTOP_SRC="$ROOT/packaging/linux/dev.neeorlab.deen_audio.desktop"
 ICON_SRC="$ROOT/macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_256.png"
 DIST="${DIST:-$ROOT/dist}"
 
-APP_ID="com.example.deen_audio"   # must match APPLICATION_ID in linux/CMakeLists.txt
+APP_ID="dev.neeorlab.deen_audio"  # must match APPLICATION_ID in linux/CMakeLists.txt
 PKG="deen-audio"
 BIN="deen_audio"                  # BINARY_NAME in linux/CMakeLists.txt
 
