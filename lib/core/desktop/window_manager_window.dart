@@ -68,6 +68,8 @@ class WindowManagerWindow with WindowListener implements DesktopWindow {
   Future<void> setMinimumSize(Size size) => windowManager.setMinimumSize(size);
   @override
   Future<bool> isVisible() => windowManager.isVisible();
+  @override
+  Future<bool> isMinimized() => windowManager.isMinimized();
 
   @override
   Future<void> show() async {

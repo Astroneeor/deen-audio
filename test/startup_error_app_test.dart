@@ -38,4 +38,22 @@ void main() {
     expect(find.textContaining('boom'), findsOneWidget);
     expect(find.textContaining('deen_audio.sqlite'), findsOneWidget);
   });
+
+  testWidgets('says where the diagnostic log is', (tester) async {
+    await tester.pumpWidget(const StartupErrorApp(
+      error: 'boom',
+      logFolder: '/home/u/.local/share/dev.neeorlab.deen_audio/logs',
+    ));
+
+    expect(
+      find.textContaining('/home/u/.local/share/dev.neeorlab.deen_audio/logs'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('deen_audio.log'), findsOneWidget);
+  });
+
+  testWidgets('says nothing about a log when none is written', (tester) async {
+    await tester.pumpWidget(const StartupErrorApp(error: 'boom'));
+    expect(find.textContaining('deen_audio.log'), findsNothing);
+  });
 }

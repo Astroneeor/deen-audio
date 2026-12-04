@@ -9,6 +9,7 @@ project(runner LANGUAGES CXX)
 add_executable(${BINARY_NAME} WIN32
   "flutter_window.cpp"
   "main.cpp"
+  "single_instance.cpp"
   "utils.cpp"
   "win32_window.cpp"
   "${FLUTTER_MANAGED_DIR}/generated_plugin_registrant.cc"
@@ -29,6 +30,11 @@ target_compile_definitions(${BINARY_NAME} PRIVATE "FLUTTER_VERSION_BUILD=${FLUTT
 
 # Disable Windows macros that collide with C++ standard library functions.
 target_compile_definitions(${BINARY_NAME} PRIVATE "NOMINMAX")
+
+# Debug and profile builds do not take part in "one copy only", so
+# `flutter run` starts next to an installed copy (see single_instance.cpp).
+target_compile_definitions(${BINARY_NAME} PRIVATE
+  "$<$<NOT:$<CONFIG:Release>>:DEEN_AUDIO_DEV_BUILD>")
 
 # Add dependency libraries and include directories. Add any application-specific
 # dependencies here.

@@ -1,0 +1,28 @@
+# One set of bytes on every platform. Without this the Windows release
+# runner checked text out with CRLF line endings, so the Windows build
+# bundled assets (Quran text, catalog, adhkar JSON) that differed from the
+# Linux build's and from the repository's.
+* text=auto eol=lf
+
+# Batch files need CRLF to run reliably under cmd.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Never converted.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.icns binary
+*.ttf binary
+*.otf binary
+*.wav binary
+*.mp3 binary
+*.ogg binary
+*.sqlite binary
+*.wasm binary
+*.zip binary
+*.gz binary
+# Test fixtures are compared byte for byte (one has mixed line endings on
+# purpose).
+test/fixtures/** -text

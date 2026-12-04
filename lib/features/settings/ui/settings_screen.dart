@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/logging/app_log.dart';
 import '../../../core/theme/sakina_tokens.dart';
 import '../../../shared/widgets/sakina_label.dart';
 import '../../prayer/ui/athan_settings_tiles.dart';
@@ -11,6 +12,7 @@ import 'font_size_tile.dart';
 import 'keep_in_tray_tile.dart';
 import 'theme_tile.dart';
 import 'library_folder_tile.dart';
+import 'log_folder_tile.dart';
 import 'location_tile.dart';
 import 'reciter_tile.dart';
 
@@ -70,6 +72,7 @@ class SettingsScreen extends ConsumerWidget {
               'Framework',
               'Flutter 3 · SQLite (Drift) · Riverpod',
             ),
+            if (ref.watch(appLogProvider).folder != null) const LogFolderTile(),
             for (final credit in appCredits) CreditTile(credit),
           ]),
         ],

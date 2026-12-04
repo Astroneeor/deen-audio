@@ -12,6 +12,30 @@ to a **draft** release. Nothing is public until you publish the draft yourself.
 
 A `SHA256SUMS.txt` covering all of them is attached too.
 
+On Windows the `-setup.exe` is the recommended download: it is the smallest
+(LZMA2), installs for the current user without an administrator prompt, and
+handles upgrades. The `.zip` is the same files for people who do not want an
+installer; it stays a plain Deflate zip so Explorer can open it on every
+Windows 10 and 11.
+
+## What the workflows check
+
+- `.github/workflows/ci.yml` runs `flutter analyze` and `flutter test` on
+  every push and pull request. `release.yml` calls the same file first; no
+  platform is built and nothing is uploaded unless it passes.
+- The Linux and Windows builds are started in CI
+  (`packaging/linux/smoke_test.sh`, `packaging/windows/smoke_test.ps1`). Both
+  read the app's log file and require `startup: first frame`, a loaded audio
+  backend, and that a second launch exits instead of becoming a second copy.
+  Windows is started from the unpacked portable zip, so a file missing from
+  the package fails the run.
+- The Windows job also checks that the Visual C++ runtime DLLs
+  (`msvcp140.dll`, `vcruntime140.dll`, `vcruntime140_1.dll`), `sqlite3.dll`
+  and `libmpv-2.dll` are next to the exe, and both desktop jobs check that
+  the Material icon font was tree-shaken
+  (`packaging/ci/fix_icon_tree_shaking.sh` explains why that needs a fix on
+  Flutter 3.41).
+
 ## Cutting a release
 
 1. Bump `version:` in `pubspec.yaml` (for example `0.2.0+2`) and commit it on `main`.
@@ -39,8 +63,9 @@ flutter build linux --release
 packaging/linux/package.sh          # writes dist/ (gitignored)
 ```
 
-`package.sh` copies only `build/linux/x64/release/bundle` plus
-`packaging/linux/com.example.deen_audio.desktop` and the app icon. It builds a
+`package.sh` first strips the engine and plugin libraries in the bundle (in
+place; `STRIP=0` skips it), then copies only `build/linux/x64/release/bundle`
+plus `packaging/linux/dev.neeorlab.deen_audio.desktop` and the app icon. It builds a
 `.deb` when `dpkg-deb` is installed and an AppImage when `appimagetool` is on
 `PATH` (or `APPIMAGETOOL=/path/to/appimagetool`). See README.md for the build
 packages (`clang cmake ninja-build pkg-config libgtk-3-dev lld ...`).
@@ -60,9 +85,44 @@ Building needs `libayatana-appindicator3-dev`.
   `xattr -dr com.apple.quarantine "/Applications/Deen Audio.app"`). Signing
   needs a Windows code-signing certificate and an Apple Developer ID plus
   notarization. Both need repository secrets that the workflow does not use yet.
-- **App identifiers** are still the Flutter defaults (`com.example.deen_audio`
-  on Linux, `com.example.deenAudio` on macOS). Change them before the first
-  public release. The desktop-file name and the window matching
-  (`StartupWMClass`) use the Linux one.
+- **macOS app identifier** is still the Flutter default
+  (`com.example.deenAudio`). It decides the data folder, so changing it needs
+  the same one-time move that Linux and Windows got
+  (`lib/core/storage/legacy_data_dir.dart`). Linux is
+  `dev.neeorlab.deen_audio` (`APPLICATION_ID` in `linux/CMakeLists.txt`; the
+  desktop-file name, `StartupWMClass` and `APP_ID` in `package.sh` must
+  match). Windows takes its data folder from `CompanyName\ProductName` in
+  `windows/runner/Runner.rc` (`Deen Audio\Deen Audio`). Do not change either
+  again without another move.
+- **One copy only.** The Windows runner holds the mutex
+  `DeenAudio.SingleInstance` (`windows/runner/single_instance.h`); the
+  installer's `AppMutex` uses the same name. Keep them in step. Debug and
+  profile builds (`DEEN_AUDIO_DEV_BUILD`, set in both `runner/CMakeLists.txt`
+  files) and any build started with `DEEN_AUDIO_ALLOW_SECOND_INSTANCE=1`
+  skip the rule, so `flutter run` works next to an installed copy. They keep
+  the same application id and data folder on purpose: a separate id would
+  move the data folder. Do not set that variable in the smoke tests.
+
+## Decisions that differ from the audit
+
+- **Windows data folder is `%APPDATA%\Deen Audio\Deen Audio`.** The audit's
+  verifier preferred a publisher name different from the product name, to
+  avoid the doubled folder. `CompanyName` was set to `Deen Audio` to match
+  the installer's existing `AppPublisher`; no other publisher name has been
+  chosen, and inventing one would put it in the exe properties and the
+  installer. This is the owner's call. It is cheap only until this version
+  ships: after that, changing `CompanyName` needs another one-time move in
+  `lib/core/storage/legacy_data_dir.dart`, plus the paths in
+  `packaging/windows/deen_audio.iss` (`[Code]`), `packaging/windows/smoke_test.ps1`
+  and the README.
+- **Uninstall keeps the user's data and says so.** The audit proposed a
+  prompt offering to delete the data folder. The uninstaller instead shows
+  a notice with the folder path and deletes nothing: downloads can be
+  gigabytes, the folder also holds bookmarks and settings that a signed-out
+  user has nowhere else, and a mistaken click in an uninstall prompt cannot
+  be undone. Silent uninstalls show nothing.
+- **Network-share library folders are refused, not converted.** A share
+  saved by v0.1.0 keeps its tracks in the Library (they cannot play); the
+  Library header says why at every start until another folder is chosen.
 - **App icon** is the default Flutter icon.
 - **MSIX** packaging for Windows is not set up.

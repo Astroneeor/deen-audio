@@ -12,6 +12,7 @@ import 'package:deen_audio/core/database/app_database.dart';
 import 'package:deen_audio/core/database/device_settings_repository.dart';
 import 'package:deen_audio/core/database/settings_repository.dart';
 import 'package:deen_audio/core/models/track.dart';
+import 'package:deen_audio/core/storage/legacy_data_dir.dart';
 import 'package:deen_audio/core/sync/auth_session.dart';
 import 'package:deen_audio/core/sync/sync_stamper.dart';
 import 'package:deen_audio/features/settings/providers/settings_providers.dart';
@@ -55,6 +56,7 @@ void main() {
   Future<(FakeAudioEngine, DeenAudioHandler, PlaybackPersistence)> launch({
     Set<String> missing = const {},
     Completer<void>? loadGate,
+    String Function(String path)? relocate,
   }) async {
     final engine = FakeAudioEngine()..loadGate = loadGate;
     final handler = DeenAudioHandler(engine: engine);
@@ -62,6 +64,7 @@ void main() {
       handler,
       store,
       fileExists: (path) => !missing.contains(path),
+      relocate: relocate,
     );
     await p.applyPrefs();
     final session = await p.loadSession();
@@ -167,6 +170,49 @@ void main() {
     expect(h2.queueManager.state.queue.map((t) => t.id), played);
     await h2.setShuffleMode(AudioServiceShuffleMode.none);
     expect(h2.queueManager.state.queue.map((t) => t.id), [1, 2, 3, 4, 5, 6]);
+  });
+
+  test('a session saved before the data folder moved is restored from the '
+      'new folder', () async {
+    const old = '/home/a/.local/share/com.example.deen_audio';
+    const now = '/home/a/.local/share/dev.neeorlab.deen_audio';
+    Track downloaded(int i) =>
+        _t(i)..filePath = '$old/downloads/alafasy/00$i.mp3';
+
+    final (engine, h, p) = await launch();
+    await h.playQueue([downloaded(1), _t(2), downloaded(3)], startIndex: 2);
+    engine.setPosition(const Duration(seconds: 42));
+    await p.flush();
+    await p.dispose();
+
+    // v0.1.0's folder was renamed: nothing exists under the old path.
+    final (engine2, h2, _) = await launch(
+      missing: {'$old/downloads/alafasy/001.mp3', '$old/downloads/alafasy/003.mp3'},
+      relocate: (path) =>
+          pathAfterMove(path, from: old, to: now, windows: false),
+    );
+    final queue = h2.queueManager.state.queue;
+    expect(queue.map((t) => t.id), [1, 2, 3]);
+    expect(queue.map((t) => t.filePath), [
+      '$now/downloads/alafasy/001.mp3',
+      '/m/2.mp3',
+      '$now/downloads/alafasy/003.mp3',
+    ]);
+    expect(h2.queueManager.state.currentIndex, 2);
+    expect(engine2.calls, ['load 2 42']);
+  });
+
+  test('a moved path is only used when the file is really there', () async {
+    final (_, h, p) = await launch();
+    await h.playQueue([_t(1), _t(2)], startIndex: 1);
+    await p.flush();
+    await p.dispose();
+
+    final (_, h2, _) = await launch(
+      missing: {'/m/1.mp3', '/elsewhere/1.mp3'},
+      relocate: (path) => path.replaceFirst('/m/', '/elsewhere/'),
+    );
+    expect(h2.queueManager.state.queue.map((t) => t.filePath), ['/m/2.mp3']);
   });
 
   test('tracks whose files are gone are dropped from the session', () async {

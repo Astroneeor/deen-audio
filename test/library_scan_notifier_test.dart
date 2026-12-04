@@ -99,4 +99,31 @@ void main() {
     await pumpEventQueue();
     expect(n.state.valueOrNull, '/mnt/music');
   });
+
+  group('a saved network-share folder (Windows)', () {
+    Future<ScanNotifier> restoredOn({required bool windows}) async {
+      final n = ScanNotifier(scanner, windows: windows);
+      await pumpEventQueue();
+      return n;
+    }
+
+    test('is reported at startup, before any rescan', () async {
+      scanner.lastFolder = r'\\nas\Music\HalalAudio';
+      final n = await restoredOn(windows: true);
+
+      expect(n.state.hasError, isTrue);
+      expect(n.state.error, isA<NetworkFolderException>());
+      expect('${n.state.error}', contains('drive letter'));
+      // The folder is still shown, and nothing was scanned.
+      expect(n.state.valueOrNull, r'\\nas\Music\HalalAudio');
+      expect(scanner.scanned, isEmpty);
+    });
+
+    test('a drive letter, or any folder off Windows, is fine', () async {
+      scanner.lastFolder = r'Z:\HalalAudio';
+      expect((await restoredOn(windows: true)).state.hasError, isFalse);
+      scanner.lastFolder = '//nas/Music';
+      expect((await restoredOn(windows: false)).state.hasError, isFalse);
+    });
+  });
 }

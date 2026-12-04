@@ -10,6 +10,13 @@
 struct _MyApplication {
   GtkApplication parent_instance;
   char** dart_entrypoint_arguments;
+  // The one window, once created. Not owned (cleared when it is destroyed).
+  GtkWindow* window;
+  // "deen_audio/instance": tells Dart that the app was started again, see
+  // lib/core/desktop/instance_channel.dart.
+  FlMethodChannel* instance_channel;
+  // False until Flutter has painted and the window was shown the first time.
+  gboolean first_frame_shown;
 };
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
@@ -17,13 +24,33 @@ G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
 // Called when first Flutter frame received.
 static void first_frame_cb(MyApplication* self, FlView* view) {
   gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
+  self->first_frame_shown = TRUE;
 }
 
 // Implements GApplication::activate.
 static void my_application_activate(GApplication* application) {
   MyApplication* self = MY_APPLICATION(application);
+
+  // Only one copy runs (the application is unique on the session bus), so
+  // starting the app again activates this copy a second time. Bring its
+  // window back - it may be hidden in the tray - instead of opening another.
+  if (self->window != nullptr) {
+    if (self->first_frame_shown) {
+      gtk_window_present(self->window);
+      if (self->instance_channel != nullptr) {
+        // Lets the tray menu's Show/Hide label follow.
+        fl_method_channel_invoke_method(self->instance_channel, "activate",
+                                        nullptr, nullptr, nullptr, nullptr);
+      }
+    }
+    return;
+  }
+
   GtkWindow* window =
       GTK_WINDOW(gtk_application_window_new(GTK_APPLICATION(application)));
+  self->window = window;
+  g_object_add_weak_pointer(G_OBJECT(window),
+                            reinterpret_cast<gpointer*>(&self->window));
 
   // Use a header bar when running in GNOME as this is the common style used
   // by applications and is the setup most users will be using (e.g. Ubuntu
@@ -77,6 +104,11 @@ static void my_application_activate(GApplication* application) {
 
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
 
+  g_autoptr(FlStandardMethodCodec) codec = fl_standard_method_codec_new();
+  self->instance_channel = fl_method_channel_new(
+      fl_engine_get_binary_messenger(fl_view_get_engine(view)),
+      "deen_audio/instance", FL_METHOD_CODEC(codec));
+
   gtk_widget_grab_focus(GTK_WIDGET(view));
 }
 
@@ -123,6 +155,12 @@ static void my_application_shutdown(GApplication* application) {
 static void my_application_dispose(GObject* object) {
   MyApplication* self = MY_APPLICATION(object);
   g_clear_pointer(&self->dart_entrypoint_arguments, g_strfreev);
+  g_clear_object(&self->instance_channel);
+  if (self->window != nullptr) {
+    g_object_remove_weak_pointer(G_OBJECT(self->window),
+                                 reinterpret_cast<gpointer*>(&self->window));
+    self->window = nullptr;
+  }
   G_OBJECT_CLASS(my_application_parent_class)->dispose(object);
 }
 
@@ -144,7 +182,25 @@ MyApplication* my_application_new() {
   // the application to be recognized beyond its binary name.
   g_set_prgname(APPLICATION_ID);
 
+  // Release builds are unique on the session bus (no
+  // G_APPLICATION_NON_UNIQUE): a second launch must hand over to the running
+  // copy (see my_application_activate) rather than start another audio
+  // engine, tray icon and database writer. Without a session bus GLib falls
+  // back to running as a normal, separate process.
+  //
+  // Debug and profile builds, and any build started with
+  // DEEN_AUDIO_ALLOW_SECOND_INSTANCE=1, always start: otherwise `flutter run`
+  // would only wake the installed copy sitting in the tray and exit, and the
+  // Flutter tool would never get its debug connection. The application id
+  // stays the same on purpose: it decides the data folder.
+  GApplicationFlags flags = static_cast<GApplicationFlags>(0);
+#ifdef DEEN_AUDIO_DEV_BUILD
+  flags = G_APPLICATION_NON_UNIQUE;
+#endif
+  if (g_strcmp0(g_getenv("DEEN_AUDIO_ALLOW_SECOND_INSTANCE"), "1") == 0) {
+    flags = G_APPLICATION_NON_UNIQUE;
+  }
   return MY_APPLICATION(g_object_new(my_application_get_type(),
                                      "application-id", APPLICATION_ID, "flags",
-                                     G_APPLICATION_NON_UNIQUE, nullptr));
+                                     flags, nullptr));
 }

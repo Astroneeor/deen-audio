@@ -138,4 +138,49 @@ void main() {
     expect(repo.replaced, isNull,
         reason: 'an unplugged drive must not wipe the library');
   });
+
+  test('tells Windows network-share (UNC) paths from local ones', () {
+    for (final unc in [
+      r'\\nas\Music',
+      r'\\192.168.1.5\Music\Quran',
+      '//nas/Music',
+      r'\\?\UNC\nas\Music',
+    ]) {
+      expect(isUncPath(unc), isTrue, reason: unc);
+    }
+    for (final local in [
+      r'C:\Users\u\HalalAudio',
+      r'Z:\Music',
+      r'\\?\C:\a very long path',
+      '/home/u/HalalAudio',
+      r'\Music',
+    ]) {
+      expect(isUncPath(local), isFalse, reason: local);
+    }
+  });
+
+  test('on Windows a network share is refused with advice, not scanned', () async {
+    final windows = LibraryScanner(repo, settings, windows: true);
+
+    await expectLater(
+      windows.scanPath(r'\\nas\Music'),
+      throwsA(
+        isA<LibraryScanException>().having(
+          (e) => e.message,
+          'message',
+          allOf(contains('drive letter'), contains(r'\\server\share')),
+        ),
+      ),
+    );
+    expect(repo.replaced, isNull);
+    expect(await windows.getLastFolder(), isNull,
+        reason: 'the share must not be saved as the library folder');
+  });
+
+  test('elsewhere a path starting with // is scanned as usual', () async {
+    touch('Nasheeds/a.mp3');
+    final posix = LibraryScanner(repo, settings, windows: false);
+    await posix.scanPath('/${root.path}');
+    expect(repo.replaced, hasLength(1));
+  }, skip: Platform.isWindows ? 'POSIX paths' : false);
 }

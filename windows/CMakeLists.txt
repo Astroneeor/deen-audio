@@ -87,6 +87,35 @@ if(PLUGIN_BUNDLED_LIBRARIES)
     COMPONENT Runtime)
 endif()
 
+# Ship the Visual C++ runtime next to the executable (app-local deployment).
+# deen_audio.exe and the plugin DLLs import msvcp140.dll, vcruntime140.dll and
+# vcruntime140_1.dll; without them the app does not start on a PC that never
+# had the VC++ redistributable installed. The portable zip and the installer
+# both package this folder, so both get them. Only those three are copied,
+# not the rest of the redistributable (nothing here imports it), and the
+# UCRT is part of Windows 10 and later.
+set(CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS_SKIP TRUE)
+set(CMAKE_INSTALL_UCRT_LIBRARIES FALSE)
+set(CMAKE_INSTALL_SYSTEM_RUNTIME_DESTINATION ".")
+include(InstallRequiredSystemLibraries)
+set(APP_LOCAL_RUNTIME_LIBS)
+foreach(RUNTIME_LIB ${CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS})
+  get_filename_component(RUNTIME_LIB_NAME "${RUNTIME_LIB}" NAME)
+  string(TOLOWER "${RUNTIME_LIB_NAME}" RUNTIME_LIB_NAME)
+  if(RUNTIME_LIB_NAME MATCHES "^(msvcp140|vcruntime140|vcruntime140_1)\\.dll$")
+    list(APPEND APP_LOCAL_RUNTIME_LIBS "${RUNTIME_LIB}")
+  endif()
+endforeach()
+if(APP_LOCAL_RUNTIME_LIBS)
+  install(FILES ${APP_LOCAL_RUNTIME_LIBS}
+    DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
+    CONFIGURATIONS Profile;Release
+    COMPONENT Runtime)
+else()
+  message(WARNING "Visual C++ runtime DLLs not found; the build will need "
+    "the VC++ redistributable installed to run.")
+endif()
+
 # Copy the native assets provided by the build.dart from all packages.
 set(NATIVE_ASSETS_DIR "${PROJECT_BUILD_DIR}native_assets/windows/")
 install(DIRECTORY "${NATIVE_ASSETS_DIR}"

@@ -7,12 +7,20 @@ import '../core/theme/sakina_tokens.dart';
 /// Shown instead of the app when the database cannot be opened at startup:
 /// the error and where the database file lives. Nothing else is started.
 class StartupErrorApp extends StatelessWidget {
-  const StartupErrorApp({super.key, required this.error, this.databasePath});
+  const StartupErrorApp({
+    super.key,
+    required this.error,
+    this.databasePath,
+    this.logFolder,
+  });
 
   final Object error;
 
   /// Full path of the database file, when it could be worked out.
   final String? databasePath;
+
+  /// Folder of the diagnostic log, when one is being written.
+  final String? logFolder;
 
   @override
   Widget build(BuildContext context) {
@@ -65,6 +73,14 @@ class StartupErrorApp extends StatelessWidget {
                       'restart the app.',
                       style: TextStyle(color: context.sk.textMuted),
                     ),
+                    if (logFolder != null) ...[
+                      const SizedBox(height: 16),
+                      SelectableText(
+                        'A diagnostic log (deen_audio.log) is in $logFolder. '
+                        'Attach it when reporting this problem.',
+                        style: TextStyle(color: context.sk.textMuted),
+                      ),
+                    ],
                   ],
                 ),
               ),

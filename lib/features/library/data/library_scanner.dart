@@ -32,7 +32,11 @@ class LibraryScanner {
   };
   static const folderSettingKey = 'library.folder';
 
-  LibraryScanner(this._repo, this._settings);
+  /// [windows] is for tests; it defaults to the platform.
+  LibraryScanner(this._repo, this._settings, {bool? windows})
+    : _windows = windows ?? Platform.isWindows;
+
+  final bool _windows;
 
   // ── Public API ────────────────────────────────────────────────────────────
 
@@ -52,6 +56,11 @@ class LibraryScanner {
   /// Throws [LibraryScanException] — leaving the library untouched — when
   /// [dirPath] itself is missing or unreadable (e.g. an unplugged drive).
   Future<void> scanPath(String dirPath) async {
+    // A network share would scan fine and then play nothing: the audio
+    // engine turns \\server\share\a.mp3 into a path on the current drive.
+    if (_windows && isUncPath(dirPath)) {
+      throw const NetworkFolderException();
+    }
     final found = await _findTracks(dirPath);
     await _repo.replaceAllTracks(
       found.tracks,
@@ -144,6 +153,30 @@ class LibraryScanner {
     }
     return TrackType.nasheed;
   }
+}
+
+/// Whether [path] is a Windows network-share (UNC) path such as
+/// `\\nas\Music` or `//nas/Music`, including the long form
+/// `\\?\UNC\nas\Music`. A long local path (`\\?\C:\...`) is not.
+bool isUncPath(String path) {
+  final s = path.replaceAll('/', r'\');
+  if (!s.startsWith(r'\\')) return false;
+  if (s.startsWith(r'\\?\') || s.startsWith(r'\\.\')) {
+    return s.substring(4).toUpperCase().startsWith(r'UNC\');
+  }
+  return true;
+}
+
+/// The library folder is a Windows network share. Thrown by a scan, and
+/// reported at startup for a share saved by an earlier version, whose
+/// tracks are listed but cannot be played.
+class NetworkFolderException extends LibraryScanException {
+  const NetworkFolderException()
+    : super(
+        'Network folders (\\\\server\\share) cannot be played from directly. '
+        'Map the share to a drive letter in File Explorer (This PC, Map '
+        'network drive), then choose that drive as the library folder.',
+      );
 }
 
 /// Thrown when the library root folder cannot be scanned at all.

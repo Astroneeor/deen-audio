@@ -16,17 +16,32 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 BUNDLE="${BUNDLE:-$ROOT/build/linux/x64/release/bundle}"
-DESKTOP_SRC="$ROOT/packaging/linux/com.example.deen_audio.desktop"
+DESKTOP_SRC="$ROOT/packaging/linux/dev.neeorlab.deen_audio.desktop"
 ICON_SRC="$ROOT/macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_256.png"
 DIST="${DIST:-$ROOT/dist}"
 
-APP_ID="com.example.deen_audio"   # must match APPLICATION_ID in linux/CMakeLists.txt
+APP_ID="dev.neeorlab.deen_audio"  # must match APPLICATION_ID in linux/CMakeLists.txt
 PKG="deen-audio"
 BIN="deen_audio"                  # BINARY_NAME in linux/CMakeLists.txt
 
 VERSION="${VERSION:-$(sed -n 's/^version:[[:space:]]*\([^+[:space:]]*\).*/\1/p' "$ROOT/pubspec.yaml")}"
 [ -n "$VERSION" ] || { echo "could not read version from pubspec.yaml" >&2; exit 1; }
 [ -x "$BUNDLE/$BIN" ] || { echo "missing $BUNDLE/$BIN - run 'flutter build linux --release' first" >&2; exit 1; }
+
+# ---------- strip ----------
+# Flutter ships its Linux engine with debug info (about 27 MB of the 43 MB
+# libflutter_linux_gtk.so), and the SQLite and plugin libraries are not
+# stripped either. Done once, in place, before anything is copied: tar.gz,
+# .deb and AppImage all get the small files, and the smoke test, which runs
+# this bundle, runs exactly what ships. libapp.so (the Dart AOT snapshot) is
+# left alone; Flutter strips it itself. STRIP=0 skips this.
+if [ "${STRIP:-1}" != "0" ]; then
+  command -v strip >/dev/null 2>&1 || { echo "strip not found (install binutils, or set STRIP=0)" >&2; exit 1; }
+  before_kb="$(du -sk "$BUNDLE/lib" | cut -f1)"
+  find "$BUNDLE/lib" -maxdepth 1 -type f -name '*.so*' ! -name 'libapp.so' \
+    -exec strip --strip-unneeded {} +
+  echo "stripped $BUNDLE/lib: ${before_kb} KB -> $(du -sk "$BUNDLE/lib" | cut -f1) KB"
+fi
 
 ARCH_DEB="amd64"
 ARCH_APPIMAGE="x86_64"

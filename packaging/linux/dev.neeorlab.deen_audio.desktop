@@ -10,4 +10,4 @@ Terminal=false
 Categories=AudioVideo;Audio;Player;
 Keywords=Quran;Adhkar;Dhikr;Nasheed;Audio;Islam;
 StartupNotify=true
-StartupWMClass=com.example.deen_audio
+StartupWMClass=dev.neeorlab.deen_audio
