@@ -99,6 +99,38 @@ void main() {
     expect(_baqarah, findsOneWidget);
   });
 
+  for (final size in [_phone, const Size(1200, 760)]) {
+    testWidgets('a link to Al-Faatiha opens it, wherever the reader was '
+        'last (${size.width.round()} wide)', (tester) async {
+      await renderApp(
+        tester,
+        'link to surah 1',
+        AppRoutes.surah(1),
+        theme: 'night',
+        size: size,
+        lastRead: (surah: 2, ayah: 3),
+      );
+      await settle(tester);
+      expect(_location(tester), '/quran/1');
+      expect(_container(tester).read(selectedSurahNumberProvider), 1);
+      expect(_container(tester).read(ayahFocusRequestProvider), isNull);
+    });
+  }
+
+  testWidgets('the tab itself opens where the reader was last', (tester) async {
+    await renderApp(
+      tester,
+      'last read',
+      AppRoutes.quran,
+      theme: 'night',
+      lastRead: (surah: 2, ayah: 3),
+    );
+    await settle(tester);
+    final c = _container(tester);
+    expect(c.read(selectedSurahNumberProvider), 2);
+    expect(c.read(ayahFocusRequestProvider)!.ayahNumber, 3);
+  });
+
   testWidgets('desktop: a deep link opens that ayah beside the list', (
     tester,
   ) async {

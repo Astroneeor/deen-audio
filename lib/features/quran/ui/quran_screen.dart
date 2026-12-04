@@ -29,10 +29,10 @@ import 'surah_list.dart';
 /// at `/quran`, the reader at `/quran/<surah>`, with back to the list.
 ///
 /// On first show the last-read surah AND ayah are restored (the ayah at the
-/// top), unless the user or a search already chose where to go. "Your
-/// reading" and "Bookmarks" (top of the surah list) swap the reader for
-/// their pane; the reader is wrapped in [ReadingTrackerScope], which records
-/// sessions.
+/// top), unless the user, a search or the URL already chose where to go.
+/// "Your reading" and "Bookmarks" (top of the surah list) swap the reader
+/// for their pane; the reader is wrapped in [ReadingTrackerScope], which
+/// records sessions.
 ///
 /// What shows is [quranPaneProvider] and [selectedSurahNumberProvider]; a
 /// [RouteMirror] keeps the URL in step with them (see
@@ -46,6 +46,9 @@ class QuranScreen extends ConsumerStatefulWidget {
 
 class _QuranScreenState extends ConsumerState<QuranScreen> {
   bool _restored = false;
+
+  /// A URL named the surah to open: the last-read one is then not wanted.
+  bool _routed = false;
 
   /// Keeps the reader (its scroll position) when the layout changes.
   final _readerKey = GlobalKey(debugLabel: 'quran reader');
@@ -62,6 +65,7 @@ class _QuranScreenState extends ConsumerState<QuranScreen> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         final untouched =
+            !_routed &&
             ref.read(selectedSurahNumberProvider) == 1 &&
             ref.read(ayahFocusRequestProvider) == null;
         if (untouched) {
@@ -89,6 +93,7 @@ class _QuranScreenState extends ConsumerState<QuranScreen> {
     // A page that does not exist ends at what the state does show; back
     // from `/quran/2?ayah=255` is plain `/quran`.
     if (!exists) return ref.read(quranLocationProvider);
+    if (int.tryParse(page ?? '') != null) _routed = true;
     return page == null && uri.hasQuery ? AppRoutes.quran : null;
   }
 
