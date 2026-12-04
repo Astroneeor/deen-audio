@@ -97,8 +97,11 @@ class AyahTile extends StatelessWidget {
               icon: Icon(isBookmarked ? Icons.bookmark : Icons.bookmark_border),
               color: isBookmarked ? context.sk.brassText : context.sk.textMuted,
               iconSize: 16,
-              // Compact: a full 48 px target here pushed the Arabic down.
-              visualDensity: VisualDensity.compact,
+              // Compact: a full 48 px target here pushed the Arabic down
+              // (a phone keeps the finger-sized one).
+              visualDensity: context.isCompact
+                  ? VisualDensity.standard
+                  : VisualDensity.compact,
               constraints: BoxConstraints.tightFor(
                 width: button,
                 height: button,
