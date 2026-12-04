@@ -180,7 +180,9 @@ class _Names extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: SakinaShape.space2),
+          // The Quran face hangs its tails (ق ر ة) well under the line:
+          // room for them, so they do not run into the name below.
+          const SizedBox(height: SakinaShape.space6),
           Text(
             s.englishName,
             textAlign: TextAlign.center,
