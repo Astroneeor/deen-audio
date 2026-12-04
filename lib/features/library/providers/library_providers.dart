@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/material.dart' show IconData, Icons;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -69,16 +71,29 @@ class ScanNotifier extends StateNotifier<AsyncValue<String?>> {
   final LibraryScanner _scanner;
   String? _folder;
 
-  ScanNotifier(this._scanner) : super(const AsyncData(null)) {
+  /// [windows] is for tests; it defaults to the platform.
+  ScanNotifier(this._scanner, {bool? windows})
+    : _windows = windows ?? (defaultTargetPlatform == TargetPlatform.windows),
+      super(const AsyncData(null)) {
     _restoreLastFolder();
   }
+
+  final bool _windows;
 
   /// Restore the last-used folder path on startup (for display; tracks come from the database).
   Future<void> _restoreLastFolder() async {
     final last = await _scanner.getLastFolder();
     if (last == null || !mounted || _folder != null) return;
     _folder = last;
-    if (!state.isLoading) state = AsyncData(last);
+    if (state.isLoading) return;
+    // A share saved before scans refused them: its tracks are listed but
+    // none plays. Say so now, not only after the next rescan.
+    state = _windows && isUncPath(last)
+        ? AsyncError<String?>(
+            const NetworkFolderException(),
+            StackTrace.current,
+          ).copyWithPrevious(AsyncData(last))
+        : AsyncData(last);
   }
 
   /// Open the OS directory picker, scan, and save.

@@ -59,11 +59,7 @@ class LibraryScanner {
     // A network share would scan fine and then play nothing: the audio
     // engine turns \\server\share\a.mp3 into a path on the current drive.
     if (_windows && isUncPath(dirPath)) {
-      throw const LibraryScanException(
-        'Network folders (\\\\server\\share) cannot be played from directly. '
-        'Map the share to a drive letter in File Explorer (This PC, Map '
-        'network drive), then choose that drive here.',
-      );
+      throw const NetworkFolderException();
     }
     final found = await _findTracks(dirPath);
     await _repo.replaceAllTracks(
@@ -169,6 +165,18 @@ bool isUncPath(String path) {
     return s.substring(4).toUpperCase().startsWith(r'UNC\');
   }
   return true;
+}
+
+/// The library folder is a Windows network share. Thrown by a scan, and
+/// reported at startup for a share saved by an earlier version, whose
+/// tracks are listed but cannot be played.
+class NetworkFolderException extends LibraryScanException {
+  const NetworkFolderException()
+    : super(
+        'Network folders (\\\\server\\share) cannot be played from directly. '
+        'Map the share to a drive letter in File Explorer (This PC, Map '
+        'network drive), then choose that drive as the library folder.',
+      );
 }
 
 /// Thrown when the library root folder cannot be scanned at all.

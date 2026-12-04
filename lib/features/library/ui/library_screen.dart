@@ -5,6 +5,7 @@ import 'package:path/path.dart' as p;
 import '../../../core/models/track.dart';
 import '../../../core/theme/sakina_tokens.dart';
 import '../../../shared/widgets/shimmer_box.dart';
+import '../data/library_scanner.dart';
 import '../providers/library_providers.dart';
 import 'library_empty_state.dart';
 import 'library_filter_bar.dart';
@@ -81,7 +82,9 @@ class _Header extends ConsumerWidget {
                 Text('Library', style: context.display(26)),
                 if (scanState.hasError)
                   Text(
-                    'Scan failed: ${scanState.error}',
+                    scanState.error is NetworkFolderException
+                        ? '${scanState.error}'
+                        : 'Scan failed: ${scanState.error}',
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(color: context.sk.alertText, fontSize: 11),
