@@ -96,6 +96,33 @@ Building needs `libayatana-appindicator3-dev`.
   again without another move.
 - **One copy only.** The Windows runner holds the mutex
   `DeenAudio.SingleInstance` (`windows/runner/single_instance.h`); the
-  installer's `AppMutex` uses the same name. Keep them in step.
+  installer's `AppMutex` uses the same name. Keep them in step. Debug and
+  profile builds (`DEEN_AUDIO_DEV_BUILD`, set in both `runner/CMakeLists.txt`
+  files) and any build started with `DEEN_AUDIO_ALLOW_SECOND_INSTANCE=1`
+  skip the rule, so `flutter run` works next to an installed copy. They keep
+  the same application id and data folder on purpose: a separate id would
+  move the data folder. Do not set that variable in the smoke tests.
+
+## Decisions that differ from the audit
+
+- **Windows data folder is `%APPDATA%\Deen Audio\Deen Audio`.** The audit's
+  verifier preferred a publisher name different from the product name, to
+  avoid the doubled folder. `CompanyName` was set to `Deen Audio` to match
+  the installer's existing `AppPublisher`; no other publisher name has been
+  chosen, and inventing one would put it in the exe properties and the
+  installer. This is the owner's call. It is cheap only until this version
+  ships: after that, changing `CompanyName` needs another one-time move in
+  `lib/core/storage/legacy_data_dir.dart`, plus the paths in
+  `packaging/windows/deen_audio.iss` (`[Code]`), `packaging/windows/smoke_test.ps1`
+  and the README.
+- **Uninstall keeps the user's data and says so.** The audit proposed a
+  prompt offering to delete the data folder. The uninstaller instead shows
+  a notice with the folder path and deletes nothing: downloads can be
+  gigabytes, the folder also holds bookmarks and settings that a signed-out
+  user has nowhere else, and a mistaken click in an uninstall prompt cannot
+  be undone. Silent uninstalls show nothing.
+- **Network-share library folders are refused, not converted.** A share
+  saved by v0.1.0 keeps its tracks in the Library (they cannot play); the
+  Library header says why at every start until another folder is chosen.
 - **App icon** is the default Flutter icon.
 - **MSIX** packaging for Windows is not set up.

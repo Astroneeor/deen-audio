@@ -197,6 +197,17 @@ Playback shortcuts are suppressed when a text field has focus.
   quits. With the setting off, or on a desktop without a tray, closing quits.
 - The sidebar collapses to an icon rail (`Ctrl+B` or the « button) with a
   mini player; the choice is remembered.
+- Only one copy runs (Linux and Windows): starting Deen Audio again shows
+  the window of the copy that is already running, which may be hidden in
+  the tray.
+
+**Developing with the app installed.** Debug and profile builds are left out
+of the one-copy rule, so `flutter run` starts even while an installed copy
+sits in the tray. Both copies then use the same data folder and database.
+A release build does the same when started with
+`DEEN_AUDIO_ALLOW_SECOND_INSTANCE=1` in its environment (for example
+`DEEN_AUDIO_ALLOW_SECOND_INSTANCE=1 flutter run --release`); otherwise quit
+the installed copy from its tray menu first.
 
 ---
 
@@ -210,7 +221,7 @@ Playback shortcuts are suppressed when a text field has focus.
 
 Version 0.1.0 used `~/.local/share/com.example.deen_audio/` on Linux and `%APPDATA%\com.example\deen_audio\` on Windows. The first start of a newer version moves that folder to the path above (a rename, nothing is copied; a symlinked folder stays a symlink). If the move fails, the app says so and does not start on an empty database.
 
-A diagnostic log is kept in the `logs` subfolder (`deen_audio.log`, at most about 1 MB with one older file): startup steps and errors, with home-folder paths, e-mail addresses and tokens removed. **Settings → About → Open log folder** opens it. Attach it when reporting a problem.
+A diagnostic log is kept in the `logs` subfolder (`deen_audio.log`, at most about 1 MB with one older file): startup steps and errors, with home-folder paths, e-mail addresses and tokens removed. **Settings → About → Open log folder** opens it, and the screen shown when the app cannot start names the folder. Attach it when reporting a problem. If the data folder cannot be found or written, the log goes to `deen_audio/logs` in the system temp folder instead.
 
 Uninstalling on Windows removes the program only; this folder is kept, and the uninstaller says where it is.
 
