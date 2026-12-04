@@ -115,7 +115,15 @@ or not), these rules apply (`SupabaseSyncService.attachAccount`,
   that row a new id, points the rows that reference it at the new id
   (`syncReferences`: playlist items follow their playlist) and sends it as
   B's own row. A's row on the server is not touched. Items of a playlist
-  that still belong to A follow the new id on this device only.
+  that still belong to A follow the new id on this device only. The row is
+  sent under the new id first and takes it locally only once the server
+  accepted it; the new id is remembered per account (`sync.rekey.*` in
+  `device_settings`), so a lost answer or a later try sends the same one.
+- **A refusal a new id does not cure** (42501 is also "permission denied
+  for table": a missing grant or half-applied migration) changes nothing on
+  this device. The status becomes `SyncStatus.refused`, the scheduler stops
+  trying on its own (the same answer would come back) and the Account tile
+  says the server refused the changes; "Sync now" tries once more.
 - **Same bookmark, setting or favourite in both accounts.** Natural keys are
   unique locally, so only one copy fits. When B's server already has the
   item, B's copy replaces A's local copy on pull (A's copy stays in A's
