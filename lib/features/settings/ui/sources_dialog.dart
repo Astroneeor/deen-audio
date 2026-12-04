@@ -62,26 +62,7 @@ class _SourcesDialog extends StatelessWidget {
                   ],
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            'Deen Audio is built with Flutter and other '
-                            'open-source software.',
-                            style: TextStyle(color: sk.textMuted, fontSize: 12),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        OutlinedButton(
-                          onPressed: () => showLicensePage(
-                            context: context,
-                            applicationName: 'Deen Audio',
-                            applicationVersion: AppInfo.version,
-                          ),
-                          child: const Text('Open-source licences'),
-                        ),
-                      ],
-                    ),
+                    child: const _LicencesRow(),
                   ),
                 ],
               ),
@@ -89,6 +70,42 @@ class _SourcesDialog extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The closing line and the button to the open-source licences: side by
+/// side when there is room, the button under the sentence on a phone.
+class _LicencesRow extends StatelessWidget {
+  const _LicencesRow();
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Text(
+      'Deen Audio is built with Flutter and other open-source software.',
+      style: TextStyle(color: context.sk.textMuted, fontSize: 12),
+    );
+    final button = OutlinedButton(
+      onPressed: () => showLicensePage(
+        context: context,
+        applicationName: 'Deen Audio',
+        applicationVersion: AppInfo.version,
+      ),
+      child: const Text('Open-source licences'),
+    );
+    return LayoutBuilder(
+      builder: (context, box) => box.maxWidth < 480
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [text, const SizedBox(height: 8), button],
+            )
+          : Row(
+              children: [
+                Expanded(child: text),
+                const SizedBox(width: 12),
+                button,
+              ],
+            ),
     );
   }
 }

@@ -36,7 +36,9 @@ class _AdvancedServerState extends State<AdvancedServer> {
             child: InkWell(
               onTap: () => setState(() => _open = !_open),
               borderRadius: SakinaShape.radius,
-              child: Padding(
+              child: Container(
+                // Small text, but tall enough to tap on a phone.
+                constraints: const BoxConstraints(minHeight: 44),
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,

@@ -107,15 +107,20 @@ class _Link extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: SakinaShape.radius,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 2),
-          child: Text(
-            text,
-            style: TextStyle(
-              color: sk.text,
-              fontSize: 13,
-              decoration: TextDecoration.underline,
-              decorationColor: sk.textMuted,
+        // Small text, but tall enough to tap on a phone.
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            widthFactor: 1,
+            child: Text(
+              text,
+              style: TextStyle(
+                color: sk.text,
+                fontSize: 13,
+                decoration: TextDecoration.underline,
+                decorationColor: sk.textMuted,
+              ),
             ),
           ),
         ),

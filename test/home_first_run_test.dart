@@ -9,6 +9,7 @@ import 'package:deen_audio/core/audio/playback_error.dart';
 import 'package:deen_audio/core/models/surah.dart';
 import 'package:deen_audio/core/models/track.dart';
 import 'package:deen_audio/core/providers/foundation_providers.dart';
+import 'package:deen_audio/core/theme/app_theme.dart';
 import 'package:deen_audio/features/adhkar/data/adhkar_repository.dart';
 import 'package:deen_audio/features/adhkar/providers/adhkar_providers.dart';
 import 'package:deen_audio/features/downloads/data/catalog.dart';
@@ -21,12 +22,14 @@ import 'package:deen_audio/features/recitation/providers/reciter_providers.dart'
 import 'package:deen_audio/features/updates/data/update_checker.dart';
 import 'package:deen_audio/features/updates/providers/update_providers.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import 'support/app_render_harness.dart' show loadAppFonts;
 import 'support/empty_settings_repository.dart';
 
 class _Svc implements AudioPlayerService {
@@ -85,8 +88,9 @@ Future<(ProviderContainer, _Svc)> _pump(
   WidgetTester tester, {
   UpdateChecker? checker,
   List<String> opened = const [],
+  Size size = const Size(1100, 900),
 }) async {
-  tester.view.physicalSize = const Size(1100, 900);
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final svc = _Svc();
@@ -136,7 +140,8 @@ Future<(ProviderContainer, _Svc)> _pump(
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
-      child: MaterialApp.router(routerConfig: router),
+      // The app's theme, so text is set in the app's fonts.
+      child: MaterialApp.router(theme: AppTheme.night, routerConfig: router),
     ),
   );
   await tester.pumpAndSettle();
@@ -205,11 +210,85 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.textContaining('needs a connection'), findsOneWidget);
+    expect(find.textContaining('Recitation is streamed'), findsOneWidget);
     expect(find.byType(Dialog), findsNothing);
     expect(tester.takeException(), isNull);
     await tester.tap(find.text('Try again'));
     expect(svc.played, hasLength(2));
+  });
+
+  group('with the real fonts', () {
+    setUpAll(loadAppFonts); // real metrics: line breaks depend on them
+
+    // 320: a phone, cards stacked. 704: the narrowest three-across (640 px
+    // of content). 780: a 1000 px window beside the 220 px sidebar.
+    for (final width in [320.0, 704.0, 780.0]) {
+      testWidgets('offline, the whole message fits at $width px', (
+        tester,
+      ) async {
+        final (_, svc) = await _pump(tester, size: Size(width, 900));
+        await tester.tap(find.text('Listen now'));
+        svc.errors.add(
+          const PlaybackError(
+            PlaybackErrorKind.cannotStream,
+            title: '1. Surah',
+            remote: true,
+          ),
+        );
+        await tester.pump();
+        await tester.pump();
+
+        final message = tester.renderObject<RenderParagraph>(
+          find.textContaining('Recitation is streamed'),
+        );
+        expect(message.didExceedMaxLines, isFalse);
+        expect(find.text('Change reciter'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('the small links are at least 44 px tall to tap', (
+      tester,
+    ) async {
+      final store = _MemoryStore()..values[UpdateChecker.enabledKey] = 'true';
+      await _pump(
+        tester,
+        size: const Size(360, 900),
+        checker: UpdateChecker(
+          client: MockClient(
+            (_) async => http.Response('{"tag_name": "v9.9.0"}', 200),
+          ),
+          store: store,
+        ),
+      );
+      for (final words in [
+        'Change reciter',
+        'Set your city for prayer times',
+        'Version 9.9.0 is available',
+        'Dismiss',
+      ]) {
+        final target = find
+            .ancestor(of: find.text(words), matching: find.byType(InkWell))
+            .first;
+        expect(
+          tester.getSize(target).height,
+          greaterThanOrEqualTo(44),
+          reason: words,
+        );
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a tap just under "Change reciter" does not start playback', (
+      tester,
+    ) async {
+      final (_, svc) = await _pump(tester, size: const Size(360, 900));
+      final words = tester.getRect(find.text('Change reciter'));
+      await tester.tapAt(words.bottomCenter + const Offset(0, 14));
+      await tester.pumpAndSettle();
+      expect(svc.played, isEmpty);
+      expect(find.text('Alpha Reciter'), findsOneWidget); // the menu opened
+    });
   });
 
   testWidgets('with no city set, Home asks for one and links to Prayer', (
@@ -225,7 +304,7 @@ void main() {
     tester,
   ) async {
     final opened = <String>[];
-    final store = _MemoryStore();
+    final store = _MemoryStore()..values[UpdateChecker.enabledKey] = 'true';
     await _pump(
       tester,
       opened: opened,
@@ -244,6 +323,22 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Version 9.9.0 is available'), findsNothing);
     expect(store.values[UpdateChecker.dismissedKey], '9.9.0');
+  });
+
+  testWidgets('a first launch asks nobody about updates', (tester) async {
+    var requests = 0;
+    await _pump(
+      tester,
+      checker: UpdateChecker(
+        client: MockClient((_) async {
+          requests++;
+          return http.Response('{"tag_name": "v9.9.0"}', 200);
+        }),
+        store: _MemoryStore(),
+      ),
+    );
+    expect(requests, 0);
+    expect(find.textContaining('is available'), findsNothing);
   });
 
   testWidgets('with no update check (web, store builds) there is no line', (

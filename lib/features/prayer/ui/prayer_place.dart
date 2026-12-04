@@ -33,7 +33,7 @@ class PrayerPlaceLine extends StatelessWidget {
           onPressed: () => context.go(AppRoutes.settings),
           style: TextButton.styleFrom(
             foregroundColor: sk.textMuted,
-            visualDensity: VisualDensity.compact,
+            minimumSize: const Size(48, 44),
             textStyle: const TextStyle(
               fontFamily: SakinaType.text,
               fontSize: 13,

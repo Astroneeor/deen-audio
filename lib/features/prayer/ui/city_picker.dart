@@ -92,7 +92,9 @@ class _CityPickerState extends ConsumerState<CityPicker> {
         for (final city in matches)
           InkWell(
             onTap: () => _choose(city),
-            child: Padding(
+            child: Container(
+              // Tall enough to tap on a phone.
+              constraints: const BoxConstraints(minHeight: 44),
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
               child: Row(
                 children: [

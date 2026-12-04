@@ -55,8 +55,8 @@ class HomeListenCard extends ConsumerWidget {
       icon: _icon,
       title: 'Al-Faatiha',
       detail: offline
-          ? "Couldn't reach the recitation. It streams, so it needs a "
-                'connection.'
+          // Short enough for two lines in the narrowest card.
+          ? "Couldn't connect. Recitation is streamed."
           : starter.reciter,
       detailMaxLines: offline ? 2 : 1,
       footnote: const _ChangeReciter(),
@@ -80,6 +80,7 @@ class _ChangeReciter extends ConsumerWidget {
     return PopupMenuButton<String>(
       tooltip: 'Choose who recites',
       position: PopupMenuPosition.under,
+      offset: const Offset(0, -20), // under the words, not the tap area
       color: sk.raised,
       shape: RoundedRectangleBorder(
         borderRadius: SakinaShape.radius,
@@ -110,15 +111,24 @@ class _ChangeReciter extends ConsumerWidget {
             ),
           ),
       ],
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Text(
-          'Change reciter',
-          style: TextStyle(
-            fontSize: SakinaType.xs,
-            color: sk.textMuted,
-            decoration: TextDecoration.underline,
-            decorationColor: sk.textMuted,
+      // The words stay where they were; the tap area reaches 44 px down,
+      // so a near miss on a phone does not start playback instead.
+      child: SizedBox(
+        height: 44,
+        child: Align(
+          alignment: Alignment.topLeft,
+          widthFactor: 1,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Text(
+              'Change reciter',
+              style: TextStyle(
+                fontSize: SakinaType.xs,
+                color: sk.textMuted,
+                decoration: TextDecoration.underline,
+                decorationColor: sk.textMuted,
+              ),
+            ),
           ),
         ),
       ),

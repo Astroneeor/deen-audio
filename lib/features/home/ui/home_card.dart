@@ -34,7 +34,9 @@ class HomeCard extends StatelessWidget {
   /// Lines [detail] may take; one unless the card has room to spare.
   final int detailMaxLines;
 
-  /// A small link under the detail line (e.g. "Change reciter").
+  /// A small link under the detail line (e.g. "Change reciter"). It gets
+  /// the free room above the action, so its tap area can be a full 44 px
+  /// without making the card taller.
   final Widget? footnote;
   final String action;
   final VoidCallback onTap;
@@ -116,8 +118,12 @@ class HomeCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 13, color: sk.textMuted),
                 ),
-                ?footnote,
-                const Spacer(),
+                if (footnote == null)
+                  const Spacer()
+                else
+                  Expanded(
+                    child: Align(alignment: Alignment.topLeft, child: footnote),
+                  ),
                 Row(
                   children: [
                     Flexible(
