@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/sakina_tokens.dart';
+import '../../now_playing/providers/now_playing_providers.dart';
 import '../../reading/providers/reading_providers.dart';
 import '../../reading/ui/reading_entry_tile.dart';
 import '../../reading/ui/reading_progress_view.dart';
@@ -94,7 +95,8 @@ class _QuranScreenState extends ConsumerState<QuranScreen> {
                 child: TickerMode(
                   enabled: showReader,
                   child: ReadingTrackerScope(
-                    active: showReader,
+                    // Not read while now playing covers it.
+                    active: showReader && !ref.watch(nowPlayingOpenProvider),
                     child: const AyahReader(),
                   ),
                 ),

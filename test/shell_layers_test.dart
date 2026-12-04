@@ -5,6 +5,8 @@ import 'package:deen_audio/app/router.dart';
 import 'package:deen_audio/features/library/ui/queue/queue_panel.dart';
 import 'package:deen_audio/features/library/ui/queue/queue_panel_host.dart';
 import 'package:deen_audio/features/now_playing/ui/now_playing_view.dart';
+import 'package:deen_audio/features/reading/data/reading_session_tracker.dart';
+import 'package:deen_audio/features/reading/providers/reading_providers.dart';
 import 'package:deen_audio/shared/widgets/sidebar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -22,17 +24,32 @@ Future<void> _settle(WidgetTester tester) async {
   }
 }
 
+class _Tracker implements ReadingSessionTracker {
+  bool? showing;
+
+  @override
+  void show(int surah, int first, int last) => showing = true;
+
+  @override
+  void hide() => showing = false;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 Future<void> _shell(
   WidgetTester tester,
   String route, {
   Size size = const Size(1200, 760),
   bool nowPlaying = true,
+  List<Override> extra = const [],
 }) => renderApp(
   tester,
   'layers',
   route,
   theme: 'night',
   size: size,
+  extra: extra,
   rec: RenderRec.reciting,
   np: RenderNp.quran,
   after: nowPlaying
@@ -53,6 +70,30 @@ Future<void> _openSearch(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('the reader is not credited as read while now playing covers '
+      'it, or from another tab', (tester) async {
+    final tracker = _Tracker();
+    await _shell(
+      tester,
+      AppRoutes.quran,
+      nowPlaying: false,
+      extra: [readingTrackerProvider.overrideWithValue(tracker)],
+    );
+    expect(tracker.showing, isTrue);
+
+    await tester.tap(find.byTooltip('Open now playing'));
+    await _settle(tester);
+    expect(tracker.showing, isFalse);
+    await _esc(tester);
+    expect(tracker.showing, isTrue);
+
+    await tester.tap(
+      find.descendant(of: find.byType(Sidebar), matching: find.text('Library')),
+    );
+    await _settle(tester);
+    expect(tracker.showing, isFalse);
+  });
+
   testWidgets('choosing the current tab again closes now playing', (
     tester,
   ) async {
