@@ -1,4 +1,5 @@
 import 'package:deen_audio/core/database/device_settings_repository.dart';
+import 'package:deen_audio/core/platform/platform_capabilities.dart';
 import 'package:deen_audio/core/providers/foundation_providers.dart';
 import 'package:deen_audio/features/downloads/data/download_models.dart';
 import 'package:deen_audio/features/downloads/providers/download_actions.dart';
@@ -54,10 +55,12 @@ void main() {
     WidgetTester tester, {
     AthanSource source = AthanSource.none,
     List<DownloadItem> items = const [],
+    PlatformCapabilities capabilities = PlatformCapabilities.desktop,
   }) async {
     await tester.pumpWidget(ProviderScope(
       overrides: [
         settingsRepositoryProvider.overrideWithValue(settings),
+        platformCapabilitiesProvider.overrideWithValue(capabilities),
         deviceSettingsRepositoryProvider.overrideWithValue(device),
         downloadActionsProvider.overrideWithValue(actions),
         athanControllerProvider.overrideWithValue(controller),
@@ -100,6 +103,18 @@ void main() {
     await pump(tester);
     expect(find.textContaining('need Deen Audio running'), findsOneWidget);
     expect(find.textContaining('in the tray'), findsOneWidget);
+  });
+
+  testWidgets('in a browser the note speaks of neither tray nor computer',
+      (tester) async {
+    await pump(
+      tester,
+      capabilities: const PlatformCapabilities.web(keyboard: false),
+    );
+    expect(find.textContaining('need Deen Audio open'), findsOneWidget);
+    expect(find.textContaining('tray'), findsNothing);
+    expect(find.textContaining('computer'), findsNothing);
+    expect(find.textContaining('when it wakes'), findsNothing);
   });
 
   testWidgets('offers the CC0 download until an athan is available',

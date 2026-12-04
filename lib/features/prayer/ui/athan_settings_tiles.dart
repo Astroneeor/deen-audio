@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/platform/platform_capabilities.dart';
 import '../../../core/theme/sakina_tokens.dart';
 import '../data/prayer_alert_settings.dart';
 import '../data/prayer_format.dart';
@@ -207,13 +208,16 @@ class QuietHoursTile extends ConsumerWidget {
   }
 }
 
-/// Plain statement of when alerts can fire.
-class AlertsNeedAppNote extends StatelessWidget {
+/// Plain statement of when alerts can fire. In a browser there is no tray
+/// and no notification: the page has to be open.
+class AlertsNeedAppNote extends ConsumerWidget {
   const AlertsNeedAppNote({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final sk = context.sk;
+    final caps = ref.watch(platformCapabilitiesProvider);
+    final desktop = caps.hasTray && caps.hasLocalNotifications;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
       child: Row(
@@ -223,11 +227,17 @@ class AlertsNeedAppNote extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              'Alerts need Deen Audio running — in a window or in the tray. '
-              'Nothing sounds while the app is closed. If the computer was '
-              'asleep at prayer time, a quiet notification appears when it '
-              'wakes (within 30 minutes). Choose each prayer\'s alert with '
-              'its bell on the Prayer screen.',
+              desktop
+                  ? 'Alerts need Deen Audio running — in a window or in the '
+                        'tray. Nothing sounds while the app is closed. If '
+                        'the computer was asleep at prayer time, a quiet '
+                        'notification appears when it wakes (within 30 '
+                        'minutes). Choose each prayer\'s alert with its '
+                        'bell on the Prayer screen.'
+                  : 'Alerts need Deen Audio open. Nothing sounds while it '
+                        'is closed or the device is asleep. Choose each '
+                        'prayer\'s alert with its bell on the Prayer '
+                        'screen.',
               style: TextStyle(color: sk.textMuted, fontSize: 12),
             ),
           ),
