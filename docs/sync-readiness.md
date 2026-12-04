@@ -89,6 +89,47 @@ Whether sync is hand-written against Supabase or done by a sync engine (for
 example PowerSync, which pairs SQLite with Postgres) is left open; both work
 with this layout.
 
+## Two accounts on one device
+
+The local database is one per installation, not one per account. When a
+second account signs in on a device that another account used (same server
+or not), these rules apply (`SupabaseSyncService.attachAccount`,
+`SyncSteps.push`, tested in `test/sync_account_switch_test.dart`):
+
+- **Rows of another account are left alone.** They stay on the device with
+  their `user_id` and their ids, remain visible in the app (the app shows
+  everything in the local database), and are never uploaded to the account
+  that is signed in now. A push only reads rows whose `user_id` is the
+  signed-in account.
+- **Rows that belong to nobody** (`user_id` null: made while signed out) are
+  claimed by the account that signs in next, and pushed.
+- **Cursors are per account.** A different account than last time starts with
+  empty pull and push cursors.
+- **The user is told once**, after the sign-in that changed the account: the
+  Account tile says that this device also holds data saved under another
+  account, which stays here and is not uploaded.
+- **Editing another account's row makes it yours.** Repositories update rows
+  in place, so an edit under account B of a row that was A's stamps it with
+  B but keeps A's row id, which the server refuses for B (row-level
+  security, Postgres 42501, `SyncForbiddenException`). The push then gives
+  that row a new id, points the rows that reference it at the new id
+  (`syncReferences`: playlist items follow their playlist) and sends it as
+  B's own row. A's row on the server is not touched. Items of a playlist
+  that still belong to A follow the new id on this device only.
+- **Same bookmark, setting or favourite in both accounts.** Natural keys are
+  unique locally, so only one copy fits. When B's server already has the
+  item, B's copy replaces A's local copy on pull (A's copy stays in A's
+  account on the server).
+- **Signing back in to A** finds A's untouched rows with their original ids,
+  so nothing is duplicated; A's cursors start over and A's rows are compared
+  with the server again.
+- **Deleting an account** detaches only that account's rows (they become
+  rows that belong to nobody); other accounts' rows keep their owner.
+
+Known limits: edits made to A's rows while signed out become the next
+account's rows by the rules above; and a change A made here that was never
+pushed (offline) is only uploaded when A signs in on this device again.
+
 ## Rules for new tables
 
 1. User data that should follow the user between devices: add `SyncColumns`,

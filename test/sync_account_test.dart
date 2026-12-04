@@ -28,25 +28,6 @@ void main() {
       expect(remote.rows('settings').keys, ['s1']);
     });
 
-    test('switching account starts over and pushes every local row',
-        () async {
-      // Synced with alice: devB's playlist was pulled.
-      remote.seed('playlists',
-          remoteRow('p1', iso(9), {'name': 'Mine', 'created_at': iso(9)}));
-      await dev.service.attachAccount(alice);
-      await dev.service.sync();
-
-      // Signed in as bob on a fresh server space.
-      final bobServer = FakeSyncRemote();
-      dev.session.userId = 'user-bob';
-      dev.service = dev.newService(remote: bobServer);
-      await dev.service.attachAccount('user-bob');
-      await dev.service.sync();
-
-      expect(bobServer.rows('playlists')['p1']!['user_id'], 'user-bob');
-      expect(await dev.cursors.accountUserId(), 'user-bob');
-    });
-
     test('signing back into the same account keeps the cursors', () async {
       await dev.service.attachAccount(alice);
       await dev.service.sync();
@@ -80,8 +61,11 @@ void main() {
       await dev.bookmark('b1', 1, 1);
       await dev.service.attachAccount(alice);
       await dev.service.sync();
+      await dev.bookmark('carol', 9, 9, userId: 'user-carol');
       await dev.service.detachAccount();
-      expect((await dev.bookmarks()).single.userId, isNull);
+      final rows = {for (final b in await dev.bookmarks()) b.id: b.userId};
+      expect(rows, {'b1': null, 'carol': 'user-carol'},
+          reason: 'only the deleted account\'s rows are detached');
       expect(await dev.cursors.accountUserId(), isNull);
       expect(await dev.cursors.pushMark('bookmarks'), isNull);
     });

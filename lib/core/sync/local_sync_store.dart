@@ -54,24 +54,27 @@ class LocalSyncStore {
     ];
   }
 
-  /// Rows written after [after] in (updated_at, id) order. With
-  /// [onlyDevice], only rows last written by that device (this device's own
-  /// edits; rows pulled from other devices are already on the server).
+  /// Rows owned by [owner] written after [after] in (updated_at, id) order.
+  /// Rows of another account (or of nobody) are never returned: they are
+  /// not this account's to upload. With [onlyDevice], only rows last written
+  /// by that device (this device's own edits; rows pulled from other devices
+  /// are already on the server).
   Future<List<LocalRow>> changedAfter(
     SyncTable t, {
+    required String owner,
     PushMark? after,
     String? onlyDevice,
     required int limit,
   }) {
     final u = _updatedAt(t), id = _id(t);
-    Expression<bool>? where;
+    Expression<bool>? where = _str(t, 'user_id').equals(owner);
     if (after != null) {
-      where = u.isBiggerThanValue(after.updatedAt) |
-          (u.equals(after.updatedAt) & id.isBiggerThanValue(after.id));
+      where = where &
+          (u.isBiggerThanValue(after.updatedAt) |
+              (u.equals(after.updatedAt) & id.isBiggerThanValue(after.id)));
     }
     if (onlyDevice != null) {
-      final mine = _str(t, 'device_id').equals(onlyDevice);
-      where = where == null ? mine : where & mine;
+      where = where & _str(t, 'device_id').equals(onlyDevice);
     }
     return _select(t, where, limit: limit);
   }
@@ -102,14 +105,46 @@ class LocalSyncStore {
   Future<void> deleteById(SyncTable t, String id) =>
       t.deleteWhere(_db, _id(t).equals(id));
 
-  /// Sets user_id on every row not already owned by [userId] (null detaches
-  /// all rows). Does not touch updated_at: this is not a user edit.
-  Future<void> setOwner(SyncTable t, String? userId) {
+  /// Gives [userId] the rows that belong to nobody (made while signed out).
+  /// Rows of another account are left alone. Does not touch updated_at:
+  /// this is not a user edit.
+  Future<void> claimUnowned(SyncTable t, String userId) =>
+      t.updateWhere(_db, _str(t, 'user_id').isNull(), {'user_id': userId});
+
+  /// Makes [userId]'s rows belong to nobody (after the account was deleted).
+  Future<void> release(SyncTable t, String userId) =>
+      t.updateWhere(_db, _str(t, 'user_id').equals(userId), {'user_id': null});
+
+  /// How many rows belong to an account other than [userId].
+  Future<int> countOthers(SyncTable t, String userId) async {
     final owner = _str(t, 'user_id');
-    return t.updateWhere(
-      _db,
-      userId == null ? null : owner.isNull() | owner.equals(userId).not(),
-      {'user_id': userId},
-    );
+    final n = _id(t).count();
+    final q = _db.selectOnly(t.table)
+      ..addColumns([n])
+      ..where(owner.isNotNull() & owner.equals(userId).not());
+    return (await q.getSingle()).read(n) ?? 0;
+  }
+
+  /// Gives the row [oldId] the id [newId] (its content and stamps stay).
+  Future<void> rekey(SyncTable t, String oldId, String newId) =>
+      t.updateWhere(_db, _id(t).equals(oldId), {'id': newId});
+
+  /// Points [child] rows whose [column] is [oldId] at [newId]. Those owned
+  /// by [owner] are stamped as edits by [deviceId] at [at] (UTC ms), so the
+  /// new reference is pushed; other accounts' rows only follow locally.
+  Future<void> repoint(
+    SyncTable child,
+    String column,
+    String oldId,
+    String newId, {
+    required String owner,
+    required String deviceId,
+    required int at,
+  }) async {
+    final ref = _str(child, column).equals(oldId);
+    final mine = _str(child, 'user_id').equals(owner);
+    await child.updateWhere(_db, ref & mine,
+        {column: newId, 'updated_at': at, 'device_id': deviceId});
+    await child.updateWhere(_db, ref, {column: newId});
   }
 }

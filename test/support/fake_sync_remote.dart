@@ -3,7 +3,9 @@ import 'package:deen_audio/core/sync/sync_remote.dart';
 /// In-memory stand-in for the self-hosted Supabase, with the same rules as
 /// supabase/migrations (sync_before_write): server_updated_at from the
 /// server clock, future client times clamped, last write wins on
-/// (updated_at, device_id), natural keys unique per user.
+/// (updated_at, device_id), natural keys unique per user, and row-level
+/// security: a user only sees their own rows, and an upsert onto an id that
+/// is another user's row is refused (Postgres error 42501).
 class FakeSyncRemote implements SyncRemote {
   FakeSyncRemote({DateTime? serverNow})
       : serverNow = serverNow ?? DateTime.utc(2026, 12, 1, 12);
@@ -13,6 +15,17 @@ class FakeSyncRemote implements SyncRemote {
 
   /// When true every call throws [SyncNetworkException].
   bool offline = false;
+
+  /// The signed-in user: pulls return only this user's rows. Null (the
+  /// default, for single-account tests) returns every row.
+  String? signedInAs;
+
+  /// Ids the server refuses whoever sends them (a policy that re-keying
+  /// cannot satisfy).
+  final refuseIds = <String>{};
+
+  /// When true every upsert is refused, whatever its id.
+  bool refuseAll = false;
 
   /// Called before each upsert is applied (to simulate another device
   /// writing in between).
@@ -58,6 +71,14 @@ class FakeSyncRemote implements SyncRemote {
     final store = rows(table);
     final key = naturalKeys[table];
     // Validate the whole batch first: Postgres rolls it back on a clash.
+    for (final r in incoming) {
+      final old = store[r['id']];
+      if (refuseAll ||
+          refuseIds.contains(r['id']) ||
+          (old != null && old['user_id'] != r['user_id'])) {
+        throw SyncForbiddenException(table);
+      }
+    }
     if (key != null) {
       for (final r in incoming) {
         final clash = store.values.any((s) =>
@@ -96,6 +117,7 @@ class FakeSyncRemote implements SyncRemote {
     if (offline) throw const SyncNetworkException('offline');
     pulls.add((table: table, since: since, afterId: afterId));
     final all = rows(table).values.where((r) {
+      if (signedInAs != null && r['user_id'] != signedInAs) return false;
       if (since == null) return true;
       final at = _t(r['server_updated_at']);
       if (at.isAfter(since)) return true;

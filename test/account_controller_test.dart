@@ -118,6 +118,26 @@ void main() {
     expect((await db.select(db.bookmarks).get()).single.id, 'r1');
   });
 
+  test('signing in on a device another account used says that its data '
+      'stays here and is not uploaded', () async {
+    await configure();
+    await DeviceSettingsRepository(db)
+        .write('sync.account.userId', 'user-carol');
+    await db.into(db.bookmarks).insert(BookmarksCompanion.insert(
+        id: 'c1', surahNumber: 1, ayahNumber: 1,
+        updatedAt: DateTime.utc(2026, 12, 1), deviceId: 'dev-a',
+        userId: const Value('user-carol')));
+    gateway.saved = const AccountUser(id: 'user-alice', email: 'a@x.test');
+    await start();
+    await settle();
+    expect(state().phase, AccountPhase.signedIn);
+    expect(state().notice, contains('another account'));
+    expect(state().notice, contains('not uploaded'));
+    expect(state().syncStatus, SyncStatus.idle);
+    expect(remote.rows('bookmarks'), isEmpty);
+    expect((await db.select(db.bookmarks).get()).single.userId, 'user-carol');
+  });
+
   test('sign out keeps local data and stops syncing', () async {
     await configure();
     gateway.saved = const AccountUser(id: 'user-alice', email: 'a@x.test');
