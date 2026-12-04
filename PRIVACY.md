@@ -57,8 +57,8 @@ described below. Four things can happen without a tap:
   when you closed the app was a streamed recitation, and the timings for that
   reciter and surah are not on your device yet (the first request failed, or
   the app was closed before it finished), the app asks `api.qurancdn.com`
-  for them when the Quran screen shows that surah. This happens before you
-  press play. Once the timings are stored it does not happen again;
+  for them when the Quran screen or the now-playing view is opened,
+  whichever surah the reader shows. This happens before you press play. Once the timings are stored it does not happen again;
 - the update check, on desktop, **only after you switch it on** under
   Settings, About, "Check for updates". It is off on a new install. When on,
   the app asks GitHub at most once a day whether a newer version is out.
