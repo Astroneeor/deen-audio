@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../models/track.dart';
 import 'audio_player_service.dart';
-import 'queue_manager.dart';
 
 /// The sleep timer: off, counting down to [endsAt], or waiting for the end
 /// of the current track.
@@ -40,7 +40,7 @@ class SleepTimerController extends StateNotifier<SleepTimerState> {
 
   Timer? _timer;
   StreamSubscription<Object?>? _positionSub, _queueSub;
-  QueueState? _startQueue;
+  Track? _startTrack;
   Duration _lastPosition = Duration.zero;
   bool _fading = false;
 
@@ -54,15 +54,14 @@ class SleepTimerController extends StateNotifier<SleepTimerState> {
   /// Stops playback when the current track ends.
   void startEndOfTrack() {
     _reset();
-    final q = _audio.queueState;
-    if (q.currentTrack == null) return;
-    _startQueue = q;
+    final track = _audio.queueState.currentTrack;
+    if (track == null) return;
+    _startTrack = track;
     state = const SleepTimerState(endOfTrack: true);
+    // The track, not its index: shuffling moves the playing track to
+    // another index without ending it.
     _queueSub = _audio.queueStateStream.listen((s) {
-      final moved =
-          !identical(s.currentTrack, _startQueue?.currentTrack) ||
-          s.currentIndex != _startQueue?.currentIndex;
-      if (moved) _finish();
+      if (!identical(s.currentTrack, _startTrack)) _finish();
     });
     _positionSub = _audio.positionStream.listen(_onTrackPosition);
   }
@@ -129,7 +128,7 @@ class SleepTimerController extends StateNotifier<SleepTimerState> {
     _positionSub?.cancel();
     _queueSub?.cancel();
     _positionSub = _queueSub = null;
-    _startQueue = null;
+    _startTrack = null;
     _lastPosition = Duration.zero;
     _fading = false;
     if (restoreVolume && _applied != 1) {
