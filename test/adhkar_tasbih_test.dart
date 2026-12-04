@@ -1,15 +1,24 @@
 import 'package:deen_audio/features/adhkar/ui/tasbih_counter.dart';
+import 'package:deen_audio/shared/widgets/playback_shortcut_scope.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+/// Global playback shortcuts that fired while the counter was open.
+final _playback = <PlaybackShortcut>[];
+
 Future<void> _open(WidgetTester tester) async {
+  _playback.clear();
   await tester.pumpWidget(
     MaterialApp(
-      home: Scaffold(
-        body: Builder(
-          builder: (context) => TextButton(
-            onPressed: () => showTasbihCounter(context),
-            child: const Text('open'),
+      home: PlaybackShortcutScope(
+        onShortcut: _playback.add,
+        child: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showTasbihCounter(context),
+              child: const Text('open'),
+            ),
           ),
         ),
       ),
@@ -94,5 +103,72 @@ void main() {
     await tester.tap(find.byIcon(Icons.close));
     await tester.pumpAndSettle();
     expect(find.text('Reset'), findsNothing);
+  });
+
+  testWidgets('Esc closes the counter', (tester) async {
+    await _open(tester);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.text('Reset'), findsNothing);
+  });
+
+  testWidgets('Space and Enter count, without toggling playback; a held key '
+      'counts once', (tester) async {
+    await _open(tester);
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.sendKeyEvent(LogicalKeyboardKey.numpadEnter);
+    await tester.pumpAndSettle();
+    expect(find.text('3'), findsOneWidget);
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.space);
+    await tester.sendKeyRepeatEvent(LogicalKeyboardKey.space);
+    await tester.sendKeyRepeatEvent(LogicalKeyboardKey.space);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.space);
+    await tester.pumpAndSettle();
+    expect(find.text('4'), findsOneWidget);
+    expect(_playback, isEmpty);
+  });
+
+  testWidgets('the keyboard stops at the target like a tap does', (
+    tester,
+  ) async {
+    await _open(tester);
+    for (var i = 0; i < 40; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('33'), findsNWidgets(2)); // the count and its chip
+    expect(find.textContaining('Complete'), findsOneWidget);
+  });
+
+  testWidgets('a focused control keeps Space for itself: Tab to a target, '
+      'Space chooses it', (tester) async {
+    await _open(tester);
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.pumpAndSettle();
+    expect(find.text('1'), findsOneWidget);
+
+    // Close, 33, 99.
+    for (var i = 0; i < 3; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    }
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.pumpAndSettle();
+    expect(find.text('0'), findsOneWidget, reason: 'a new target restarts');
+    expect(
+      tester.getSemantics(find.text('99')),
+      isSemantics(isButton: true, isSelected: true),
+    );
+  });
+
+  testWidgets('the close button and the targets say what they do', (
+    tester,
+  ) async {
+    await _open(tester);
+    expect(find.byTooltip('Close (Esc)'), findsOneWidget);
+    expect(find.byTooltip('Count to 33'), findsOneWidget);
+    expect(find.byTooltip('Count without a limit'), findsOneWidget);
+    expect(find.textContaining('Space'), findsOneWidget);
   });
 }
