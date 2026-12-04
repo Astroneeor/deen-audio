@@ -5,8 +5,9 @@ import 'package:drift/native.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
-/// File name of the database inside the app-support directory.
-const databaseFileName = 'deen_audio.sqlite';
+import 'database_name.dart';
+
+export 'database_name.dart' show databaseFileName;
 
 /// Opens `deen_audio.sqlite` in the app-support directory on a background
 /// isolate, so queries never block the UI thread.
@@ -15,8 +16,8 @@ const databaseFileName = 'deen_audio.sqlite';
 /// prebuilt SQLite library into every desktop build (Linux, Windows, macOS);
 /// package:sqlite3 loads it from there automatically.
 ///
-/// This is the single connection factory: a web implementation would be added
-/// beside it (conditional import), not in callers.
+/// The web build opens the database through web_connection.dart instead;
+/// lib/core/platform/ picks one of the two with a conditional import.
 QueryExecutor openNativeConnection() {
   return LazyDatabase(() async {
     final dir = await getApplicationSupportDirectory();

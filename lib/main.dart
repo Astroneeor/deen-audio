@@ -3,25 +3,28 @@ import 'dart:async';
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 
 import 'app/app.dart';
 import 'app/startup_error_app.dart';
 import 'app/startup_state.dart';
-import 'core/audio/audio_handler.dart';
+// initAudioBackend comes from the platform seam below (it has no desktop
+// audio backend to register in a browser).
+import 'core/audio/audio_handler.dart' hide initAudioBackend;
 import 'core/audio/audio_player_service.dart';
 import 'core/audio/playback_persistence.dart';
 import 'core/audio/playback_store.dart';
 import 'core/database/app_database.dart';
-import 'core/database/connection/native_connection.dart';
 import 'core/database/device_settings_repository.dart';
 import 'core/database/legacy_cleanup.dart';
 import 'core/desktop/desktop_providers.dart';
 import 'core/desktop/desktop_startup.dart';
 import 'core/database/settings_repository.dart';
 import 'core/providers/foundation_providers.dart';
-import 'core/storage/io_file_store.dart';
+import 'core/platform/platform_capabilities.dart';
+import 'core/platform/platform_io.dart'
+    if (dart.library.js_interop) 'core/platform/platform_web.dart';
+import 'core/platform/web_host.dart';
+import 'core/storage/file_store.dart';
 import 'core/sync/auth_session.dart';
 import 'core/sync/sync_stamper.dart';
 
@@ -49,15 +52,15 @@ Future<void> main() async {
     ),
   );
 
-  // 2. Register the just_audio backend for Linux/Windows (libmpv). Must
-  //    happen before the handler creates its player.
+  // 2. Register the just_audio backend for Linux/Windows (libmpv; nothing to
+  //    do in a browser). Must happen before the handler creates its player.
   initAudioBackend();
 
   // 3. Build the audio handler now and put the saved volume, speed,
   //    shuffle, repeat and last session on it, so the first frame already
   //    shows them (the session's file opens in the background, paused).
   final audioHandler = DeenAudioHandler();
-  await _restorePlayback(audioHandler, foundation.playback);
+  await _restorePlayback(audioHandler, foundation.playback, foundation.files);
 
   // 4. Put the window back where it was and read the sidebar / tray
   //    preferences, before the first frame (the window is shown on it).
@@ -71,6 +74,8 @@ Future<void> main() async {
         authSessionProvider.overrideWithValue(foundation.session),
         fileStoreProvider.overrideWithValue(foundation.files),
         desktopStartupProvider.overrideWithValue(desktop),
+        databaseStorageProvider.overrideWithValue(foundation.storage),
+        webHostProvider.overrideWithValue(platformWebHost()),
         ...foundation.startup.overrides(),
       ],
       child: const DeenAudioApp(),
@@ -87,20 +92,22 @@ Future<void> main() async {
 typedef _Foundation = ({
   AppDatabase db,
   AccountAuthSession session,
-  IoFileStore files,
+  FileStore files,
+  DatabaseStorage? storage,
   StartupState startup,
   PlaybackStore playback,
 });
 
 /// Opens the database, reads (or creates) this installation's device id,
-/// roots the file store in the app-support directory and reads the saved
-/// appearance settings (theme, Quran font size) for the first frame.
+/// opens the file store (the app-support directory; browser storage on web)
+/// and reads the saved appearance settings (theme, Quran font size) for the
+/// first frame.
 Future<_Foundation> _openFoundation() async {
-  final db = AppDatabase(openNativeConnection());
+  final db = AppDatabase(openPlatformConnection());
   try {
     // The connection is lazy: this first query is what opens the file.
     final deviceId = await DeviceSettingsRepository(db).deviceId();
-    final files = IoFileStore(await getApplicationSupportDirectory());
+    final files = await openPlatformFileStore();
     final session = LocalAuthSession(deviceId: deviceId);
     final settings = SettingsRepository(db, SyncStamper(session: session));
     return (
@@ -108,6 +115,7 @@ Future<_Foundation> _openFoundation() async {
       // Signed out until the account controller restores a saved session.
       session: AccountAuthSession(deviceId: deviceId),
       files: files,
+      storage: await platformDatabaseStorage(),
       startup: await StartupState.read(settings),
       playback: PlaybackStore(settings, DeviceSettingsRepository(db)),
     );
@@ -119,11 +127,10 @@ Future<_Foundation> _openFoundation() async {
 }
 
 /// Full path of the database file, or null if the app-support directory
-/// cannot be resolved either.
+/// cannot be resolved either (and on web, where there is no file).
 Future<String?> _databasePath() async {
   try {
-    final dir = await getApplicationSupportDirectory();
-    return p.join(dir.path, databaseFileName);
+    return await platformDatabasePath();
   } catch (_) {
     return null;
   }
@@ -134,8 +141,13 @@ Future<String?> _databasePath() async {
 Future<void> _restorePlayback(
   DeenAudioHandler handler,
   PlaybackStore store,
+  FileStore files,
 ) async {
-  final persistence = PlaybackPersistence(handler, store);
+  final persistence = PlaybackPersistence(
+    handler,
+    store,
+    fileExists: files.existsAt,
+  );
   try {
     await persistence.applyPrefs();
     final session = await persistence.loadSession();

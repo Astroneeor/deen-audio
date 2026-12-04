@@ -1,6 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-import '../core/database/connection/native_connection.dart';
+import '../core/database/connection/database_name.dart';
 import '../core/theme/app_theme.dart';
 import '../core/theme/sakina_tokens.dart';
 
@@ -18,7 +19,9 @@ class StartupErrorApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final where =
         databasePath ??
-        '$databaseFileName in the app-support folder for Deen Audio';
+        (kIsWeb
+            ? "in this browser's storage for this site"
+            : '$databaseFileName in the app-support folder for Deen Audio');
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Deen Audio',
@@ -55,14 +58,21 @@ class StartupErrorApp extends StatelessWidget {
                       style: TextStyle(
                         color: context.sk.textMuted,
                         fontSize: 13,
-                        fontFamily: 'monospace',
+                        // A bundled family: a generic name such as
+                        // 'monospace' is not one, and on web an unknown
+                        // family is fetched from a font CDN.
+                        fontFamily: SakinaType.text,
                       ),
                     ),
                     const SizedBox(height: 16),
                     SelectableText(
-                      'The database is $where. Check that this folder exists '
-                      'and is writable, and that the disk is not full, then '
-                      'restart the app.',
+                      kIsWeb
+                          ? 'The database is $where. Check that the browser '
+                                'is not in a private window and that site '
+                                'storage is allowed, then reload the page.'
+                          : 'The database is $where. Check that this folder '
+                                'exists and is writable, and that the disk is '
+                                'not full, then restart the app.',
                       style: TextStyle(color: context.sk.textMuted),
                     ),
                   ],
