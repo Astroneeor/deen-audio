@@ -1,0 +1,46 @@
+# Checks that the web app still builds: the service-worker tests
+# (tool/sw_test.mjs) and a compile of the whole app for the browser
+# (`tool/build_web.sh --check`). Nothing here deploys or can be made to.
+#
+# - pull requests: runs by itself.
+# - another workflow can run the same check with
+#   `uses: ./.github/workflows/web-check.yml` (web.yml does, on pushes to
+#   main while deploying is switched off).
+#
+# Publishing the site is .github/workflows/web.yml.
+name: web check
+
+on:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  # github.workflow is the calling workflow's name in a called run, so a
+  # called check never shares a group with a pull-request check, nor with the
+  # deploy (group "web-deploy").
+  group: web-check-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  FLUTTER_VERSION: "3.41.2"
+
+jobs:
+  check:
+    name: Web build compiles
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Service worker tests
+        run: node tool/sw_test.mjs
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - name: Compile for the web
+        run: tool/build_web.sh --check

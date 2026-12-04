@@ -21,7 +21,10 @@
 #      the site itself, not a CDN).
 #   4. Removes what the web app never loads and pins the renderer folder and
 #      main script to this build.
-#   5. Writes build/web/sw.js with the precache list (tool/web_precache.py).
+#   5. Writes build/web/sw.js with the precache list and stamps the build id
+#      into index.html (tool/web_precache.py).
+#   6. Checks the result: a real precache list, a build id, renderer and
+#      fonts served from the site itself.
 #
 # Needs: flutter, dart, curl, sha256sum, python3.
 set -euo pipefail
@@ -138,5 +141,23 @@ grep -q "main.dart.js?v=$main_hash" "$out/flutter_bootstrap.js" ||
 
 # ── 5. Service worker precache list ──────────────────────────────────────────
 python3 tool/web_precache.py "$out"
+
+# ── 6. Check the result ──────────────────────────────────────────────────────
+# A build that fails any of these would deploy an app that cannot start, does
+# not work offline, or fetches its renderer or fonts from another site.
+check_failed() { echo "error: $1" >&2; exit 1; }
+for f in index.html main.dart.js sqlite3.wasm drift_worker.js sw.js; do
+  test -s "$out/$f" || check_failed "$out/$f is missing or empty"
+done
+if grep -q -e '@@PRECACHE@@' -e '@@BUILD_ID@@' "$out/sw.js"; then
+  check_failed "$out/sw.js still has the empty development precache list"
+fi
+grep -q '<meta name="deen-build" content="[0-9a-f]\{12\}">' "$out/index.html" ||
+  check_failed "$out/index.html carries no build id"
+if grep -q '@@CANVASKIT@@' "$out/flutter_bootstrap.js"; then
+  check_failed "the renderer folder is not pinned in flutter_bootstrap.js"
+fi
+grep -q "fontFallbackBaseUrl: 'fallback-fonts/'" "$out/flutter_bootstrap.js" ||
+  check_failed "flutter_bootstrap.js does not point font lookups at fallback-fonts/"
 
 echo "Built $out for base href $BASE_HREF"
