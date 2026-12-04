@@ -46,7 +46,7 @@ Future<ProviderContainer> _pump(
       readingTrackerProvider.overrideWithValue(
         ReadingSessionTracker(
           sink: NoReadingSink(),
-          now: DateTime.now,
+          now: () => DateTime.utc(2026, 3, 10, 12),
           newId: () => 'id',
           startTicker: false,
         ),

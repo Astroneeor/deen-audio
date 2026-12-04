@@ -81,7 +81,7 @@ void main() {
   });
 
   test('the bell cycle is saved as a synced setting', () async {
-    final c = container(DateTime.now);
+    final c = container(() => asr);
     final n = c.read(prayerAlertSettingsProvider.notifier);
     await n.loaded;
     await n.cycle(Prayer.fajr);
@@ -94,7 +94,7 @@ void main() {
   });
 
   test('a picked athan file is stored on this device only', () async {
-    final c = container(DateTime.now);
+    final c = container(() => asr);
     await c.read(customAthanFileProvider.notifier).set('/x/athan.mp3');
     expect(device.values[customAthanFileKey], '/x/athan.mp3');
     expect(settings.values.containsKey(customAthanFileKey), isFalse);

@@ -31,6 +31,7 @@ import 'package:deen_audio/features/library/data/library_scanner.dart';
 import 'package:deen_audio/features/library/providers/library_providers.dart';
 import 'package:deen_audio/features/playlists/providers/playlist_providers.dart';
 import 'package:deen_audio/features/prayer/data/alert_sounds.dart';
+import 'package:deen_audio/features/prayer/data/prayer_schedule.dart';
 import 'package:deen_audio/features/prayer/data/prayer_alert_settings.dart';
 import 'package:deen_audio/features/prayer/providers/athan_providers.dart';
 import 'package:deen_audio/features/prayer/providers/athan_settings_providers.dart';
@@ -217,6 +218,28 @@ List<Ayah> _ayahs() => [
 ];
 
 final _clock = DateTime(2026, 11, 13, 16, 17);
+
+/// Calgary's prayer times on the harness's day, as wall-clock times. The
+/// real calculation gives instants, which a machine in another time zone
+/// shows shifted by hours (other strings, another "next" prayer): CI in UTC
+/// and a desk in Canada would render different frames. These read the same
+/// everywhere.
+DateTime _wall(int h, int m) => DateTime(_clock.year, _clock.month, 13, h, m);
+final _schedule = PrayerSchedule(
+  date: DateTime(_clock.year, _clock.month, 13),
+  today: DayPrayerTimes(
+    fajr: _wall(6, 14),
+    sunrise: _wall(7, 50),
+    dhuhr: _wall(12, 22),
+    asr: _wall(14, 26),
+    maghrib: _wall(16, 51),
+    isha: _wall(18, 27),
+  ),
+  current: Prayer.asr,
+  next: Prayer.maghrib,
+  nextTime: _wall(16, 51),
+  validUntil: _wall(16, 51),
+);
 
 Playlist _playlist(String id, String name, List<int> tracks) => Playlist()
   ..id = id
@@ -430,6 +453,9 @@ List<Override> renderOverrides({
   ...contentRenderOverrides(empty: empty),
   clockProvider.overrideWithValue(() => _clock),
   locationSettingsProvider.overrideWith((ref) => _Loc()),
+  prayerScheduleProvider.overrideWith(
+    (ref) => ref.watch(locationSettingsProvider).hasLocation ? _schedule : null,
+  ),
   updateCheckerProvider.overrideWithValue(null),
   catalogProvider.overrideWith((ref) async => fixtureCatalog),
   downloadItemsProvider.overrideWith(
@@ -536,9 +562,7 @@ Future<void> captureFrame(
     // DESIGN_RENDER_DIR sends the frames elsewhere, to look at a change
     // without rewriting the checked-in ones.
     final dir = Platform.environment['DESIGN_RENDER_DIR'] ?? 'docs/design';
-    File(
-      '$dir/$name-$theme.png',
-    ).writeAsBytesSync(bytes!.buffer.asUint8List());
+    File('$dir/$name-$theme.png').writeAsBytesSync(bytes!.buffer.asUint8List());
   });
 }
 
