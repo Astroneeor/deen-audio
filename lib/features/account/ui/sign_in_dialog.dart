@@ -60,8 +60,8 @@ class _SignInDialogState extends ConsumerState<SignInDialog> {
           children: [
             Text(
               codeStep
-                  ? 'We emailed a 6-digit code to ${s.email}. It expires in '
-                      'about an hour.'
+                  ? 'We emailed a sign-in code to ${s.email}. Enter it '
+                      'soon: it expires after a few minutes.'
                   : 'We will email you a one-time code. No password needed; '
                       'a new account is made the first time.',
               style: TextStyle(color: context.sk.textMuted, fontSize: 13),

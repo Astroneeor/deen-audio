@@ -77,6 +77,60 @@ void main() {
     expect(state().serverUrl, 'https://sync.example.test');
   });
 
+  test('an unencrypted address is refused before the server is contacted',
+      () async {
+    await start();
+    final ctrl = container.read(accountControllerProvider.notifier);
+    gateway.serverOk = false; // would say "Could not reach" if it were asked
+
+    await ctrl.saveServer('http://sync.example.test', 'anon');
+    expect(state().phase, AccountPhase.noServer);
+    expect(state().error, contains('https://'));
+
+    await ctrl.saveServer('http://192.168.1.5:8000', 'anon');
+    expect(state().phase, AccountPhase.noServer);
+    expect(state().error, contains('own network'));
+
+    gateway.serverOk = true;
+    await ctrl.saveServer('http://192.168.1.5:8000', 'anon',
+        lanConfirmed: true);
+    expect(state().phase, AccountPhase.signedOut);
+    expect(state().serverUrl, 'http://192.168.1.5:8000');
+
+    await ctrl.saveServer('http://127.0.0.1:54380', 'anon');
+    expect(state().serverUrl, 'http://127.0.0.1:54380');
+  });
+
+  test('a saved http address is not used on start unless it was confirmed',
+      () async {
+    final device = DeviceSettingsRepository(db);
+    await device.write(SyncServerConfig.urlKey, 'http://192.168.1.5:8000');
+    await device.write(SyncServerConfig.anonKeyKey, 'anon');
+    gateway.saved = const AccountUser(id: 'u1', email: 'me@example.test');
+    await start();
+    expect(state().phase, AccountPhase.noServer);
+    expect(state().notice, contains('not encrypted'));
+    expect(session.userId, isNull, reason: 'no session was restored');
+    container.dispose();
+
+    // Confirmed, but for another address: still not used.
+    await device.write(
+        SyncServerConfig.lanConfirmedKey, 'http://192.168.1.6:8000');
+    await start();
+    expect(state().phase, AccountPhase.noServer);
+    container.dispose();
+
+    // Confirmed for exactly this address: used.
+    await device.write(
+        SyncServerConfig.lanConfirmedKey, 'http://192.168.1.5:8000');
+    remote = FakeSyncRemote();
+    gateway = FakeAccountGateway(
+        saved: const AccountUser(id: 'u1', email: 'me@example.test'));
+    await start();
+    await settle();
+    expect(state().phase, AccountPhase.signedIn);
+  });
+
   test('email code sign-in claims local rows and syncs them', () async {
     await configure();
     await db.into(db.bookmarks).insert(BookmarksCompanion.insert(

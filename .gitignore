@@ -52,6 +52,13 @@ gitkey*
 *.pem
 id_rsa*
 id_ed25519*
+*.key
+*.p12
+*.jks
+# Environment files hold passwords and API keys (server/.env, a local .env)
+.env
+.env.*
+!.env.example
 .claude/worktrees/
 
 # Third-party design references: local only, not ours to publish

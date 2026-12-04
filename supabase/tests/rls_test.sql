@@ -6,7 +6,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(30);
+select plan(38);
 
 -- Fixture users (same ids as seed.sql).
 insert into auth.users (id, email, aud, role, created_at, updated_at) values
@@ -205,6 +205,53 @@ select throws_ok($$ select * from hadith_bookmarks $$, '42501', null,
   'anon cannot read hadith bookmarks');
 select throws_ok($$ select public.delete_my_account() $$, '42501', null,
   'anon cannot call delete_my_account');
+
+-- ── Sign-up allow-list and row caps ─────────────────────────────────────────
+select throws_ok($$ select * from signup_allowlist $$, '42501', null,
+  'anon cannot read the sign-up allow-list');
+select throws_ok(
+  $$ select public.hook_signup_allowlist('{"user":{"email":"a@b.test"}}') $$,
+  '42501', null, 'anon cannot call the sign-up hook');
+
+select pg_temp.as_admin();
+insert into signup_allowlist (entry) values
+  ('carol@example.test'), ('@family.test');
+select is(
+  public.hook_signup_allowlist('{"user":{"email":"Carol@Example.test"}}'),
+  '{}'::jsonb, 'a listed address may sign up, whatever its letter case');
+select is(
+  public.hook_signup_allowlist('{"user":{"email":"anyone@family.test"}}'),
+  '{}'::jsonb, 'a listed domain may sign up');
+select is(
+  public.hook_signup_allowlist('{"user":{"email":"eve@example.test"}}')
+    #>> '{error,http_code}', '403', 'an unlisted address is refused');
+select is(
+  public.hook_signup_allowlist('{"user":{}}') #>> '{error,http_code}',
+  '403', 'a sign-up without an email is refused');
+
+-- A small cap for the test; the real ones are in the migration.
+drop trigger playlists_row_cap on playlists;
+create trigger playlists_row_cap after insert on playlists
+  referencing new table as new_rows
+  for each statement execute function public.sync_row_cap('2');
+select pg_temp.as_user('00000000-0000-4000-8000-000000000b0b');
+insert into playlists (id, device_id, updated_at, name, created_at) values
+  ('30000000-0000-4000-8000-0000000000c1',
+   'd0000000-0000-4000-8000-00000000000b', '2026-12-01T10:00:00Z', 'one', now()),
+  ('30000000-0000-4000-8000-0000000000c2',
+   'd0000000-0000-4000-8000-00000000000b', '2026-12-01T10:00:00Z', 'two', now());
+select throws_ok($$
+  insert into playlists (id, device_id, updated_at, name, created_at) values
+    ('30000000-0000-4000-8000-0000000000c3',
+     'd0000000-0000-4000-8000-00000000000b', '2026-12-01T10:00:00Z', 'three', now())
+$$, '54000', null, 'an account cannot go over a table''s row cap');
+select lives_ok($$
+  insert into playlists (id, device_id, updated_at, name, created_at) values
+    ('30000000-0000-4000-8000-0000000000c1',
+     'd0000000-0000-4000-8000-00000000000b', '2026-12-02T10:00:00Z', 'renamed', now())
+  on conflict (id) do update set name = excluded.name,
+    updated_at = excluded.updated_at
+$$, 'an upsert of an existing row still works at the cap');
 
 -- ── Account deletion ────────────────────────────────────────────────────────
 select pg_temp.as_user('00000000-0000-4000-8000-00000000a11c');

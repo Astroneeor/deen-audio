@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/sakina_tokens.dart';
 import '../data/account_state.dart';
+import '../data/server_url_policy.dart';
 import '../providers/account_providers.dart';
 import 'account_dialogs.dart';
 
@@ -24,6 +25,7 @@ class _ServerDialogState extends ConsumerState<ServerDialog> {
   late final TextEditingController _url;
   final _key = TextEditingController();
   bool _submitted = false;
+  bool _lanConfirmed = false;
 
   @override
   void initState() {
@@ -43,12 +45,17 @@ class _ServerDialogState extends ConsumerState<ServerDialog> {
   Future<void> _save() async {
     setState(() => _submitted = true);
     final ctrl = ref.read(accountControllerProvider.notifier);
-    await ctrl.saveServer(_url.text, _key.text);
+    await ctrl.saveServer(_url.text, _key.text,
+        lanConfirmed: _lanConfirmed && _isLanHttp);
     if (!mounted) return;
     if (ref.read(accountControllerProvider).error == null) {
       Navigator.pop(context);
     }
   }
+
+  /// The typed address is plain http to a private-network address.
+  bool get _isLanHttp =>
+      classifyServerUrl(_url.text) == ServerTransport.ownNetwork;
 
   @override
   Widget build(BuildContext context) {
@@ -76,7 +83,24 @@ class _ServerDialogState extends ConsumerState<ServerDialog> {
                 labelText: 'Server address',
                 hintText: 'https://sync.example.org',
               ),
+              // The confirmation is for one address: typing another asks again.
+              onChanged: (_) => setState(() => _lanConfirmed = false),
             ),
+            if (_isLanHttp)
+              CheckboxListTile(
+                key: const ValueKey('lan-confirm'),
+                value: _lanConfirmed,
+                onChanged: (v) => setState(() => _lanConfirmed = v ?? false),
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                title: Text(
+                  'This server is on my own network. The connection is not '
+                  'encrypted (http): anyone on this network could read my '
+                  'sign-in code and synced data.',
+                  style: TextStyle(color: context.sk.brassText, fontSize: 12),
+                ),
+              ),
             const SizedBox(height: 12),
             TextField(
               controller: _key,

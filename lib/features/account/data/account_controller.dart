@@ -61,20 +61,19 @@ class AccountController extends StateNotifier<AccountState> {
   /// Completes once the saved server and session have been read.
   late final Future<void> loaded;
 
-  Future<SyncServerConfig> _config() async {
-    final url = await _device.read(SyncServerConfig.urlKey);
-    final key = await _device.read(SyncServerConfig.anonKeyKey);
-    const d = SyncServerConfig.defaults;
-    return SyncServerConfig(
-      url: url == null || url.isEmpty ? d.url : url,
-      anonKey: key == null || key.isEmpty ? d.anonKey : key,
-    );
-  }
-
   Future<void> _load() async {
-    final config = await _config();
+    final config = await SyncServerConfig.load(_device);
     if (!config.isConfigured) {
       state = state.copyWith(phase: AccountPhase.noServer, serverUrl: '');
+      return;
+    }
+    // Never talk to a saved or built-in address that is not protected.
+    if (await config.transportProblem(_device) != null) {
+      state = state.copyWith(
+          phase: AccountPhase.noServer,
+          serverUrl: config.url,
+          notice: () => 'Sync is off: the saved server address is not '
+              'encrypted (http). Set up the server again to go on.');
       return;
     }
     await _connect(config);
@@ -174,9 +173,13 @@ class AccountController extends StateNotifier<AccountState> {
   // ── Actions (called by the Account tile) ───────────────────────────────────
 
   /// Checks [url] + [anonKey] against the server, then saves them. Signs out
-  /// of the previous server first.
-  Future<void> saveServer(String url, String anonKey) => _busy(() async {
-        final problem = SyncServerConfig.validateUrl(url);
+  /// of the previous server first. [lanConfirmed]: the user said an http://
+  /// private-network address is a server on their own network.
+  Future<void> saveServer(String url, String anonKey,
+          {bool lanConfirmed = false}) =>
+      _busy(() async {
+        final problem =
+            SyncServerConfig.validateUrl(url, lanConfirmed: lanConfirmed);
         if (problem != null) throw AccountException(problem);
         if (anonKey.trim().isEmpty) {
           throw const AccountException('Paste the anon key of your server.');
@@ -192,6 +195,8 @@ class AccountController extends StateNotifier<AccountState> {
         if (state.phase == AccountPhase.signedIn) await _endSession(null);
         await _device.write(SyncServerConfig.urlKey, config.url);
         await _device.write(SyncServerConfig.anonKeyKey, config.anonKey);
+        await _device.write(
+            SyncServerConfig.lanConfirmedKey, lanConfirmed ? config.url : '');
         await _connect(config);
         state = state.copyWith(phase: AccountPhase.signedOut);
       });

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:qf_proxy/config.dart';
+import 'package:qf_proxy/limits.dart';
 import 'package:qf_proxy/qf_proxy.dart';
 
 /// Serves the proxy on PORT (default 8080). Configuration: README.md.
@@ -18,10 +19,12 @@ Future<void> main() async {
 
   await for (final req in server) {
     try {
-      // Behind a reverse proxy the client address is in X-Forwarded-For.
-      final forwarded = req.headers.value('x-forwarded-for');
-      final client = forwarded?.split(',').first.trim() ??
-          req.connectionInfo?.remoteAddress.address;
+      // X-Forwarded-For is believed only as far as TRUSTED_PROXY_HOPS says.
+      final client = clientIdentity(
+        remoteAddress: req.connectionInfo?.remoteAddress.address,
+        forwardedFor: req.headers['x-forwarded-for']?.join(','),
+        trustedHops: config.trustedProxyHops,
+      );
       final res = await proxy.handle(req.method, req.uri, client: client);
       req.response.statusCode = res.status;
       res.headers.forEach(req.response.headers.set);

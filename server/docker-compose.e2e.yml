@@ -5,10 +5,17 @@ services:
   mailpit:
     image: axllent/mailpit:v1.21
     ports:
-      - 127.0.0.1:54381:8025
+      - 127.0.0.1:${MAILPIT_PORT:-54381}:8025
   auth:
     environment:
       GOTRUE_SMTP_HOST: mailpit
       GOTRUE_SMTP_PORT: "1025"
       GOTRUE_SMTP_USER: ""
       GOTRUE_SMTP_PASS: ""
+      GOTRUE_RATE_LIMIT_EMAIL_SENT: 3600
+  # Repeated test runs ask for many code emails from one address; the code
+  # guessing limits stay as in production (e2e-rate-limit.sh checks them).
+  kong:
+    environment:
+      AUTH_OTP_PER_MINUTE: ${E2E_AUTH_OTP_PER_MINUTE:-600}
+      AUTH_OTP_PER_HOUR: ${E2E_AUTH_OTP_PER_HOUR:-6000}

@@ -71,7 +71,7 @@ Future<String> _latestCode(String email) async {
       final id = msgs.first['ID'];
       final msg = await http.get(Uri.parse('$_mailpit/api/v1/message/$id'));
       final text = jsonDecode(msg.body)['Text'] as String;
-      return RegExp(r'\b(\d{6})\b').firstMatch(text)!.group(1)!;
+      return RegExp(r'\b(\d{6,10})\b').firstMatch(text)!.group(1)!;
     }
     await Future<void>.delayed(const Duration(milliseconds: 300));
   }

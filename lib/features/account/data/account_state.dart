@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../core/database/device_settings_repository.dart';
 import '../../../core/sync/sync_service.dart';
+import 'server_url_policy.dart';
 
 /// Where the account flow is.
 /// * loading: reading the saved server and session.
@@ -78,20 +80,37 @@ class SyncServerConfig {
   static const urlKey = 'sync.server.url';
   static const anonKeyKey = 'sync.server.anonKey';
 
+  /// Holds the http:// private-network address the user confirmed as a
+  /// server on their own network; the confirmation is for that address only.
+  static const lanConfirmedKey = 'sync.server.lanConfirmed';
+
   final String url;
   final String anonKey;
 
   bool get isConfigured => url.isNotEmpty && anonKey.isNotEmpty;
 
-  /// Null if [url] is a usable http(s) address, otherwise why not.
-  static String? validateUrl(String url) {
-    final uri = Uri.tryParse(url.trim());
-    if (uri == null || !uri.hasAuthority || !uri.isScheme('https') &&
-        !uri.isScheme('http')) {
-      return 'Enter the full address, for example https://sync.example.org';
-    }
-    return null;
+  /// The saved server (Settings), falling back to the build-time defaults.
+  static Future<SyncServerConfig> load(DeviceSettingsRepository device) async {
+    final url = await device.read(urlKey);
+    final key = await device.read(anonKeyKey);
+    return SyncServerConfig(
+      url: url == null || url.isEmpty ? defaults.url : url,
+      anonKey: key == null || key.isEmpty ? defaults.anonKey : key,
+    );
   }
+
+  /// Null if the app may connect to this server, otherwise why not. Checked
+  /// on every start as well as on save, so an address saved by an older
+  /// version (or built in) is held to the same rule.
+  Future<String?> transportProblem(DeviceSettingsRepository device) async =>
+      validateUrl(url,
+          lanConfirmed: await device.read(lanConfirmedKey) == url);
+
+  /// Null if [url] is an address the app may use, otherwise why not:
+  /// https, or http to this computer, or http to a private-network address
+  /// the user confirmed ([lanConfirmed]). See [classifyServerUrl].
+  static String? validateUrl(String url, {bool lanConfirmed = false}) =>
+      serverUrlProblem(url, lanConfirmed: lanConfirmed);
 
   /// [url] without trailing slashes.
   static String normalise(String url) =>
