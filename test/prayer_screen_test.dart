@@ -118,7 +118,11 @@ void main() {
     await _pump(tester,
         location: _makkah, now: today.dhuhr.add(const Duration(minutes: 10)));
 
-    expect(find.descendant(of: _row('Asr'), matching: find.text('Next')),
+    // "Next", or "Next · tomorrow" on a machine far enough west of Makkah
+    // that this Asr falls on its next calendar day.
+    expect(
+        find.descendant(
+            of: _row('Asr'), matching: find.textContaining('Next')),
         findsOneWidget);
     expect(find.textContaining('Next'), findsOneWidget);
   });
