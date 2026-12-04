@@ -23,7 +23,7 @@ Users should be able to open the app, press play, and enter a state of focus/rem
 
 ### What this app is NOT (yet):
 - A backend-dependent app
-- A mobile app
+- A native mobile app (phones use the installable web app, see below)
 - A social platform
 - A streaming service
 
@@ -43,6 +43,9 @@ Accounts + sync:   supabase_flutter → SELF-HOSTED Supabase on the owner's Cool
 Desktop shell:     window_manager, tray_manager
 Notifications:     flutter_local_notifications (athan)
 Routing:           go_router
+Web / phones:      Flutter web build as an installable PWA (owner approved 2026-12-04): drift on sqlite3.wasm,
+                   conditional imports in lib/core/platform/, compact layout under 600 px, streaming audio.
+                   Desktop-only plugins (window_manager, tray_manager, media_kit, file scan) are no-ops on web.
 UI:                Flutter Material 3 + custom theme
 ```
 
