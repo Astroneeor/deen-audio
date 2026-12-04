@@ -9,6 +9,7 @@ import 'package:deen_audio/features/prayer/data/athan_controller.dart';
 import 'package:deen_audio/features/prayer/data/prayer_alert_settings.dart';
 import 'package:deen_audio/features/prayer/providers/athan_providers.dart';
 import 'package:deen_audio/features/prayer/providers/athan_settings_providers.dart';
+import 'package:deen_audio/features/prayer/ui/alerts_need_app_note.dart';
 import 'package:deen_audio/features/prayer/ui/athan_settings_tiles.dart';
 import 'package:deen_audio/features/prayer/ui/athan_sound_tile.dart';
 import 'package:flutter/material.dart';
@@ -111,7 +112,11 @@ void main() {
       tester,
       capabilities: const PlatformCapabilities.web(keyboard: false),
     );
-    expect(find.textContaining('need Deen Audio open'), findsOneWidget);
+    expect(
+      find.textContaining('Alerts sound only while Deen Audio is open'),
+      findsOneWidget,
+    );
+    expect(find.text('No chime or athan during these hours'), findsOneWidget);
     expect(find.textContaining('tray'), findsNothing);
     expect(find.textContaining('computer'), findsNothing);
     expect(find.textContaining('when it wakes'), findsNothing);

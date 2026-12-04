@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/router.dart';
+import '../../../core/platform/platform_capabilities.dart';
 import '../../../core/theme/sakina_tokens.dart';
 import '../../../shared/layout/compact_layout.dart';
 import '../../settings/providers/settings_providers.dart';
@@ -35,7 +36,8 @@ class PrayerScreen extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // A phone has the title in its top bar.
-          if (!compact) Text('Prayer Times', style: context.display(SakinaType.xl)),
+          if (!compact)
+            Text('Prayer Times', style: context.display(SakinaType.xl)),
           if (hasLocation) PrayerPlaceLine(location: location),
           if (!compact || hasLocation) const SizedBox(height: 20),
 
@@ -60,6 +62,11 @@ class PrayerScreen extends ConsumerWidget {
               now: ref.watch(clockProvider),
               athanPlaying: athanPlaying,
               onStopAthan: () => ref.read(athanControllerProvider).stop(),
+              notifications: ref.watch(
+                platformCapabilitiesProvider.select(
+                  (c) => c.hasLocalNotifications,
+                ),
+              ),
             ),
             const SizedBox(height: SakinaShape.space4),
             PrayerTimesCard(

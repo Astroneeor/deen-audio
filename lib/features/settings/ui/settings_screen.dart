@@ -6,6 +6,7 @@ import '../../../core/platform/platform_capabilities.dart';
 import '../../../core/theme/sakina_tokens.dart';
 import '../../../shared/layout/compact_layout.dart';
 import '../../../shared/widgets/sakina_label.dart';
+import '../../prayer/ui/alerts_need_app_note.dart';
 import '../../prayer/ui/athan_settings_tiles.dart';
 import '../../prayer/ui/athan_sound_tile.dart';
 import '../../account/ui/account_tile.dart';
@@ -64,13 +65,18 @@ class SettingsScreen extends ConsumerWidget {
           // ── Prayer ──────────────────────────────────────────────────────────
           _section(context, 'Prayer Times', [const LocationTile()]),
           const SizedBox(height: 24),
-          _section(context, 'Athan & Reminders', [
-            const AlertsNeedAppNote(),
-            const AthanSoundTile(),
-            const PrayerReminderTile(),
-            const ResumeAfterAthanTile(),
-            const QuietHoursTile(),
-          ]),
+          // A reminder is a notification: a browser has none to offer.
+          _section(
+            context,
+            caps.hasLocalNotifications ? 'Athan & Reminders' : 'Athan & Alerts',
+            [
+              const AlertsNeedAppNote(),
+              const AthanSoundTile(),
+              if (caps.hasLocalNotifications) const PrayerReminderTile(),
+              const ResumeAfterAthanTile(),
+              const QuietHoursTile(),
+            ],
+          ),
           const SizedBox(height: 24),
 
           // ── Quran ───────────────────────────────────────────────────────────

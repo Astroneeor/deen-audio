@@ -70,6 +70,8 @@ class _Row extends StatelessWidget {
 }
 
 /// Settings tile: a reminder N minutes before each prayer that has an alert.
+/// The reminder is a notification: Settings leaves this tile out where
+/// there are none (a browser).
 class PrayerReminderTile extends ConsumerWidget {
   const PrayerReminderTile({super.key});
 
@@ -137,7 +139,8 @@ class ResumeAfterAthanTile extends ConsumerWidget {
   }
 }
 
-/// Settings tile: quiet hours, when alerts are notifications only.
+/// Settings tile: quiet hours, when alerts are notifications only (in a
+/// browser, where there are no notifications: when nothing sounds).
 class QuietHoursTile extends ConsumerWidget {
   const QuietHoursTile({super.key});
 
@@ -168,6 +171,9 @@ class QuietHoursTile extends ConsumerWidget {
       prayerAlertSettingsProvider.select((s) => s.quietHours),
     );
     final notifier = ref.read(prayerAlertSettingsProvider.notifier);
+    final notifies = ref.watch(
+      platformCapabilitiesProvider.select((c) => c.hasLocalNotifications),
+    );
     Widget time(bool start) => TextButton(
       onPressed: quiet.enabled
           ? () => _pick(context, ref, quiet, start: start)
@@ -183,7 +189,9 @@ class QuietHoursTile extends ConsumerWidget {
     return _Row(
       icon: Icons.do_not_disturb_on_outlined,
       label: 'Quiet hours',
-      hint: 'No chime, athan or reminders — prayer notifications only',
+      hint: notifies
+          ? 'No chime, athan or reminders — prayer notifications only'
+          : 'No chime or athan during these hours',
       // The switch drops under the times where one line is too narrow.
       trailing: Wrap(
         crossAxisAlignment: WrapCrossAlignment.center,
@@ -201,45 +209,6 @@ class QuietHoursTile extends ConsumerWidget {
             value: quiet.enabled,
             onChanged: (v) =>
                 notifier.setQuietHours(quiet.copyWith(enabled: v)),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Plain statement of when alerts can fire. In a browser there is no tray
-/// and no notification: the page has to be open.
-class AlertsNeedAppNote extends ConsumerWidget {
-  const AlertsNeedAppNote({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final sk = context.sk;
-    final caps = ref.watch(platformCapabilitiesProvider);
-    final desktop = caps.hasTray && caps.hasLocalNotifications;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(Icons.info_outline, color: sk.textMuted, size: 18),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              desktop
-                  ? 'Alerts need Deen Audio running — in a window or in the '
-                        'tray. Nothing sounds while the app is closed. If '
-                        'the computer was asleep at prayer time, a quiet '
-                        'notification appears when it wakes (within 30 '
-                        'minutes). Choose each prayer\'s alert with its '
-                        'bell on the Prayer screen.'
-                  : 'Alerts need Deen Audio open. Nothing sounds while it '
-                        'is closed or the device is asleep. Choose each '
-                        'prayer\'s alert with its bell on the Prayer '
-                        'screen.',
-              style: TextStyle(color: sk.textMuted, fontSize: 12),
-            ),
           ),
         ],
       ),

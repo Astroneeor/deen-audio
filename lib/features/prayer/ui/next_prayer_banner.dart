@@ -18,7 +18,12 @@ class NextPrayerBanner extends StatelessWidget {
     required this.now,
     required this.athanPlaying,
     required this.onStopAthan,
+    this.notifications = true,
   });
+
+  /// Whether this platform shows notifications; a browser does not, so
+  /// none is promised there.
+  final bool notifications;
 
   final String name;
   final DateTime time;
@@ -27,12 +32,16 @@ class NextPrayerBanner extends StatelessWidget {
   final bool athanPlaying;
   final VoidCallback onStopAthan;
 
-  String get _alertLine => switch (mode) {
-    AlertMode.off => 'No alert for $name',
-    AlertMode.silent => 'Notification at ${formatClock(time)}',
-    AlertMode.chime => 'Notification and chime at ${formatClock(time)}',
-    AlertMode.athan => 'Athan at ${formatClock(time)}',
-  };
+  String get _alertLine {
+    final at = 'at ${formatClock(time)}';
+    return switch (mode) {
+      AlertMode.silent when notifications => 'Notification $at',
+      AlertMode.off || AlertMode.silent => 'No alert for $name',
+      AlertMode.chime when notifications => 'Notification and chime $at',
+      AlertMode.chime => 'Chime $at',
+      AlertMode.athan => 'Athan $at',
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
