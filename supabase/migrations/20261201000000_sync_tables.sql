@@ -86,7 +86,9 @@ end;
 $$;
 
 -- ── Tables ──────────────────────────────────────────────────────────────────
--- Size checks keep a misbehaving client from filling the homelab disk.
+-- Size checks bound each row; the number of rows per account is capped in
+-- 20261204000000_signup_allowlist.sql. Together they keep a misbehaving
+-- client from filling the homelab disk.
 
 create table public.bookmarks (
   id uuid primary key,
