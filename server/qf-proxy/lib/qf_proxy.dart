@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import 'config.dart';
+import 'limits.dart';
 
 /// A response, independent of dart:io so the proxy is testable.
 class ProxyResponse {
@@ -30,7 +31,14 @@ class _Cached {
 class QfProxy {
   QfProxy(this.config, {http.Client? client, DateTime Function()? now})
       : _client = client ?? http.Client(),
-        _now = now ?? DateTime.now;
+        _now = now ?? DateTime.now {
+    _clients = ClientRateLimiter(
+      perMinute: config.rateLimitPerMinute,
+      maxClients: config.rateLimitMaxClients,
+      now: _now,
+    );
+    _upstream = MinuteBudget(config.upstreamPerMinute, _now);
+  }
 
   final ProxyConfig config;
   final http.Client _client;
@@ -40,7 +48,16 @@ class QfProxy {
   DateTime _tokenExpires = DateTime.fromMillisecondsSinceEpoch(0);
   Future<String>? _tokenRequest;
   final _cache = LinkedHashMap<String, _Cached>();
-  final _hits = <String, List<DateTime>>{};
+  int _cacheBytes = 0;
+  late final ClientRateLimiter _clients;
+  late final MinuteBudget _upstream;
+
+  /// Longest query string forwarded; longer ones are refused.
+  static const maxQueryLength = 1024;
+
+  /// Response bytes held by the cache, and clients the rate limit remembers.
+  int get cachedBytes => _cacheBytes;
+  int get trackedClients => _clients.trackedClients;
 
   static const _cors = {
     'access-control-allow-origin': '*',
@@ -55,16 +72,26 @@ class QfProxy {
       return ProxyResponse.json(405, {'error': 'method not allowed'});
     }
     if (!_allowed(uri.path)) return ProxyResponse.json(404, {'error': 'not found'});
-    if (client != null && _limited(client)) {
+    if (uri.query.length > maxQueryLength) {
+      return ProxyResponse.json(414, {'error': 'query too long'});
+    }
+    if (client != null && _clients.limited(client)) {
       return ProxyResponse.json(429, {'error': 'too many requests'})
         ..headers['retry-after'] = '60';
     }
 
-    final key = uri.hasQuery ? '${uri.path}?${uri.query}' : uri.path;
+    final key = _canonical(uri);
     final cached = _cache.remove(key);
-    if (cached != null && cached.expires.isAfter(_now())) {
-      _cache[key] = cached; // most recently used last
-      return _withHeaders(cached.response, 'HIT');
+    if (cached != null) {
+      if (cached.expires.isAfter(_now())) {
+        _cache[key] = cached; // most recently used last
+        return _withHeaders(cached.response, 'HIT');
+      }
+      _cacheBytes -= cached.response.body.length;
+    }
+    if (!_upstream.take()) {
+      return ProxyResponse.json(503, {'error': 'busy, try again shortly'})
+        ..headers['retry-after'] = '60';
     }
 
     try {
@@ -94,15 +121,14 @@ class QfProxy {
         .any((p) => rest == p || rest.startsWith(p.endsWith('/') ? p : '$p/'));
   }
 
-  bool _limited(String client) {
-    final limit = config.rateLimitPerMinute;
-    if (limit <= 0) return false;
-    final since = _now().subtract(const Duration(minutes: 1));
-    final hits = (_hits[client] ?? [])..removeWhere((t) => !t.isAfter(since));
-    _hits[client] = hits;
-    if (hits.length >= limit) return true;
-    hits.add(_now());
-    return false;
+  /// Path plus the query with its parameters sorted and exact repeats
+  /// dropped, so the same request in another order shares one cache entry.
+  static String _canonical(Uri uri) {
+    if (!uri.hasQuery || uri.query.isEmpty) return uri.path;
+    final parts = uri.query.split('&').where((p) => p.isNotEmpty).toSet()
+        .toList()
+      ..sort();
+    return parts.isEmpty ? uri.path : '${uri.path}?${parts.join('&')}';
   }
 
   Future<http.Response> _forward(String pathAndQuery, String token) =>
@@ -141,9 +167,14 @@ class QfProxy {
   }
 
   void _store(String key, ProxyResponse res) {
+    final size = res.body.length;
+    if (size > config.cacheMaxEntryBytes || size > config.cacheMaxBytes) return;
     _cache[key] = _Cached(res, _now().add(config.cacheTtl));
-    while (_cache.length > config.cacheMaxEntries) {
-      _cache.remove(_cache.keys.first);
+    _cacheBytes += size;
+    while (_cache.length > config.cacheMaxEntries ||
+        _cacheBytes > config.cacheMaxBytes) {
+      final oldest = _cache.remove(_cache.keys.first)!;
+      _cacheBytes -= oldest.response.body.length;
     }
   }
 
